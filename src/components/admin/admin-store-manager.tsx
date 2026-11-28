@@ -51,8 +51,8 @@ export function AdminStoreManager() {
     setError(""); setNotice("");
     const percent = Number(editingPercent.replace(",", "."));
     const basisPoints = Math.round(percent * 100);
-    if (!Number.isFinite(percent) || percent < 0 || !Number.isSafeInteger(basisPoints) || basisPoints > 2147483647 || Math.abs(percent * 100 - basisPoints) > 0.000001) {
-      setError("Informe um percentual válido, não negativo e com até duas casas decimais."); return;
+    if (!Number.isFinite(percent) || percent < 2 || !Number.isSafeInteger(basisPoints) || basisPoints > 2147483647 || Math.abs(percent * 100 - basisPoints) > 0.000001) {
+      setError("O percentual mínimo atual é 2%, com até duas casas decimais."); return;
     }
     setSaving(true);
     try {
@@ -107,7 +107,7 @@ export function AdminStoreManager() {
   return <section className="feature-card" aria-labelledby="admin-stores-heading">
     <span className="feature-label">Estabelecimentos</span>
     <h2 id="admin-stores-heading">Lojas e administradores</h2>
-    <p>Cadastre a loja e seu administrador. O administrador da loja será responsável por criar os acessos operacionais das maquininhas.</p>
+    <p>Cadastre a loja e seu administrador. O administrador da loja será responsável por criar os acessos operacionais das maquininhas. O percentual mínimo atual é 2%; valores menores exigem nova análise econômica documentada antes de serem ativados.</p>
     <form className="admin-round-create" onSubmit={submit}>
       <h3>Cadastrar loja</h3>
       <label>Nome do estabelecimento
@@ -126,7 +126,7 @@ export function AdminStoreManager() {
         <input type="tel" value={form.whatsapp} onChange={(event) => setForm({ ...form, whatsapp: event.target.value })} minLength={10} maxLength={24} required />
       </label>
       <label>Percentual devido à plataforma (%)
-        <input type="number" inputMode="decimal" min="0" step="0.01" value={form.commissionPercent} onChange={(event) => setForm({ ...form, commissionPercent: event.target.value })} required />
+        <input type="number" inputMode="decimal" min="2" step="0.01" value={form.commissionPercent} onChange={(event) => setForm({ ...form, commissionPercent: event.target.value })} required />
       </label>
       <label>Limite de cupons por ciclo de cobrança
         <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={form.couponLimit} onChange={(event) => setForm({ ...form, couponLimit: event.target.value })} required />
@@ -146,7 +146,7 @@ export function AdminStoreManager() {
         <p>Administrador: {store.adminUser.fullName || store.adminUser.username} · Usuário: {store.adminUser.username}</p>
         <p>Percentual: <strong>{moneyPercent(store.commissionRateBasisPoints)}</strong> · Limite por ciclo: <strong>{store.couponLimit} cupons</strong></p>
         {editingStoreId === store.id ? <div className="round-actions">
-          <label>Novo percentual (%) <input type="number" inputMode="decimal" min="0" step="0.01" value={editingPercent} onChange={(event) => setEditingPercent(event.target.value)} /></label>
+          <label>Novo percentual (%) <input type="number" inputMode="decimal" min="2" step="0.01" value={editingPercent} onChange={(event) => setEditingPercent(event.target.value)} /></label>
           <button type="button" disabled={saving} onClick={() => void saveStorePercent(store.id)}>{saving ? "Salvando…" : "Salvar percentual"}</button>
           <button type="button" disabled={saving} onClick={() => { setEditingStoreId(null); setEditingPercent(""); }}>Cancelar</button>
         </div> : <div className="round-actions"><button type="button" onClick={() => { setEditingStoreId(store.id); setEditingPercent((store.commissionRateBasisPoints / 100).toFixed(2)); }}>Alterar percentual</button></div> }
