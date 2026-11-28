@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-// @ts-ignore qrcode-generator ships its runtime package without TypeScript declarations.
 import qrcode from "qrcode-generator";
 
 type IssuedCoupon = {
