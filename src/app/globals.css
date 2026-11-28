@@ -4113,3 +4113,45 @@ body, .page-shell, .site-page-shell, .auth-layout, .area-page,
   background-color: #00237f !important;
   background-image: none !important;
 }
+
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  .cashier-coupon-ticket,
+  .cashier-coupon-ticket * {
+    visibility: visible !important;
+  }
+
+  .cashier-coupon-ticket {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    display: flex !important;
+    width: 100% !important;
+    max-width: 360px !important;
+    margin: 0 auto !important;
+    padding: 20px !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 8px !important;
+    color: #000 !important;
+    background: #fff !important;
+    border: 1px dashed #555 !important;
+    text-align: center !important;
+    box-shadow: none !important;
+  }
+
+  .cashier-coupon-ticket img {
+    display: block !important;
+    width: 220px !important;
+    height: 220px !important;
+    object-fit: contain !important;
+  }
+
+  .cashier-coupon-actions,
+  .area-logout-footer {
+    display: none !important;
+  }
+}
