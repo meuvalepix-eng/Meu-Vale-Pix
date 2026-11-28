@@ -1,7 +1,6 @@
 import { AreaShell } from "@/components/area-shell";
 import { AdminStoreManager } from "@/components/admin/admin-store-manager";
 import { AdminBenefitsOverview } from "@/components/admin/admin-benefits-overview";
-import { AdminBenefitsSimulator } from "@/components/admin/admin-benefits-simulator";
 import { AdminCouponDrawConfig } from "@/components/admin/admin-coupon-draw-config";
 import { requireRole } from "@/lib/auth/require-role";
 
@@ -22,12 +21,7 @@ export default async function AdminPage() {
               <AdminCouponDrawConfig />
             </div>
           </details>
-          <details className="admin-accordion">
-            <summary><span>Simulação econômica</span></summary>
-            <div className="admin-accordion-content">
-              <AdminBenefitsSimulator />
-            </div>
-          </details>
+
         </div>
       </div>
     </AreaShell>
