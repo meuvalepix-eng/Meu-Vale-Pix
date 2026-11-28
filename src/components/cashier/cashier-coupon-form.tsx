@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 // @ts-ignore qrcode-generator ships its runtime package without TypeScript declarations.
 import qrcode from "qrcode-generator";
 
@@ -45,7 +45,10 @@ export function CashierCouponForm() {
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const couponUrl = useMemo(() => coupon ? `${window.location.origin}/cupom/${encodeURIComponent(coupon.code)}` : "", [coupon]);
+  const [couponUrl, setCouponUrl] = useState("");
+  useEffect(() => {
+    setCouponUrl(coupon ? `${window.location.origin}/cupom/${encodeURIComponent(coupon.code)}` : "");
+  }, [coupon]);
   const qrDataUrl = useMemo(() => {
     if (!couponUrl) return "";
     const qr = qrcode(0, "M");
