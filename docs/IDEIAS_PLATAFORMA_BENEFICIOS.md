@@ -779,7 +779,7 @@ Esta seção registra alterações feitas na branch de desenvolvimento após a r
 - A chave de idempotência permanece a mesma quando há falha de rede e nova tentativa na mesma operação, para evitar a criação de cupons duplicados.
 - Após a emissão, a interface apresenta o código público, valor da compra, lote e QR Code para abrir a consulta pública em `/cupom/[publicCode]`. A impressão utiliza a função de impressão do navegador.
 - A consulta pública permanece somente informativa; a interface não oferece ação de resgate ao consumidor.
-- O fluxo de resgate pela maquininha ainda não foi implementado nesta etapa. A emissão e a impressão do QR Code não significam que o ciclo operacional completo esteja concluído.
+- A área Loja agora permite bloquear e reativar acessos operacionais e redefinir a senha temporária. O bloqueio e a redefinição encerram sessões existentes; após redefinir, o operador precisa trocar a senha no próximo acesso. As ações ficam registradas em auditoria e são limitadas aos acessos da própria loja.\n- O fluxo de resgate pela maquininha ainda não foi implementado nesta etapa. A emissão e a impressão do QR Code não significam que o ciclo operacional completo esteja concluído.
 
 ### 20.2 Identidade do produto e acesso do consumidor
 
