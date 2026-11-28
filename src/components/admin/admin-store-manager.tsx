@@ -75,8 +75,8 @@ export function AdminStoreManager() {
     setError(""); setNotice("");
     const percent = Number(form.commissionPercent.replace(",", "."));
     const limit = Number(form.couponLimit);
-    if (!Number.isFinite(percent) || percent < 0 || !Number.isSafeInteger(Math.round(percent * 100)) || Math.round(percent * 100) > 2147483647 || Math.abs(percent * 100 - Math.round(percent * 100)) > 0.000001) {
-      setError("Informe um percentual válido, não negativo e com até duas casas decimais."); return;
+    if (!Number.isFinite(percent) || percent < 2 || !Number.isSafeInteger(Math.round(percent * 100)) || Math.round(percent * 100) > 2147483647 || Math.abs(percent * 100 - Math.round(percent * 100)) > 0.000001) {
+      setError("O percentual mínimo atual é 2%, com até duas casas decimais."); return;
     }
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100000) {
       setError("Informe um limite válido de cupons."); return;
