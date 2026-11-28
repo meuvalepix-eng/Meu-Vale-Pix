@@ -126,11 +126,9 @@ export function CashierCouponForm() {
       ) : (
         <>
           <p role="status" className="note-inline">{message}</p>
-          <div className="round-option">
-            <strong>{money(coupon.purchaseAmountCents)}</strong>
-            <br />Valor integral da compra
-          </div>
           <div className="cashier-coupon-ticket">
+            <p><strong>MEU VALE PIX</strong></p>
+            <p>Valor da compra: <strong>{money(coupon.purchaseAmountCents)}</strong></p>
             {qrDataUrl && <img src={qrDataUrl} alt={`QR Code do cupom ${coupon.code}`} width="240" height="240" />}
             <p><strong>{coupon.code}</strong></p>
             <p>Leia o QR Code para consultar o resultado do cupom.</p>
