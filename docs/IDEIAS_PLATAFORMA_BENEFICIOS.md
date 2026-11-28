@@ -798,7 +798,7 @@ Esta seção registra alterações feitas na branch de desenvolvimento após a r
 - Não foi executado `npm run typecheck`, `npm run lint`, `npm test` ou `npm run build` nesta sessão. A consulta ao GitHub não apresentou execuções de workflow para esta branch.
 - O fluxo da maquininha precisa ser validado em navegador Android e nos equipamentos físicos, inclusive câmera, leitura do QR Code, impressão térmica, repetição após timeout e retomada de sessão.
 - Ainda precisam ser implementados e validados o resgate exclusivo na maquininha, as duas modalidades de liquidação previstas na seção 11.3, o saque da loja após 30 dias, o painel de prêmios e os filtros por loja/período.
-- A configuração de sorteio permanece somente leitura até que o catálogo de aprovações econômicas, a auditoria versionada e a ativação transacional descritos nas seções 4 e 4.1 estejam implementados.
+- A visão geral administrativa também apresenta a quantidade de lojas ativas, além do total de lojas cadastradas.\n- A configuração de sorteio permanece somente leitura até que o catálogo de aprovações econômicas, a auditoria versionada e a ativação transacional descritos nas seções 4 e 4.1 estejam implementados.
 - As alterações feitas nesta branch não foram mescladas na branch principal nem liberadas em produção.
 
 **Status:** primeira interface operacional de emissão de cupons conectada ao endpoint existente; identidade básica da aplicação alinhada ao novo produto; validação automatizada e ciclo de resgate ainda pendentes.
