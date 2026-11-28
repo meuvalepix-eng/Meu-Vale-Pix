@@ -70,15 +70,18 @@ export async function PUT(request: NextRequest) {
   }
 
   try {
-    const result = await authPrisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "CouponDrawConfig" WHERE "id" = ${CONFIG_ID} FOR UPDATE`;
-      const previous = await tx.couponDrawConfig.findUnique({ where: { id: CONFIG_ID } });
-      if (!previous) throw new Error("COUPON_DRAW_CONFIG_UNAVAILABLE");
-      // Production may activate only a scenario that has an external,
-      // documented economic approval. No approved-scenario registry exists yet,
-      // so keep the current rule immutable until that workflow is implemented.
-      if (previous.batchSize !== parsed.data.batchSize
-        || previous.winnersPerBatch !== parsed.data.winnersPerBatch) {
-        throw new Error("COUPON_DRAW_RULE_REQUIRES_APPROVAL");
-      }
-      return previous;
+    const previous = await authPrisma.couponDrawConfig.findUnique({ where: { id: CONFIG_ID } });
+    if (!previous) throw new Error("COUPON_DRAW_CONFIG_UNAVAILABLE");
+    if (previous.batchSize !== parsed.data.batchSize || previous.winnersPerBatch !== parsed.data.winnersPerBatch) {
+      return NextResponse.json({
+        error: "Esta combinação ainda não possui aprovação econômica versionada. A regra de produção permanece inalterada.",
+      }, { status: 409, headers });
+    }
+    return NextResponse.json({
+      message: "A configuração enviada já é a configuração ativa. Nenhuma alteração foi realizada.",
+      config: { batchSize: previous.batchSize, winnersPerBatch: previous.winnersPerBatch, version: previous.version },
+    }, { headers });
+  } catch {
+    return NextResponse.json({ error: "Não foi possível validar a configuração dos cupons." }, { status: 500, headers });
+  }
+}
