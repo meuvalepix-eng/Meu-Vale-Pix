@@ -9,7 +9,7 @@ const headers = { "Cache-Control": "no-store, private" };
 type RouteContext = { params: Promise<{ storeId: string }> };
 
 const updateSchema = z.object({
-  commissionRateBasisPoints: z.number().int().min(0).max(2147483647),
+  commissionRateBasisPoints: z.number().int().min(200).max(2147483647),
 }).strict();
 
 async function requireAdmin(request: NextRequest) {
@@ -41,7 +41,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   try { body = await request.json(); }
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = updateSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Informe um percentual válido, não negativo e com até duas casas decimais." }, { status: 400, headers });
+  if (!parsed.success) return NextResponse.json({ error: "O percentual mínimo atual é 2%, com até duas casas decimais." }, { status: 400, headers });
 
   try {
     const updated = await authPrisma.$transaction(async (tx) => {
