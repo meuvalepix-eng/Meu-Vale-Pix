@@ -134,7 +134,7 @@ export function CashierCouponForm() {
             <p>Leia o QR Code para consultar o resultado do cupom.</p>
           </div>
           <p>Lote global: <strong>{batch ? `#${batch.sequenceNumber}` : "Registrado"}</strong></p>
-          <p>{batch?.status === "DRAWN" ? "Lote concluído." : "Aguardando completar o lote global."}</p>
+          <p><strong>{coupon.status === "WINNER" ? "Cupom premiado!" : batch?.status === "DRAWN" ? "Cupom não premiado." : "Aguardando completar o lote global."}</strong></p>\n          {coupon.status === "WINNER" && coupon.redemptionDeadline && <p>Prazo de resgate: <strong>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(coupon.redemptionDeadline))}</strong></p>}
           <a href={couponUrl} target="_blank" rel="noreferrer">Abrir consulta pública do cupom</a>
           <div className="round-actions">
             <button type="button" onClick={() => window.print()}>Imprimir cupom</button>
