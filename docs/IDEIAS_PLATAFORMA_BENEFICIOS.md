@@ -765,3 +765,40 @@ A plataforma só será considerada pronta quando:
 A fila continua global e compartilhada entre todas as lojas, mas o tamanho do lote e a quantidade de ganhadores passam a ser parâmetros configuráveis pelo administrador geral, com versão imutável por lote. Isso mantém a ordem global e o ponto de coordenação. Qualquer proposta de dividir o sorteio por loja ou campanha muda a regra do produto e exige aprovação explícita.
 
 **Conclusão:** a plataforma deve crescer por capacidade horizontal e processamento assíncrono, mas sua capacidade só será comprovada por medições. O objetivo é evitar reconstrução futura, não prometer que nenhum sistema jamais precisará de ajustes, atualizações ou manutenção.
+
+---
+
+## 20. Registro de implementação — 28/11/2026
+
+Esta seção registra alterações feitas na branch de desenvolvimento após a revisão do documento funcional. Ela não altera as regras das seções anteriores e não representa liberação para produção.
+
+### 20.1 Fluxo operacional da maquininha
+
+- A página `/cashier` deixou de carregar o formulário de apostas numéricas e os painéis antigos de rodadas, resultados, premiações e acertos.
+- A página operacional agora utiliza o componente `src/components/cashier/cashier-coupon-form.tsx`, que informa somente o valor integral da compra e chama `POST /api/cashier/coupons`.
+- A chave de idempotência permanece a mesma quando há falha de rede e nova tentativa na mesma operação, para evitar a criação de cupons duplicados.
+- Após a emissão, a interface apresenta o código público, valor da compra, lote e QR Code para abrir a consulta pública em `/cupom/[publicCode]`. A impressão utiliza a função de impressão do navegador.
+- A consulta pública permanece somente informativa; a interface não oferece ação de resgate ao consumidor.
+- O fluxo de resgate pela maquininha ainda não foi implementado nesta etapa. A emissão e a impressão do QR Code não significam que o ciclo operacional completo esteja concluído.
+
+### 20.2 Identidade do produto e acesso do consumidor
+
+- Cabeçalho, marca textual, metadados da aplicação, manifesto PWA e nome do pacote foram alinhados para Meu Vale Pix — Plataforma de Benefícios.
+- A página de login deixou de oferecer cadastro público de jogador. A rota antiga `/cadastro` agora redireciona para a página inicial, pois o consumidor consulta o cupom pelo QR Code e não precisa de conta de jogador neste produto.
+- Os arquivos de imagem e módulos antigos ainda existentes no repositório não foram apagados nesta etapa; permanecem como legado até uma auditoria de dependências e referências que permita removê-los sem quebrar recursos necessários.
+
+### 20.3 Proteções administrativas
+
+- A criação e edição do percentual por loja validam no servidor e na interface o piso de referência de 2%, conforme as seções 3 e 4.1 deste documento.
+- A área de parâmetros de sorteio foi alterada para consulta da configuração ativa e do lote atual. O endpoint não permite ativar números arbitrários: enquanto não existir catálogo persistente de combinações simuladas e aprovadas, uma combinação diferente é recusada sem alterar a produção.
+- O simulador econômico foi retirado do painel de produção. A simulação e a aprovação devem ocorrer em ambiente externo/isolado, e os resultados precisam ser registrados antes de criar o catálogo de configurações aprovadas.
+
+### 20.4 Validação ainda pendente
+
+- Não foi executado `npm run typecheck`, `npm run lint`, `npm test` ou `npm run build` nesta sessão. A consulta ao GitHub não apresentou execuções de workflow para esta branch.
+- O fluxo da maquininha precisa ser validado em navegador Android e nos equipamentos físicos, inclusive câmera, leitura do QR Code, impressão térmica, repetição após timeout e retomada de sessão.
+- Ainda precisam ser implementados e validados o resgate exclusivo na maquininha, as duas modalidades de liquidação previstas na seção 11.3, o saque da loja após 30 dias, o painel de prêmios e os filtros por loja/período.
+- A configuração de sorteio permanece somente leitura até que o catálogo de aprovações econômicas, a auditoria versionada e a ativação transacional descritos nas seções 4 e 4.1 estejam implementados.
+- As alterações feitas nesta branch não foram mescladas na branch principal nem liberadas em produção.
+
+**Status:** primeira interface operacional de emissão de cupons conectada ao endpoint existente; identidade básica da aplicação alinhada ao novo produto; validação automatizada e ciclo de resgate ainda pendentes.
