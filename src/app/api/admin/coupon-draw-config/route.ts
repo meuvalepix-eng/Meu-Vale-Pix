@@ -74,6 +74,14 @@ export async function PUT(request: NextRequest) {
       await tx.$queryRaw`SELECT "id" FROM "CouponDrawConfig" WHERE "id" = ${CONFIG_ID} FOR UPDATE`;
       const previous = await tx.couponDrawConfig.findUnique({ where: { id: CONFIG_ID } });
       if (!previous) throw new Error("COUPON_DRAW_CONFIG_UNAVAILABLE");
+      // Production may activate only a scenario that has an external,
+      // documented economic approval. No approved-scenario registry exists yet,
+      // so keep the current rule immutable until that workflow is implemented.
+      if (previous.batchSize !== parsed.data.batchSize
+        || previous.winnersPerBatch !== parsed.data.winnersPerBatch) {
+        throw new Error("COUPON_DRAW_RULE_REQUIRES_APPROVAL");
+      }
+      return previous;
       const updated = await tx.couponDrawConfig.update({
         where: { id: CONFIG_ID },
         data: {
@@ -102,7 +110,12 @@ export async function PUT(request: NextRequest) {
       config: { batchSize: result.batchSize, winnersPerBatch: result.winnersPerBatch, version: result.version, updatedAt: result.updatedAt.toISOString() },
       message: "Regra salva. Ela será aplicada somente ao próximo lote aberto.",
     }, { headers });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === "COUPON_DRAW_RULE_REQUIRES_APPROVAL") {
+      return NextResponse.json({
+        error: "Esta combinação ainda não possui aprovação econômica documentada. A regra de produção permanece inalterada.",
+      }, { status: 409, headers });
+    }
     return NextResponse.json({ error: "Não foi possível salvar a regra. Nenhuma alteração foi confirmada." }, { status: 500, headers });
   }
 }
