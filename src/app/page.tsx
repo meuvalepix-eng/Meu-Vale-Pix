@@ -13,7 +13,7 @@ export default function HomePage() {
     <main className="home-page">
       <header className="site-header">
         <Link href="/" aria-label="MEU VALE PIX">MEU VALE PIX</Link>
-        <Link href="/cashier-app-login">Acesso da maquininha</Link>
+        <nav aria-label="Acessos da plataforma"><Link href="/login">Área administrativa</Link><Link href="/cashier-app-login">Acesso da maquininha</Link></nav>
       </header>
       <section className="home-entry">
         <p className="eyebrow">Promoções para o comércio</p>
