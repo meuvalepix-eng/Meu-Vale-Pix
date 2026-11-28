@@ -1,18 +1,10 @@
 {
-  "name": "Super Sena",
-  "short_name": "Super Sena",
-  "description": "Jogo numérico Super Sena",
+  "name": "Meu Vale Pix — Plataforma de Benefícios",
+  "short_name": "Meu Vale Pix",
+  "description": "Plataforma de cupons promocionais com QR Code para estabelecimentos comerciais.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#062a78",
-  "theme_color": "#07358f",
-  "icons": [
-    {
-      "src": "/images/brand/super-sena-icone.webp",
-      "sizes": "512x512",
-      "type": "image/webp",
-      "purpose": "any maskable"
-    }
-  ]
+  "background_color": "#ffffff",
+  "theme_color": "#002389"
 }
