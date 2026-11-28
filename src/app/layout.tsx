@@ -3,50 +3,34 @@ import "./globals.css";
 import { PreventPullToRefresh } from "@/components/prevent-pull-to-refresh";
 import { AndroidBrowserClass } from "@/components/android-browser-class";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://loteriasupersena.com.br";
-
-const icon = "/images/brand/super-sena-icone.webp";
-const appleIcon = "/images/brand/super-sena-icone.webp";
-const shareImage = "/images/brand/super-sena-compartilhamento.webp";
-const favicon = "/images/brand/favicon-super-sena.svg";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
   alternates: { canonical: "/" },
   robots: { index: true, follow: true },
   title: {
-    default: "Super Sena | Página Inicial Oficial",
-    template: "%s | Super Sena",
+    default: "Meu Vale Pix | Plataforma de Benefícios",
+    template: "%s | Meu Vale Pix",
   },
-  description: "Super Sena: jogo numérico de seis algarismos, com seis categorias de premiação. Conheça as regras e acesse sua conta.",
-  applicationName: "Super Sena",
+  description: "Plataforma de cupons promocionais com QR Code para estabelecimentos comerciais e consumidores.",
+  applicationName: "Meu Vale Pix",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Super Sena",
-  },
-  icons: {
-    icon: [
-      { url: icon, type: "image/webp" },
-      { url: favicon, type: "image/svg+xml", sizes: "any" },
-    ],
-    shortcut: [{ url: favicon, type: "image/svg+xml", sizes: "any" }],
-    apple: [{ url: appleIcon, type: "image/webp" }],
+    title: "Meu Vale Pix",
   },
   openGraph: {
     type: "website",
     locale: "pt_BR",
-    siteName: "Super Sena",
-    title: "Super Sena | Jogo Numérico",
-    description: "Jogue com números de seis algarismos e concorra nas seis categorias de premiação.",
-    url: siteUrl,
-    images: [{ url: shareImage, alt: "Super Sena" }],
+    siteName: "Meu Vale Pix",
+    title: "Meu Vale Pix | Plataforma de Benefícios",
+    description: "Cupons promocionais com QR Code para lojas e consumidores.",
   },
   twitter: {
-    card: "summary_large_image",
-    title: "Super Sena",
-    description: "Jogue números de seis algarismos e concorra a seis categorias de prêmios.",
-    images: [shareImage],
+    card: "summary",
+    title: "Meu Vale Pix",
+    description: "Plataforma de Benefícios para estabelecimentos comerciais.",
   },
   manifest: "/manifest.webmanifest",
 };
