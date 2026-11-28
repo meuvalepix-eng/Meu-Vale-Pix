@@ -6,7 +6,7 @@ const number = (value: number) => value.toLocaleString("pt-BR");
 const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 export async function AdminBenefitsOverview() {
-  const [coupons, winners, pendingPrizes, redeemed, expired, stores, fees] = await Promise.all([
+  const [coupons, winners, pendingPrizes, redeemed, expired, stores, activeStores, fees] = await Promise.all([
     authPrisma.coupon.count(),
     authPrisma.coupon.count({ where: { status: "WINNER" } }),
     authPrisma.coupon.count({
@@ -30,7 +30,7 @@ export async function AdminBenefitsOverview() {
     { label: "Prêmios pendentes", value: number(pendingPrizes) },
     { label: "Prêmios resgatados", value: number(redeemed) },
     { label: "Cupons expirados", value: number(expired) },
-    { label: "Lojas cadastradas", value: number(stores) },
+    { label: "Lojas cadastradas", value: number(stores) },\n    { label: "Lojas ativas", value: number(activeStores) },
     { label: "Taxas calculadas", value: money(fees._sum.platformFeeCents ?? 0) },
   ];
 
