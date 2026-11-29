@@ -14,7 +14,7 @@ export async function AdminBenefitsOverview() {
         status: "WINNER",
         OR: [
           { payout: { is: null } },
-          { payout: { is: { status: { in: ["PENDING", "PROCESSING", "UNKNOWN"] } } } },
+          { payout: { is: { status: { in: ["PENDING", "PROCESSING", "UNKNOWN", "FAILED"] } } } },
         ],
       },
     }),
