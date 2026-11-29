@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import jsQR from "jsqr";
 
 type CouponLookup = {
@@ -92,7 +92,11 @@ export function CashierCouponLookup() {
   const [printNotice, setPrintNotice] = useState("");
   const [printRequestId, setPrintRequestId] = useState<string | null>(null);
   const [pendingAutoPrintCoupon, setPendingAutoPrintCoupon] = useState<string | null>(null);
-  const [isApk, setIsApk] = useState(false);
+  const isApk = useSyncExternalStore(
+    () => () => undefined,
+    () => document.documentElement.classList.contains("is-apk"),
+    () => false,
+  );
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const frameRef = useRef<number | null>(null);
@@ -113,9 +117,6 @@ export function CashierCouponLookup() {
     streamRef.current?.getTracks().forEach((track) => track.stop());
   }, []);
 
-  useEffect(() => {
-    setIsApk(document.documentElement.classList.contains("is-apk"));
-  }, []);
 
   useEffect(() => {
     async function onPrintResult(event: Event) {
@@ -254,10 +255,11 @@ export function CashierCouponLookup() {
     if (!result || pendingAutoPrintCoupon !== result.coupon.code || payout?.status !== "PAID" || !receipt) return;
     const bridge = (window as Window & { AndroidPrinter?: unknown }).AndroidPrinter;
     if (!bridge) {
-      setPendingAutoPrintCoupon(null);
+      setPrintNotice("Pagamento confirmado. A impressão física está disponível somente no APK Meu Vale Pix com impressora térmica configurada.");
+      window.setTimeout(() => setPendingAutoPrintCoupon(null), 0);
       return;
     }
-    setPendingAutoPrintCoupon(null);
+    window.setTimeout(() => setPendingAutoPrintCoupon(null), 0);
     printConfirmedReceipt();
   }, [result, pendingAutoPrintCoupon, printConfirmedReceipt]);
 
