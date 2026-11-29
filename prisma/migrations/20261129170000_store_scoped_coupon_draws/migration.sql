@@ -1,6 +1,7 @@
 -- Separate coupon draw groups by store while preserving legacy global batches and queue.
 ALTER TABLE "CouponBatch"
   DROP CONSTRAINT IF EXISTS "CouponBatch_sequenceNumber_key";
+DROP INDEX IF EXISTS "CouponBatch_sequenceNumber_key";
 
 ALTER TABLE "CouponBatch"
   ADD COLUMN "storeId" TEXT,
