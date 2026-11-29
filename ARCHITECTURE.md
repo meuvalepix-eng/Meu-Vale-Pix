@@ -31,7 +31,7 @@ A aplicação atual é uma plataforma de cupons promocionais com QR Code. A estr
 - A emissão serializa somente a loja correspondente, preservando concorrência entre lojas.
 - Cada cupom guarda valor de compra, comissão, mínimo e vínculo com lote/loja.
 - Cada lote guarda tamanho, número de ganhadores e versão imutável da regra.
-- Comissão da plataforma: 0,01% a 100%, configurada pelo administrador geral por loja e auditada.
+- Comissão da plataforma: 0,01% a 100%, configurada globalmente pelo Administrador Geral e compartilhada por todas as lojas.
 - Alterações de lote/ganhadores aplicam-se ao próximo lote; o lote em andamento não é alterado.
 - Limite de cobrança conta somente cupons com valor efetivamente devido à plataforma; cupons cuja taxa arredonda para zero não geram saldo a cobrar e não consomem vagas de cobrança.
 - Cobranças Pix das lojas são independentes dos pagamentos de prêmios.
@@ -40,7 +40,7 @@ A aplicação atual é uma plataforma de cupons promocionais com QR Code. A estr
 ## Comissão global por faixa de compra
 
 - A comissão destinada ao aplicativo é configurada uma única vez no Administrador Geral e vale para todas as lojas; não existe percentual nem compra mínima configurável por loja.
-- As faixas são fixas: R$ 1,00–R$ 20,00; acima de R$ 20,00–R$ 50,00; acima de R$ 50,00–R$ 100,00; acima de R$ 100,00–R$ 200,00; acima de R$ 200,00–R$ 500,00; acima de R$ 500,00–R$ 1.000,00; e acima de R$ 1.000,00 sem teto.
+- As faixas são fixas: R$ 1,00–R$ 20,00; acima de R$ 20,00–R$ 50,00; acima de R$ 50,00–R$ 100,00; acima de R$ 100,00–R$ 200,00; acima de R$ 200,00–R$ 400,00; acima de R$ 400,00–R$ 1.000,00; e acima de R$ 1.000,00 sem teto.
 - Cada faixa possui percentual editável entre 0,01% e 100%, com até duas casas decimais. A tabela precisa estar integralmente configurada antes de novas emissões.
 - A maquininha aceita compras a partir de R$ 1,00. O servidor determina a faixa e calcula a comissão; não confia em percentual enviado pelo terminal.
 - O cupom grava o percentual e o valor calculado no momento da emissão. Alterações futuras da tabela não recalculam cupons existentes.
