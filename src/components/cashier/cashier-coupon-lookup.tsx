@@ -77,7 +77,7 @@ function couponCodeFromQr(value: string): string | null {
   } catch { return null; }
 }
 
-export function CashierCouponLookup() {
+export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
   const [code, setCode] = useState("");
   const [result, setResult] = useState<CouponLookup | null>(null);
   const [loading, setLoading] = useState(false);
@@ -380,9 +380,10 @@ export function CashierCouponLookup() {
   };
 
   return (
-    <section className="feature-card cashier-coupon-lookup" aria-labelledby="cashier-coupon-lookup-heading">
-      <span className="feature-label">Atendimento ao consumidor</span>
-      <h2 id="cashier-coupon-lookup-heading">Ler QR Code e consultar cupom</h2>
+    <section className={`feature-card cashier-coupon-lookup${isApk ? " cashier-terminal-lookup" : ""}`} aria-labelledby="cashier-coupon-lookup-heading">
+      {onHome && <button type="button" className="cashier-terminal-back" onClick={onHome}>VOLTAR</button>}
+      {!isApk && <span className="feature-label">Atendimento ao consumidor</span>}
+      <h2 id="cashier-coupon-lookup-heading">{isApk ? "Ler cupom" : "Ler QR Code e consultar cupom"}</h2>
       <div className="cashier-qr-scanner">
         <div className="cashier-qr-camera" hidden={!scanning}>
           <video ref={videoRef} muted playsInline aria-label="Câmera para leitura do QR Code do cupom" />
@@ -394,11 +395,11 @@ export function CashierCouponLookup() {
         </button>}
         <canvas ref={canvasRef} className="cashier-qr-canvas" aria-hidden="true" />
       </div>
-      <form className="admin-round-create" onSubmit={(event) => { event.preventDefault(); void lookup(code); }}>
+      {!isApk && <form className="admin-round-create" onSubmit={(event) => { event.preventDefault(); void lookup(code); }}>
         <label htmlFor="cashier-coupon-code">Ou digite o código do cupom</label>
         <input id="cashier-coupon-code" value={code} onChange={(event) => setCode(event.target.value)} minLength={24} maxLength={24} autoComplete="off" />
         <button type="submit" disabled={loading || code.length !== 24}>{loading ? "Consultando…" : "Consultar cupom"}</button>
-      </form>
+      </form>}
       {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
       {notice && <p role="status" className="note-inline">{notice}</p>}
       {result && <>
@@ -425,29 +426,30 @@ export function CashierCouponLookup() {
             </div>
             {isApk && <button type="button" disabled={printingReceipt} onClick={printConfirmedReceipt}>{printingReceipt ? "Imprimindo duas vias…" : "Imprimir / reimprimir duas vias"}</button>}
           </>}
-          {result.redemption.payout?.status === "PAID" && !result.redemption.payout.receipt && <p className="note-inline">Pagamento confirmado. Este resgate é anterior ao registro de comprovantes digitais e não possui recibo persistido para impressão.</p>}
+          {result.redemption.payout?.status === "PAID" && !result.redemption.payout.receipt && <p className="note-inline">Pagamento confirmado.</p>}
+          {result.redemption.payout?.status === "PAID" && onHome && <button type="button" className="cashier-terminal-primary" onClick={onHome}>CONCLUIR</button>}
           {printNotice && <p role="status" className="note-inline">{printNotice}</p>}
           {result.coupon.status === "WINNER" && result.redemption.available && <>
             <p>Prêmio válido para resgate presencial nesta loja. Escolha exatamente uma modalidade:</p>
             <div className="round-actions cashier-coupon-redemption-options">
               <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod("GOODS"); setCustomerPixKey(""); setError(""); }}>
-                Resgatar em mercadoria
+                SAQUE PARA A LOJA
               </button>
               <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod("PIX"); setError(""); }}>
-                Transferência Pix para o cliente
+                SAQUE PARA O CLIENTE
               </button>
             </div>
             {selectedMethod === "GOODS" && <div className="round-option">
-              <strong>Resgate por mercadoria</strong>
+              <strong>Saque para a loja</strong>
               <p>O consumidor recebe mercadorias da loja. A plataforma transfere {money(result.coupon.prizeAmountCents ?? result.coupon.purchaseAmountCents)} para a chave Pix validada da loja.</p>
               <p>Destino: <strong>{result.redemption.storePix.available ? result.redemption.storePix.destinationMasked : "Chave da loja sem validação"}</strong></p>
               {!result.redemption.storePix.available
                 ? <p role="alert" className="note-inline form-feedback-error">Indisponível até a validação da titularidade da chave Pix da loja.</p>
-                : <button type="button" disabled={submittingPayout} onClick={() => void confirmRedemption()}>{submittingPayout ? "Solicitando…" : "Confirmar resgate em mercadoria"}</button>}
+                : <button type="button" disabled={submittingPayout} onClick={() => void confirmRedemption()}>{submittingPayout ? "Solicitando…" : "CONFIRMAR SAQUE"}</button>}
               <button type="button" disabled={submittingPayout} onClick={() => setSelectedMethod(null)}>Cancelar</button>
             </div>}
             {selectedMethod === "PIX" && <form className="admin-round-create" onSubmit={(event) => { event.preventDefault(); void confirmRedemption(); }}>
-              <h3>Transferência Pix para o cliente</h3>
+              <h3>Saque para o cliente</h3>
               <label>Tipo da chave Pix
                 <select value={customerPixKeyType} onChange={(event) => setCustomerPixKeyType(event.target.value as typeof customerPixKeyType)}>
                   <option value="CPF">CPF</option>
@@ -464,7 +466,7 @@ export function CashierCouponLookup() {
               <p>Destino Pix para conferência: <strong>{maskCustomerPixKey(customerPixKey, customerPixKeyType)}</strong></p>
               <p>Confira o valor e o destino mascarado antes de confirmar a transferência.</p>
               <div className="round-actions">
-                <button type="submit" disabled={submittingPayout || !customerPixKey.trim()}>{submittingPayout ? "Solicitando…" : "Confirmar transferência Pix"}</button>
+                <button type="submit" disabled={submittingPayout || !customerPixKey.trim()}>{submittingPayout ? "Solicitando…" : "CONFIRMAR SAQUE"}</button>
                 <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod(null); setCustomerPixKey(""); }}>Cancelar</button>
               </div>
             </form>}
