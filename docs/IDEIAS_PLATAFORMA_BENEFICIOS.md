@@ -23,8 +23,8 @@ A estrutura antiga não possui perfil CAMPER/CAMPISTA. O perfil PLAYER é legado
 
 O Administrador Geral pode configurar livremente cada loja, sempre com validação no servidor e auditoria:
 
-- Comissão da plataforma: **0,01% a 100%**, com até duas casas decimais.
-- Valor mínimo de compra.
+- Comissão da plataforma: **0,01% a 100%**, com até duas casas decimais, definida globalmente pelo Administrador Geral e compartilhada por todas as lojas.
+- Não existe valor mínimo configurável por loja; a emissão começa em R$ 1,00.
 - Quantidade de cupons por lote.
 - Quantidade de ganhadores por lote, entre 1 e o tamanho do lote.
 - Limite de cupons com saldo positivo pendente de cobrança por ciclo.
@@ -33,7 +33,7 @@ Não existe aprovação prévia obrigatória de combinações econômicas. A con
 
 ### Quando as alterações passam a valer
 
-- Comissão e compra mínima: aplicam-se aos cupons emitidos depois da alteração.
+- Comissão global: aplica-se aos cupons emitidos depois da alteração.
 - Tamanho do lote e número de ganhadores: aplicam-se ao próximo lote criado pela loja.
 - Lotes abertos e cupons emitidos preservam o snapshot de regras vigente no momento de sua criação/emissão.
 - Uma loja não altera as regras de outra.
@@ -113,7 +113,7 @@ O saque administrativo de prêmio expirado é separado do resgate feito pela maq
 O painel geral deve permitir:
 
 - Cadastro, edição, ativação e bloqueio de lojas.
-- Configuração de comissão, valor mínimo, lote, ganhadores e limite financeiro por loja.
+- Configuração global dos percentuais por faixa de compra, além de lote, ganhadores e limite financeiro por loja.
 - Indicadores globais de cupons emitidos, premiados, pendentes, pagos/resgatados e expirados.
 - Consulta individual paginada de cupons por código, loja e situação.
 - Identificação de cupons próximos do fim do prazo de resgate e de pagamentos com falha.
@@ -163,7 +163,7 @@ São fluxos financeiros separados.
 - Documentos antigos estão em histórico e não são especificação operacional.
 ## 11.1 Comissão global progressiva por compra
 
-A comissão do aplicativo é uma configuração global no Administrador Geral, compartilhada por todas as lojas. O cadastro e a edição das lojas não possuem percentual individual nem valor mínimo de compra. As faixas são fixas: R$ 1,00–R$ 20,00; acima de R$ 20,00–R$ 50,00; acima de R$ 50,00–R$ 100,00; acima de R$ 100,00–R$ 200,00; acima de R$ 200,00–R$ 500,00; acima de R$ 500,00–R$ 1.000,00; e acima de R$ 1.000,00 sem limite máximo. Cada percentual é editável, e a tabela precisa estar completa antes da emissão. A partir de R$ 1,00, o servidor escolhe a faixa e grava a alíquota e o valor da comissão no cupom. Alterações futuras só valem para novas emissões. A auditoria registra cada mudança. Colunas antigas de comissão por loja e mínimo permanecem apenas para preservar dados e compatibilidade, sem efeito na regra atual.
+A comissão do aplicativo é uma configuração global no Administrador Geral, compartilhada por todas as lojas. O cadastro e a edição das lojas não possuem percentual individual nem valor mínimo de compra. As faixas são fixas: R$ 1,00–R$ 20,00; acima de R$ 20,00–R$ 50,00; acima de R$ 50,00–R$ 100,00; acima de R$ 100,00–R$ 200,00; acima de R$ 200,00–R$ 400,00; acima de R$ 400,00–R$ 1.000,00; e acima de R$ 1.000,00 sem limite máximo. Cada percentual é editável, e a tabela precisa estar completa antes da emissão. A partir de R$ 1,00, o servidor escolhe a faixa e grava a alíquota e o valor da comissão no cupom. Alterações futuras só valem para novas emissões. A auditoria registra cada mudança. Colunas antigas de comissão por loja e mínimo permanecem apenas para preservar dados e compatibilidade, sem efeito na regra atual.
 
 ## 12. Critérios de entrega
 
