@@ -193,7 +193,7 @@ model Store {
   id                       String        @id @default(cuid())
   name                     String
   status                   AccountStatus @default(ACTIVE)
-  /// Legacy per-store commission; retained for historical compatibility and set to zero for new stores.
+  /// Commission percentage configured by the platform administrator for this store (basis points).
   commissionRateBasisPoints Int
   /// Legacy minimum-purchase setting; no longer used by coupon issuance.
   minimumPurchaseAmountCents Int          @default(0)
