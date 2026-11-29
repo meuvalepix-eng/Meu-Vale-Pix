@@ -825,3 +825,12 @@ Esta seção registra alterações feitas na branch de desenvolvimento após a r
 - Foi acrescentado teste de integração PostgreSQL para confirmar que a modalidade mercadoria usa a chave Pix validada da loja emissora, enquanto a modalidade Pix direto usa a chave informada pelo consumidor.
 - A resposta da solicitação é sempre de processamento. A interface não marca o cupom como pago; a baixa definitiva continua condicionada ao webhook/reconciliador, que consulta o estado canônico do Asaas e confere valor, referência e chave de destino antes de concluir.
 - **Limites e validações pendentes:** a validação de titularidade da chave Pix da loja ainda não possui fluxo de prova/consulta cadastral implementado; portanto, mercadoria e saque expirado permanecem bloqueados enquanto `validatedAt` não estiver comprovado por processo confiável. Também faltam executar lint, typecheck, testes unitários e integração PostgreSQL nesta branch e validar a operação em sandbox do Asaas antes de produção.
+
+### 20.7 Expiração do prazo do consumidor e saque pela loja emissora
+
+- O scheduler protegido já existente agora procura cupons vencedores cujo prazo de 30 dias terminou e que ainda não possuem operação de pagamento. Esses cupons passam para `STORE_CLAIMABLE` em transação e recebem evento de auditoria; a rotina é idempotente e não altera cupons com pagamento já reservado.
+- Foi criada a área de prêmios liberados na administração da loja. Ela lista apenas cupons da própria loja com estado `STORE_CLAIMABLE`, mostra valor, lote, prazo e eventual solicitação, sem expor chave Pix completa.
+- Foi criado `GET/POST /api/store/coupon-claims`. Somente o administrador ativo da loja emissora pode consultar e solicitar o saque. A rota confirma vínculo com a loja e exige origem da mesma aplicação para a ação de saque.
+- O saque usa a chave Pix da própria loja e exige `validatedAt`; o administrador confirma explicitamente o valor e o destino mascarado. A baixa para `STORE_REDEEMED` continua condicionada à confirmação canônica do Asaas no webhook/reconciliador.
+- Foram acrescentados testes de rota para isolamento da loja, perfil autorizado, proteção de origem e cupom não liberado.
+- **Limite mantido:** o fluxo de validação de titularidade da chave Pix da loja ainda precisa ser implementado. Enquanto não houver prova confiável, os saques da loja e a modalidade de mercadoria ficam bloqueados. O scheduler e os testes ainda precisam ser executados em ambiente de integração antes da liberação.
