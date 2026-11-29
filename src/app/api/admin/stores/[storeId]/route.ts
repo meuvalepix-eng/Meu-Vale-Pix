@@ -14,6 +14,7 @@ const updateSchema = z.object({
   couponBatchSize: z.number().int().min(1).max(100000),
   couponWinnersPerBatch: z.number().int().min(1).max(100000),
   couponLimit: z.number().int().min(1).max(100000),
+  commissionRateBasisPoints: z.number().int().min(1).max(10000),
   storePixKey: z.string().trim().min(3).max(200).optional(),
   storePixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]).optional(),
   storePixKeyOwnershipConfirmed: z.boolean().optional(),
@@ -59,7 +60,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const updated = await authPrisma.$transaction(async (tx) => {
       const previous = await tx.store.findUnique({
         where: { id: storeId },
-        select: { id: true, name: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true },
+        select: { id: true, name: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, commissionRateBasisPoints: true },
       });
       if (!previous) throw new Error("NOT_FOUND");
       const store = await tx.store.update({
@@ -68,10 +69,11 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           couponBatchSize: parsed.data.couponBatchSize,
           couponWinnersPerBatch: parsed.data.couponWinnersPerBatch,
           couponLimit: parsed.data.couponLimit,
+          commissionRateBasisPoints: parsed.data.commissionRateBasisPoints,
           ...(previous.couponBatchSize !== parsed.data.couponBatchSize || previous.couponWinnersPerBatch !== parsed.data.couponWinnersPerBatch
             ? { couponDrawRuleVersion: { increment: 1 } } : {}),
         },
-        select: { id: true, name: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true },
+        select: { id: true, name: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, commissionRateBasisPoints: true },
       });
       let pixKeyAudit: { before: string | null; after: string | null; type: string | null; ownershipVerified: boolean } | null = null;
       if (parsedPixKey) {
@@ -97,6 +99,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           couponWinnersPerBatchAfter: store.couponWinnersPerBatch,
           couponLimitBefore: previous.couponLimit,
           couponLimitAfter: store.couponLimit,
+          commissionRateBasisPointsBefore: previous.commissionRateBasisPoints,
+          commissionRateBasisPointsAfter: store.commissionRateBasisPoints,
           couponDrawRuleVersion: store.couponDrawRuleVersion,
           storePixKey: pixKeyAudit,
         },
