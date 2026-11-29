@@ -15,8 +15,8 @@ describe("resolvePlatformCommissionRate", () => {
     expect(resolvePlatformCommissionRate(10001, config)).toBe(200);
     expect(resolvePlatformCommissionRate(20000, config)).toBe(200);
     expect(resolvePlatformCommissionRate(20001, config)).toBe(100);
-    expect(resolvePlatformCommissionRate(50000, config)).toBe(100);
-    expect(resolvePlatformCommissionRate(50001, config)).toBe(50);
+    expect(resolvePlatformCommissionRate(40000, config)).toBe(100);
+    expect(resolvePlatformCommissionRate(40001, config)).toBe(50);
     expect(resolvePlatformCommissionRate(100000, config)).toBe(50);
     expect(resolvePlatformCommissionRate(100001, config)).toBe(25);
     expect(resolvePlatformCommissionRate(2_147_483_647, config)).toBe(25);
