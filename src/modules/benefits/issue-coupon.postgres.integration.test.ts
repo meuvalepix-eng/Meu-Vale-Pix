@@ -54,10 +54,6 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
 
   afterAll(async () => {
     if (storeIds.length && initialQueue && initialBatch) {
-      const testCoupons = await authPrisma.coupon.findMany({
-        where: { storeId: { in: storeIds } },
-        select: { id: true },
-      });
       await authPrisma.coupon.deleteMany({ where: { storeId: { in: storeIds } } });
       await authPrisma.couponBatch.deleteMany({ where: { storeId: { in: storeIds } } });
       await authPrisma.couponQueueState.deleteMany({ where: { storeId: { in: storeIds } } });
