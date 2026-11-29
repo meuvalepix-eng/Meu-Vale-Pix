@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
     const payout = await authPrisma.couponPayout.findUnique({
       where: { externalReference },
       select: {
-        id: true, couponId: true, storeId: true, requestedById: true, kind: true, status: true,
+        id: true, couponId: true, storeId: true, requestedById: true, kind: true, method: true, status: true,
         amountCents: true, providerTransferId: true, pixKeyCiphertext: true,
         pixKeyType: true, coupon: { select: { status: true } },
       },
