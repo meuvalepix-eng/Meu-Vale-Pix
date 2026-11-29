@@ -64,7 +64,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         data: { commissionRateBasisPoints: parsed.data.commissionRateBasisPoints, minimumPurchaseAmountCents: parsed.data.minimumPurchaseAmountCents },
         select: { id: true, name: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true },
       });
-      let pixKeyAudit: { before: string | null; after: string | null; type: string | null } | null = null;
+      let pixKeyAudit: { before: string | null; after: string | null; type: string | null; ownershipVerified: boolean } | null = null;
       if (parsedPixKey) {
         const previousKey = await tx.storePixKey.findUnique({ where: { storeId }, select: { keyMasked: true } });
         const savedKey = await tx.storePixKey.upsert({
@@ -73,7 +73,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           update: { keyCiphertext: encryptStorePixKey(parsedPixKey.pixKey), keyMasked: maskPixKey(parsedPixKey.pixKey), keyType: parsedPixKey.pixKeyType, validatedAt: parsed.data.storePixKeyOwnershipConfirmed ? new Date() : null },
           select: { keyMasked: true, keyType: true },
         });
-        pixKeyAudit = { before: previousKey?.keyMasked ?? null, after: savedKey.keyMasked, type: savedKey.keyType, ownershipVerified: Boolean(parsed.data.storePixKeyOwnershipConfirmed) } as typeof pixKeyAudit;
+        pixKeyAudit = { before: previousKey?.keyMasked ?? null, after: savedKey.keyMasked, type: savedKey.keyType, ownershipVerified: Boolean(parsed.data.storePixKeyOwnershipConfirmed) };
       }
       await tx.auditEvent.create({ data: {
         actorId: auth.user.id,
