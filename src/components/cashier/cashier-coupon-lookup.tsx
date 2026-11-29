@@ -255,7 +255,7 @@ export function CashierCouponLookup() {
             <p>Prêmio válido para resgate presencial nesta loja. Escolha exatamente uma modalidade:</p>
             <div className="round-actions cashier-coupon-redemption-options">
               <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod("GOODS"); setCustomerPixKey(""); setError(""); }}>
-                Saque para a loja
+                Resgatar em mercadoria
               </button>
               <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod("PIX"); setError(""); }}>
                 Transferência Pix para o cliente
@@ -267,7 +267,7 @@ export function CashierCouponLookup() {
               <p>Destino: <strong>{result.redemption.storePix.available ? result.redemption.storePix.destinationMasked : "Chave da loja sem validação"}</strong></p>
               {!result.redemption.storePix.available
                 ? <p role="alert" className="note-inline form-feedback-error">Indisponível até a validação da titularidade da chave Pix da loja.</p>
-                : <button type="button" disabled={submittingPayout} onClick={() => void confirmRedemption()}>{submittingPayout ? "Solicitando…" : "Confirmar saque para a loja"}</button>}
+                : <button type="button" disabled={submittingPayout} onClick={() => void confirmRedemption()}>{submittingPayout ? "Solicitando…" : "Confirmar resgate em mercadoria"}</button>}
               <button type="button" disabled={submittingPayout} onClick={() => setSelectedMethod(null)}>Cancelar</button>
             </div>}
             {selectedMethod === "PIX" && <form className="admin-round-create" onSubmit={(event) => { event.preventDefault(); void confirmRedemption(); }}>
