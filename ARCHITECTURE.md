@@ -40,8 +40,8 @@ A aplicação atual é uma plataforma de cupons promocionais com QR Code. A estr
 ## Comissão global por faixa de compra
 
 - A comissão destinada ao aplicativo é configurada uma única vez no Administrador Geral e vale para todas as lojas; não existe percentual nem compra mínima configurável por loja.
-- As faixas são fixas: R$ 1,00–R$ 20,00; acima de R$ 20,00–R$ 50,00; acima de R$ 50,00–R$ 100,00; acima de R$ 100,00–R$ 200,00; acima de R$ 200,00–R$ 400,00; acima de R$ 400,00–R$ 1.000,00; e acima de R$ 1.000,00 sem teto.
-- Cada faixa possui percentual editável entre 0,01% e 100%, com até duas casas decimais. A tabela precisa estar integralmente configurada antes de novas emissões.
+- As nove faixas fixas são: R$ 1,00–R$ 20,00 (10%); acima de R$ 20,00–R$ 50,00 (9%); acima de R$ 50,00–R$ 100,00 (8%); acima de R$ 100,00–R$ 200,00 (7%); acima de R$ 200,00–R$ 400,00 (6%); acima de R$ 400,00–R$ 600,00 (5%); acima de R$ 600,00–R$ 800,00 (4%); acima de R$ 800,00–R$ 1.000,00 (3%); e acima de R$ 1.000,00 sem teto (2%).
+- Os percentuais definidos são progressivos, de 10% a 2%, em nove faixas. A tabela precisa estar integralmente configurada antes de novas emissões.
 - A maquininha aceita compras a partir de R$ 1,00. O servidor determina a faixa e calcula a comissão; não confia em percentual enviado pelo terminal.
 - O cupom grava o percentual e o valor calculado no momento da emissão. Alterações futuras da tabela não recalculam cupons existentes.
 - Alterações são registradas em SettingChange e AuditEvent. Os antigos campos por loja e de valor mínimo permanecem no banco apenas para compatibilidade e histórico; não são mais lidos na emissão nem expostos na configuração de lojas.
