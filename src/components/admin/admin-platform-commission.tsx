@@ -3,17 +3,19 @@
 import { useEffect, useState } from "react";
 
 const labels = [
-  "R$ 1,00 a R$ 20,00",
-  "Acima de R$ 20,00 até R$ 50,00",
-  "Acima de R$ 50,00 até R$ 100,00",
-  "Acima de R$ 100,00 até R$ 200,00",
-  "Acima de R$ 200,00 até R$ 400,00",
-  "Acima de R$ 400,00 até R$ 1.000,00",
-  "Acima de R$ 1.000,00 (sem limite máximo)",
+  "R$ 1,00 a R$ 20,00 — 10%",
+  "Acima de R$ 20,00 até R$ 50,00 — 9%",
+  "Acima de R$ 50,00 até R$ 100,00 — 8%",
+  "Acima de R$ 100,00 até R$ 200,00 — 7%",
+  "Acima de R$ 200,00 até R$ 400,00 — 6%",
+  "Acima de R$ 400,00 até R$ 600,00 — 5%",
+  "Acima de R$ 600,00 até R$ 800,00 — 4%",
+  "Acima de R$ 800,00 até R$ 1.000,00 — 3%",
+  "Acima de R$ 1.000,00 (sem limite máximo) — 2%",
 ];
 
 export function AdminPlatformCommission() {
-  const [rates, setRates] = useState<string[]>(Array(7).fill(""));
+  const [rates, setRates] = useState<string[]>(Array(9).fill(""));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [configured, setConfigured] = useState(false);
@@ -86,7 +88,7 @@ export function AdminPlatformCommission() {
           </label>
         ))}
       </div>
-      <p className="note-inline">Os limites das faixas são fixos. Somente os percentuais podem ser alterados. Uma compra de R$ 20,00 fica na primeira faixa; acima de R$ 20,00 até R$ 50,00, na segunda.</p>
+      <p className="note-inline">As faixas e os percentuais progressivos são fixos: começam em 10% e diminuem um ponto percentual por faixa até 2%. Compras acima de R$ 1.000,00 permanecem na última faixa, sem limite máximo.</p>
       {!configured && <p className="note-inline">A tabela ainda não foi configurada. A emissão de novos cupons ficará bloqueada até que todos os percentuais sejam preenchidos e salvos.</p>}
       {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
       {notice && <p role="status" className="note-inline form-feedback-success">{notice}</p>}
