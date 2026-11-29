@@ -1,7 +1,7 @@
 # Manual Técnico — Arquitetura e Construção do módulo numérico legado
 
 **Projeto:** módulo numérico legado  
-**Repositório:** `loteriasupersena/Site-Super-Sena`  
+**Repositório:** `meuvalepix-eng/Meu-Vale-Pix`  
 **Branch de referência desta edição:** `main`  
 **Domínio previsto:** `https://meuvalepix.com.br`  
 **Idioma e fuso operacional:** pt-BR, UTC−03:00 (`Etc/GMT+3`)  
@@ -645,7 +645,7 @@ Não editar diretamente o banco para “forçar” status financeiro. Identifica
 A revisão encontrou documentos antigos com conteúdo divergente do código atual. Este manual deve ser mantido como referência principal da arquitetura. Atenção especial:
 
 - `ARCHITECTURE.md` tinha descrições antigas de cinco algarismos e de apenas dez rodadas futuras; o código e as regras atuais usam seis algarismos e até 48 rodadas futuras.
-- Existem nomes e referências internas históricas com “meuvalepix” (por exemplo, cookie de sessão, referência externa de pagamento e fallback de domínio de e-mail sintético). Não renomear em lote sem plano de compatibilidade: isso pode afetar sessões existentes, conciliação de pagamentos ou checkout.
+- Os cookies de sessão foram renomeados para a identidade Meu Vale Pix. Referências externas persistidas em pagamentos e endereços sintéticos de integração são identificadores de compatibilidade: não os alterar sem migração e testes de conciliação.
 - O `.env.example` é um exemplo, não é a configuração efetiva do Hydro.
 - O código do scheduler define a lógica, mas o cron de um minuto precisa existir no painel do provedor.
 - CI verde valida o commit, não o ambiente de produção.
