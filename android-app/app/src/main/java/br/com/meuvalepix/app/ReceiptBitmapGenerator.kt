@@ -100,7 +100,7 @@ object ReceiptBitmapGenerator {
 
         val header = listOf(
             TextLine("MEU VALE PIX", 32f, true, 6f),
-            TextLine("COMPROVANTE DE APOSTA", 26f, true, 1f)
+            TextLine("COMPROVANTE", 26f, true, 1f)
         )
         val issuedAt = data.optString("issuedAtLabel")
         val paymentMethod = if (data.optString("paymentLabel").contains("pix", ignoreCase = true)) {
@@ -115,7 +115,7 @@ object ReceiptBitmapGenerator {
 
         val cashier = data.optString("cashierName").ifBlank { "—" }
         val infoLines = mutableListOf(
-            TextLine("CAMBISTA: $cashier", 20f, false, 4f),
+            TextLine("OPERADOR: $cashier", 20f, false, 4f),
             TextLine("APOSTAS", 28f, false, 3f)
         )
         val betRows = mutableListOf<Pair<String, String>>()
