@@ -1,6 +1,6 @@
 # Regras históricas — módulo numérico legado
 
-Este documento é a fonte de referência das regras comerciais e da terminologia do jogo. Deve ser atualizado junto com as implementações e servirá de base para o futuro manual técnico.
+**Arquivo histórico do módulo numérico legado.** Não utilizar estas regras para desenvolver o Meu Vale Pix. A referência funcional vigente é `docs/IDEIAS_PLATAFORMA_BENEFICIOS.md`.
 
 
 ## 0. Estrutura do site e navegação — decisão de produto
