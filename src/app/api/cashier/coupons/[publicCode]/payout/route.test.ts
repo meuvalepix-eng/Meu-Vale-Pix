@@ -78,7 +78,9 @@ describe("cashier coupon payout route", () => {
   });
 
   it("rejects requests without same-origin protection", async () => {
-    const response = await POST(request({ method: "GOODS" }, "https://attacker.example"));
+    const response = await POST(request({ method: "GOODS" }, "https://attacker.example"), {
+      params: Promise.resolve({ publicCode: "abcdefghijklmnopqrstuvwx" }),
+    });
     expect(response.status).toBe(403);
     expect(mocks.getSessionUser).not.toHaveBeenCalled();
     expect(mocks.startPayout).not.toHaveBeenCalled();
