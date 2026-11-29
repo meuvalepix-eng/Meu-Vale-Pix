@@ -7,12 +7,12 @@ export const dynamic = "force-dynamic";
 export default async function CashierPage({ searchParams }: { searchParams: Promise<{ app?: string }> }) {
   const params = await searchParams;
   const appMode = params.app === "1";
-  await requireRole("CASHIER", { cashierApp: appMode });
+  const user = await requireRole("CASHIER", { cashierApp: appMode });
 
   if (appMode) return <CashierWorkspace appMode />;
 
   return (
-    <AreaShell title="Maquininha" username="Operação" compact>
+    <AreaShell title="Maquininha" username={user.username} compact>
       <CashierWorkspace />
     </AreaShell>
   );
