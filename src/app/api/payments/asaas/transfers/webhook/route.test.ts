@@ -107,6 +107,36 @@ describe("Asaas coupon transfer webhook", () => {
     }));
   });
 
+  it("creates a digital-only receipt for a store abandoned-prize claim", async () => {
+    mocks.findPayout.mockResolvedValueOnce({
+      id: "payout-1", couponId: "coupon-1", storeId: "store-1", requestedById: "store-admin-1",
+      kind: "STORE_EXPIRED_CLAIM", status: "PROCESSING", amountCents: 2500,
+      providerTransferId: "transfer-1", pixKeyCiphertext: "ciphertext", pixKeyType: "EMAIL",
+      pixKeyMasked: "lo***@example.test", method: "PIX",
+      store: { name: "Loja Teste" },
+      coupon: { status: "STORE_CLAIMABLE", publicCode: "CUPOM-TESTE", batch: { sequenceNumber: 3 } },
+    });
+    mocks.getTransfer.mockResolvedValueOnce({
+      id: "transfer-1", status: "DONE", externalReference: "coupon-payout-1",
+      operationType: "PIX", value: 25, bankAccount: { pixAddressKey: "customer@example.test" },
+    });
+    const response = await POST(request(notification("TRANSFER_DONE")));
+    expect(response.status).toBe(200);
+    expect(mocks.couponUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "coupon-1", storeId: "store-1", status: "STORE_CLAIMABLE" },
+      data: expect.objectContaining({ status: "STORE_REDEEMED" }),
+    }));
+    expect(mocks.receiptUpsert).toHaveBeenCalledWith(expect.objectContaining({
+      create: expect.objectContaining({
+        snapshot: expect.objectContaining({
+          operationKind: "STORE_EXPIRED_CLAIM",
+          digitalOnly: true,
+          description: "Saque do prêmio não resgatado pelo consumidor no prazo de 30 dias, realizado pela loja.",
+        }),
+      }),
+    }));
+  });
+
   it("does not mark paid when the provider destination differs", async () => {
     mocks.getTransfer.mockResolvedValueOnce({
       id: "transfer-1", status: "DONE", externalReference: "coupon-payout-1",
