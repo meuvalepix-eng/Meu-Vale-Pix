@@ -10,6 +10,7 @@ type RouteContext = { params: Promise<{ storeId: string }> };
 
 const updateSchema = z.object({
   commissionRateBasisPoints: z.number().int().min(200).max(2147483647),
+  minimumPurchaseAmountCents: z.number().int().min(1).max(2147483647),
 }).strict();
 
 async function requireAdmin(request: NextRequest) {
@@ -47,23 +48,25 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const updated = await authPrisma.$transaction(async (tx) => {
       const previous = await tx.store.findUnique({
         where: { id: storeId },
-        select: { id: true, name: true, commissionRateBasisPoints: true },
+        select: { id: true, name: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true },
       });
       if (!previous) throw new Error("NOT_FOUND");
       const store = await tx.store.update({
         where: { id: storeId },
-        data: { commissionRateBasisPoints: parsed.data.commissionRateBasisPoints },
-        select: { id: true, name: true, commissionRateBasisPoints: true },
+        data: { commissionRateBasisPoints: parsed.data.commissionRateBasisPoints, minimumPurchaseAmountCents: parsed.data.minimumPurchaseAmountCents },
+        select: { id: true, name: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true },
       });
       await tx.auditEvent.create({ data: {
         actorId: auth.user.id,
-        action: "STORE_COMMISSION_UPDATED",
+        action: "STORE_COUPON_RULES_UPDATED",
         entityType: "Store",
         entityId: store.id,
         metadata: {
           storeName: store.name,
           commissionRateBasisPointsBefore: previous.commissionRateBasisPoints,
           commissionRateBasisPointsAfter: store.commissionRateBasisPoints,
+          minimumPurchaseAmountCentsBefore: previous.minimumPurchaseAmountCents,
+          minimumPurchaseAmountCentsAfter: store.minimumPurchaseAmountCents,
         },
       } });
       return store;
