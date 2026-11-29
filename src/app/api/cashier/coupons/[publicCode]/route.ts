@@ -43,6 +43,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
             providerReceiptUrl: true,
             requestedAt: true,
             paidAt: true,
+            receipt: { select: { receiptCode: true, version: true, snapshot: true, createdAt: true } },
           },
         },
       },
@@ -92,6 +93,12 @@ export async function GET(request: NextRequest, context: RouteContext) {
           receiptUrl: coupon.payout.providerReceiptUrl,
           requestedAt: coupon.payout.requestedAt?.toISOString() ?? null,
           paidAt: coupon.payout.paidAt?.toISOString() ?? null,
+          receipt: coupon.payout.receipt ? {
+            receiptCode: coupon.payout.receipt.receiptCode,
+            version: coupon.payout.receipt.version,
+            snapshot: coupon.payout.receipt.snapshot,
+            createdAt: coupon.payout.receipt.createdAt.toISOString(),
+          } : null,
         } : null,
       },
     }, { headers });
