@@ -7,14 +7,14 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/auth/session", () => ({
   authPrisma: { $transaction: mocks.transaction },
-  getSessionUser: mocks.getSessionUser, SESSION_COOKIE: "superquina_session",
+  getSessionUser: mocks.getSessionUser, SESSION_COOKIE: "meu_vale_pix_session",
 }));
 import { POST } from "./route";
 
 function request(body: unknown = {}) {
   return new NextRequest("https://example.test/api/admin/withdrawals/withdrawal-1/transfer", {
     method: "POST",
-    headers: { origin: "https://example.test", host: "example.test", cookie: "superquina_session=session-token", "content-type": "application/json" },
+    headers: { origin: "https://example.test", host: "example.test", cookie: "meu_vale_pix_session=session-token", "content-type": "application/json" },
     body: JSON.stringify(body),
   });
 }
