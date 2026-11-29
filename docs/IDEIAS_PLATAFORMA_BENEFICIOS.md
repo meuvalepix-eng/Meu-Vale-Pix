@@ -23,7 +23,7 @@ A estrutura antiga não possui perfil CAMPER/CAMPISTA. O perfil PLAYER é legado
 
 O Administrador Geral pode configurar livremente cada loja, sempre com validação no servidor e auditoria:
 
-- Comissão da plataforma: nove faixas progressivas fixas, de **10% a 2%**, definidas globalmente pelo Administrador Geral e compartilhadas por todas as lojas.
+- Comissão da plataforma: uma taxa única por loja, definida pelo Administrador Geral e aplicada a todas as compras da loja.
 - Não existe valor mínimo configurável por loja; a emissão começa em R$ 1,00.
 - Quantidade de cupons por lote.
 - Quantidade de ganhadores por lote, entre 1 e o tamanho do lote.
@@ -33,7 +33,7 @@ Não existe aprovação prévia obrigatória de combinações econômicas. A con
 
 ### Quando as alterações passam a valer
 
-- Comissão global: aplica-se aos cupons emitidos depois da alteração.
+- Comissão por loja: a taxa atualizada aplica-se somente aos cupons emitidos depois da alteração.
 - Tamanho do lote e número de ganhadores: aplicam-se ao próximo lote criado pela loja.
 - Lotes abertos e cupons emitidos preservam o snapshot de regras vigente no momento de sua criação/emissão.
 - Uma loja não altera as regras de outra.
@@ -113,7 +113,7 @@ O saque administrativo de prêmio expirado é separado do resgate feito pela maq
 O painel geral deve permitir:
 
 - Cadastro, edição, ativação e bloqueio de lojas.
-- Configuração global dos percentuais por faixa de compra, além de lote, ganhadores e limite financeiro por loja.
+- Configuração do percentual único de comissão de cada loja, além de lote, ganhadores e limite financeiro por loja.
 - Indicadores globais de cupons emitidos, premiados, pendentes, pagos/resgatados e expirados.
 - Consulta individual paginada de cupons por código, loja e situação.
 - Identificação de cupons próximos do fim do prazo de resgate e de pagamentos com falha.
@@ -161,21 +161,6 @@ São fluxos financeiros separados.
 - O identificador do usuário operacional deve acompanhar cada cupom; a identificação persistente do dispositivo físico deve ser adicionada quando definida sem comprometer a segurança.
 - Código antigo de apostas, jogador, cambista, rodadas, carteira, saques numéricos, recibos SQ e Mercado Pago não faz parte da aplicação ativa.
 - Documentos antigos estão em histórico e não são especificação operacional.
-## 11.1 Comissão global progressiva por compra
+## 11.1 Comissão individual por loja
 
-A comissão do aplicativo é uma configuração global no Administrador Geral, compartilhada por todas as lojas. O cadastro e a edição das lojas não possuem percentual individual nem valor mínimo de compra. As nove faixas são fixas: R$ 1,00–R$ 20,00 (10%); acima de R$ 20,00–R$ 50,00 (9%); acima de R$ 50,00–R$ 100,00 (8%); acima de R$ 100,00–R$ 200,00 (7%); acima de R$ 200,00–R$ 400,00 (6%); acima de R$ 400,00–R$ 600,00 (5%); acima de R$ 600,00–R$ 800,00 (4%); acima de R$ 800,00–R$ 1.000,00 (3%); e acima de R$ 1.000,00 sem limite máximo (2%). Cada percentual é editável, e a tabela precisa estar completa antes da emissão. A partir de R$ 1,00, o servidor escolhe a faixa e grava a alíquota e o valor da comissão no cupom. Alterações futuras só valem para novas emissões. A auditoria registra cada mudança. Colunas antigas de comissão por loja e mínimo permanecem apenas para preservar dados e compatibilidade, sem efeito na regra atual.
-
-## 12. Critérios de entrega
-
-Antes da conclusão:
-
-- Prisma validate/generate.
-- TypeScript, testes unitários e de rotas, lint.
-- Migrations em PostgreSQL descartável.
-- Testes de integração de emissão, idempotência, várias maquininhas na mesma loja e lojas diferentes em paralelo.
-- Testes de conciliação de cobrança e transferência Asaas.
-- Build de produção.
-- Compilação Android e teste real de câmera, Bluetooth, impressão do cupom QR e comprovante de saque em impressora térmica.
-- Auditoria final das telas, textos e links para garantir que nenhuma função numérica antiga continue acessível.
-
-Nenhum deploy, alteração em produção ou APK final deve ocorrer antes da validação e autorização expressa.
+O Administrador Geral configura um único percentual para cada loja, entre 0,01% e 100%, com até duas casas decimais. Essa mesma taxa é aplicada a todas as compras daquela loja a partir de R$ 1,00, sem limite máximo e sem faixas progressivas. O servidor lê o percentual salvo na loja e grava a taxa e o valor calculado em cada cupom. Alterações futuras afetam apenas novas emissões. A auditoria registra cada alteração da configuração da loja.
