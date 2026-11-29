@@ -99,7 +99,7 @@ describe("Mercado Pago order parsing", () => {
     try {
       const first = syntheticPayerEmail("player-123");
       expect(first).toBe(syntheticPayerEmail("player-123"));
-      expect(first).toMatch(/^jogador-[a-f0-9]{20}@meuvalepix\.com$/);
+      expect(first).toMatch(/^jogador-[a-f0-9]{20}@meuvalepix\.com\.br$/);
       expect(first).not.toContain("player-123");
     } finally {
       if (originalDomain === undefined) delete process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN;
