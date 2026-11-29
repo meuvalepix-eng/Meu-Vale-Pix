@@ -57,21 +57,25 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 
 ### 4. Regras econômicas e lotes
 
-**Achado:** a tela de parâmetros globais apresentava aprovação econômica obrigatória e a documentação antiga citava comissão mínima de 2% e fila global. Isso contradizia a regra por loja já implementada.
+**Achado:** a tela e a documentação herdadas misturavam comissão individual por loja, uma tabela global e aprovação econômica obrigatória. Essas regras não correspondiam à decisão atual do produto.
 
-**Decisão confirmada pelo responsável do produto:**
-- comissão por loja de 0,01% a 100%;
-- edição direta pelo administrador geral;
-- lote e quantidade de ganhadores editáveis por loja;
-- validação de servidor e auditoria obrigatórias;
-- sem aprovação prévia obrigatória de combinações.
+**Decisões confirmadas pelo responsável do produto:**
+- a comissão da plataforma é global e compartilhada por todas as lojas;
+- existem sete faixas fixas de valor de compra: R$ 1,00–R$ 20,00; acima de R$ 20,00–R$ 50,00; acima de R$ 50,00–R$ 100,00; acima de R$ 100,00–R$ 200,00; acima de R$ 200,00–R$ 400,00; acima de R$ 400,00–R$ 1.000,00; e acima de R$ 1.000,00 sem teto;
+- somente os limites das sete faixas estão definidos. **Nenhum percentual foi definido pelo responsável do produto**; todos os percentuais usados em testes são dados fictícios e temporários de teste;
+- o Administrador Geral será o único responsável por cadastrar os sete percentuais reais, quando forem informados/decididos;
+- cadastro e configuração de loja não incluem percentual de comissão nem valor mínimo de compra;
+- a emissão aceita compra a partir de R$ 1,00 e fica bloqueada enquanto a tabela global não estiver integralmente configurada;
+- lote e quantidade de ganhadores são parâmetros operacionais por loja, independentes da comissão global.
 
 **Correções aplicadas nesta branch:**
-- painel antigo de aprovação global removido da página do administrador geral;
-- endpoint global antigo bloqueado;
-- documentação atualizada para marcar fila global, aprovação obrigatória e piso de 2% como regras superadas;
-- edição do limite de cupons por ciclo incluída no formulário e API de atualização da loja;
-- ação auditada para ativar/bloquear loja, revogando sessões dos membros quando bloqueada.
+- a tela e a API do Administrador Geral apresentam as sete faixas globais e exigem o preenchimento integral antes de salvar;
+- os percentuais começam vazios quando ainda não existe configuração global;
+- a emissão valida a configuração global e bloqueia cupons reais enquanto ela estiver ausente ou inválida;
+- cada cupom grava o percentual e o valor calculados no momento da emissão;
+- os antigos campos de comissão e compra mínima por loja não participam do cálculo de emissão;
+- os testes de integração usam taxas fictícias no banco de testes e restauram a configuração anterior ao final;
+- não existe aprovação prévia obrigatória de combinações econômicas.
 
 ### 5. Contagem de cupons com comissão arredondada para zero
 
@@ -109,7 +113,7 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 
 **Correção adicional:** o componente antigo de impressão de recibos de apostas, a tela de configuração Bluetooth ligada às rotas antigas e os módulos TypeScript de print-job numérico foram removidos. A impressão de comprovantes do cupom continua no fluxo Android nativo atual.
 
-**Validação já executada:** o workflow compila Kotlin Android sem empacotar APK; o job Android foi aprovado no run 46314963631. A validação física com impressora térmica 58 mm continua pendente. Nenhum APK foi gerado nesta etapa.
+**Validação já executada:** o workflow 46321162238 aprovou a compilação Kotlin Android sem empacotar APK. A validação física com impressora térmica 58 mm continua pendente. Nenhum APK foi gerado nesta etapa.
 
 ### 8. Documentação antiga
 
@@ -130,10 +134,10 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 
 ## Pontos que chamaram atenção e continuam exigindo correção
 
-1. **Cobrança Pix da loja com resposta incerta:** os novos QR Codes estáticos não expiram após 30 minutos, e a conciliação agora procura pagamentos por referência externa mesmo quando o identificador do QR não foi salvo. Se o Asaas criou o QR mas a resposta se perdeu e ninguém pagou, o código do QR não pode ser reconstruído pela API atual; não se deve gerar outro automaticamente sem procedimento seguro para excluir/invalidar o anterior.
+1. **Cobrança Pix da loja com resposta incerta:** os novos QR Codes estáticos não expiram após 30 minutos, e a conciliação procura pagamentos por referência externa. A documentação atual do Asaas descreve a criação do QR estático e a consulta dos pagamentos recebidos por `pixQrCodeId`, mas não documenta uma operação de leitura/listagem do QR estático por `externalReference`. Se o Asaas criou o QR e a resposta se perdeu antes de salvar o ID/payload, a aplicação não consegue reconstruir o QR não pago. A cobrança deve permanecer em estado incerto, bloquear uma nova cobrança para a mesma loja e exigir conciliação/manual com o provedor; não criar outro QR automaticamente. A confirmação de pagamento deve continuar sendo feita pelo webhook/consulta canônica do Asaas.
 2. **Transferência de prêmio FAILED:** existe conciliação para transferências incertas, mas falta procedimento administrativo seguro de revisão/reprocessamento para falhas definitivas.
 3. **Identificação física da maquininha:** a emissão registra usuário operacional e loja, mas a identidade persistente do equipamento ainda precisa ser definida sem prender o APK a uma loja.
-4. **Cobertura concorrente:** foram adicionados testes específicos de várias maquininhas da mesma loja disputando as últimas vagas. O workflow 46314963631 aprovou testes PostgreSQL de integração, incluindo esse cenário.
+4. **Cobertura concorrente:** foram adicionados testes específicos de várias maquininhas da mesma loja disputando as últimas vagas. O workflow 46321162238 aprovou os testes PostgreSQL de integração, incluindo 40 solicitações simultâneas disputando 10 vagas e 1.000 emissões em 20 lojas.
 5. **Validação física da impressão:** o Kotlin compilou, mas ainda é necessário testar câmera, Bluetooth, papel 58 mm, impressão do cupom e comprovante de saque em hardware real.
 6. **Documentação histórica:** os documentos antigos foram identificados e sinalizados; alguns arquivos técnicos ainda devem ser classificados individualmente antes de qualquer exclusão.
 
