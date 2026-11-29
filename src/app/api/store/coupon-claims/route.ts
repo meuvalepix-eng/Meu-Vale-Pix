@@ -50,7 +50,6 @@ export async function GET(request: NextRequest) {
           customerRedemptionDeadline: true,
           batch: { select: { sequenceNumber: true } },
           payout: {
-            where: { kind: "STORE_EXPIRED_CLAIM" },
             select: {
               id: true, kind: true, method: true, status: true, providerStatus: true, amountCents: true,
               pixKeyMasked: true, requestedAt: true, paidAt: true,
