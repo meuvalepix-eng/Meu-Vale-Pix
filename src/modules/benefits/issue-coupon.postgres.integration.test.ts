@@ -19,6 +19,7 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
 
   const suffix = randomUUID();
   const storeIds: string[] = [];
+  const loadTestStoreIds: string[] = [];
   const userIds: string[] = [];
   let initialQueue: {
     currentBatchId: string | null;
@@ -77,7 +78,10 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
       }
       await authPrisma.store.deleteMany({ where: { id: { in: storeIds } } });
     }
-    if (userIds.length) await authPrisma.user.deleteMany({ where: { id: { in: userIds } } });
+    if (userIds.length) {
+      await authPrisma.auditEvent.deleteMany({ where: { actorId: { in: userIds } } });
+      await authPrisma.user.deleteMany({ where: { id: { in: userIds } } });
+    }
     await authPrisma.$disconnect();
   });
 
@@ -171,6 +175,7 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
         },
       });
       storeIds.push(store.id);
+      loadTestStoreIds.push(store.id);
       await authPrisma.user.create({
         data: {
           id: cashierId,
@@ -209,14 +214,14 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     expect(new Set(issued.map((result) => result.coupon.publicCode)).size).toBe(1000);
 
     const stores = await authPrisma.store.findMany({
-      where: { id: { in: storeIds } },
+      where: { id: { in: loadTestStoreIds } },
       select: { outstandingCouponCount: true },
     });
     expect(stores).toHaveLength(20);
     expect(stores.every((store) => store.outstandingCouponCount === 50)).toBe(true);
 
     const testBatches = await authPrisma.couponBatch.findMany({
-      where: { coupons: { some: { storeId: { in: storeIds } } } },
+      where: { coupons: { some: { storeId: { in: loadTestStoreIds } } } },
       select: {
         id: true,
         storeId: true,
@@ -257,6 +262,6 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
       purchaseAmountCents: 1000,
     });
     expect(duplicate.replayed).toBe(true);
-    expect(await authPrisma.coupon.count({ where: { storeId: { in: storeIds } } })).toBe(1000);
+    expect(await authPrisma.coupon.count({ where: { storeId: { in: loadTestStoreIds } } })).toBe(1000);
   }, 180_000);
 });
