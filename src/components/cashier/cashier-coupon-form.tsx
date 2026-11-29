@@ -42,7 +42,7 @@ function toCents(value: string) {
   if (!/^\d{1,9}(\.\d{1,2})?$/.test(normalized)) return null;
   const [whole, fraction = ""] = normalized.split(".");
   const cents = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
-  return Number.isSafeInteger(cents) && cents > 0 && cents <= 2_147_483_647 ? cents : null;
+  return Number.isSafeInteger(cents) && cents >= 100 && cents <= 2_147_483_647 ? cents : null;
 }
 
 export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boolean; onScan?: () => void }) {
@@ -136,7 +136,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
   async function issue() {
     const purchaseAmountCents = toCents(amount);
     if (!purchaseAmountCents) {
-      setError(appMode ? "Valor inválido." : "Informe um valor de compra válido, maior que zero e com até duas casas decimais.");
+      setError(appMode ? "Valor mínimo: R$ 1,00." : "Informe uma compra de pelo menos R$ 1,00, com até duas casas decimais.");
       return;
     }
     setSubmitting(true);
