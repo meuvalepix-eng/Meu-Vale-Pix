@@ -160,6 +160,7 @@ export function CashierCouponLookup() {
     setError("");
     setNotice("");
     setResult(null);
+    setPendingAutoPrintCoupon(null);
     setSelectedMethod(null);
     setCustomerPixKey("");
     setCode(normalized);
@@ -204,7 +205,18 @@ export function CashierCouponLookup() {
 
   async function refreshCoupon() {
     if (!code) return;
-    await lookup(code);
+    setLoading(true);
+    try {
+      const response = await fetch("/api/cashier/coupons/" + encodeURIComponent(code), { cache: "no-store" });
+      const body = await response.json() as CouponLookup & { error?: string };
+      if (!response.ok) throw new Error(body.error ?? "Não foi possível atualizar o pagamento.");
+      setResult(body);
+      setNotice("Situação do pagamento atualizada.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Falha ao atualizar o pagamento.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => {
