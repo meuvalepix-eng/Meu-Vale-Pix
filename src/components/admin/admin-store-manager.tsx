@@ -63,8 +63,8 @@ export function AdminStoreManager() {
     const percent = Number(editingPercent.replace(",", "."));
     const basisPoints = Math.round(percent * 100);
     const minimumCents = Math.round(Number(editingMinimum.replace(",", ".")) * 100);
-    if (!Number.isFinite(percent) || percent < 2 || !Number.isSafeInteger(basisPoints) || basisPoints > 2147483647 || Math.abs(percent * 100 - basisPoints) > 0.000001) {
-      setError("O percentual mínimo atual é 2%, com até duas casas decimais."); return;
+    if (!Number.isFinite(percent) || percent < 0.01 || !Number.isSafeInteger(basisPoints) || basisPoints > 10000 || Math.abs(percent * 100 - basisPoints) > 0.000001) {
+      setError("Informe um percentual entre 0,01% e 100%, com até duas casas decimais."); return;
     }
     if (!Number.isSafeInteger(minimumCents) || minimumCents < 1 || minimumCents > 2147483647) { setError("Informe um valor mínimo de compra válido."); return; }
     const batchSize = Number(editingBatchSize);
@@ -128,7 +128,7 @@ export function AdminStoreManager() {
   return <section className="feature-card" aria-labelledby="admin-stores-heading">
     <span className="feature-label">Estabelecimentos</span>
     <h2 id="admin-stores-heading">Lojas e administradores</h2>
-    <p>Cadastre a loja e seu administrador. O administrador da loja será responsável por criar os acessos operacionais das maquininhas. O percentual mínimo atual é 2%; valores menores exigem nova análise econômica documentada antes de serem ativados.</p>
+    <p>Cadastre a loja e seu administrador. O administrador da loja será responsável por criar os acessos operacionais das maquininhas. Cada loja pode ter um percentual negociado individualmente, entre 0,01% e 100%, editável pelo administrador geral.</p>
     <form className="admin-round-create" onSubmit={submit}>
       <h3>Cadastrar loja</h3>
       <label>Nome do estabelecimento
@@ -147,7 +147,7 @@ export function AdminStoreManager() {
         <input type="tel" value={form.whatsapp} onChange={(event) => setForm({ ...form, whatsapp: event.target.value })} minLength={10} maxLength={24} required />
       </label>
       <label>Percentual devido à plataforma (%)
-        <input type="number" inputMode="decimal" min="2" step="0.01" value={form.commissionPercent} onChange={(event) => setForm({ ...form, commissionPercent: event.target.value })} required />
+        <input type="number" inputMode="decimal" min="0.01" max="100" step="0.01" value={form.commissionPercent} onChange={(event) => setForm({ ...form, commissionPercent: event.target.value })} required />
       </label>
       <label>Compra mínima para gerar cupom (R$)
         <input type="number" inputMode="decimal" min="0.01" step="0.01" value={form.minimumPurchaseAmount} onChange={(event) => setForm({ ...form, minimumPurchaseAmount: event.target.value })} required />
