@@ -1,3 +1,5 @@
+> **DOCUMENTO HISTÓRICO — FLUXO NUMÉRICO E IMPRESSÃO ANTERIOR.** As rotas /api/player, /api/cashier/purchases e /api/purchases foram removidas. O APK atual é Kotlin nativo e a impressão do cupom promocional usa a ponte AndroidPrinter.imprimirCupomJson. Este documento não é contrato de implementação atual.
+
 # Auditoria do fluxo de recibo e impressão — Android
 
 Data: 2026-11-05  
