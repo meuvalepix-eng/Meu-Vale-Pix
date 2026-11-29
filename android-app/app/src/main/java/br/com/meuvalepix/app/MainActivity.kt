@@ -361,8 +361,9 @@ class MainActivity : ComponentActivity() {
                     var success = false
                     var failure = "Falha ao gerar ou imprimir o cupom."
                     try {
-                        bitmap = CouponBitmapGenerator.fromCouponJson(json)
-                        printer.printBitmap(bitmap, 384)
+                        val couponBitmap = CouponBitmapGenerator.fromCouponJson(json)
+                        bitmap = couponBitmap
+                        printer.printBitmap(couponBitmap, 384)
                         success = true
                         toast("Cupom enviado à impressora.")
                     } catch (error: Exception) {
