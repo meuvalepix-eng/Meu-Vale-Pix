@@ -18,11 +18,13 @@ const createSchema = z.object({
   whatsapp: z.string().trim().min(10).max(24),
   commissionRateBasisPoints: z.number().int().min(1).max(10000),
   minimumPurchaseAmountCents: z.number().int().min(1).max(2147483647),
+  couponBatchSize: z.number().int().min(1).max(100000).default(100),
+  couponWinnersPerBatch: z.number().int().min(1).max(100000).default(1),
   couponLimit: z.number().int().min(1).max(100000).default(100),
   storePixKey: z.string().trim().min(3).max(200),
   storePixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]),
   storePixKeyOwnershipConfirmed: z.boolean().default(false),
-}).strict();
+}).strict().refine((value) => value.couponWinnersPerBatch <= value.couponBatchSize, "A quantidade de ganhadores não pode superar o tamanho do lote.");
 
 async function requireAdmin(request: NextRequest) {
   const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
@@ -97,6 +99,8 @@ export async function POST(request: NextRequest) {
           name: parsed.data.name,
           commissionRateBasisPoints: parsed.data.commissionRateBasisPoints,
           minimumPurchaseAmountCents: parsed.data.minimumPurchaseAmountCents,
+          couponBatchSize: parsed.data.couponBatchSize,
+          couponWinnersPerBatch: parsed.data.couponWinnersPerBatch,
           couponLimit: parsed.data.couponLimit,
           adminUserId: adminUser.id,
           users: { connect: { id: adminUser.id } },
@@ -113,7 +117,7 @@ export async function POST(request: NextRequest) {
           metadata: {
             name: createdStore.name, adminUserId: adminUser.id, adminUsername: adminUser.username,
             adminFullName: adminUser.fullName, adminWhatsapp: adminUser.whatsapp,
-            commissionRateBasisPoints: createdStore.commissionRateBasisPoints, minimumPurchaseAmountCents: createdStore.minimumPurchaseAmountCents, couponLimit: createdStore.couponLimit,
+            commissionRateBasisPoints: createdStore.commissionRateBasisPoints, minimumPurchaseAmountCents: createdStore.minimumPurchaseAmountCents, couponBatchSize: createdStore.couponBatchSize, couponWinnersPerBatch: createdStore.couponWinnersPerBatch, couponLimit: createdStore.couponLimit,
             storePixKeyMasked: pixKey.keyMasked, storePixKeyType: pixKey.keyType, storePixKeyOwnershipVerified: Boolean(parsed.data.storePixKeyOwnershipConfirmed),
           },
         },
