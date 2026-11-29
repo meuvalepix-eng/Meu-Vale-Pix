@@ -11,8 +11,6 @@ const headers = { "Cache-Control": "no-store, private" };
 type RouteContext = { params: Promise<{ storeId: string }> };
 
 const updateSchema = z.object({
-  commissionRateBasisPoints: z.number().int().min(1).max(10000),
-  minimumPurchaseAmountCents: z.number().int().min(1).max(2147483647),
   couponBatchSize: z.number().int().min(1).max(100000),
   couponWinnersPerBatch: z.number().int().min(1).max(100000),
   couponLimit: z.number().int().min(1).max(100000),
@@ -51,7 +49,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = updateSchema.safeParse(body);
   if (!parsed.success || parsed.data.couponWinnersPerBatch > parsed.data.couponBatchSize) {
-    return NextResponse.json({ error: "Informe percentual entre 0,01% e 100%, valor mínimo, tamanho do lote e quantidade de ganhadores não superior ao lote." }, { status: 400, headers });
+    return NextResponse.json({ error: "Informe o tamanho do lote e a quantidade de ganhadores, sem superar o tamanho do lote." }, { status: 400, headers });
   }
 
   const parsedPixKey = parsed.data.storePixKey === undefined ? null : parsePixKeyInput({ pixKey: parsed.data.storePixKey, pixKeyType: parsed.data.storePixKeyType });
@@ -61,14 +59,12 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const updated = await authPrisma.$transaction(async (tx) => {
       const previous = await tx.store.findUnique({
         where: { id: storeId },
-        select: { id: true, name: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true },
+        select: { id: true, name: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true },
       });
       if (!previous) throw new Error("NOT_FOUND");
       const store = await tx.store.update({
         where: { id: storeId },
         data: {
-          commissionRateBasisPoints: parsed.data.commissionRateBasisPoints,
-          minimumPurchaseAmountCents: parsed.data.minimumPurchaseAmountCents,
           couponBatchSize: parsed.data.couponBatchSize,
           couponWinnersPerBatch: parsed.data.couponWinnersPerBatch,
           couponLimit: parsed.data.couponLimit,
@@ -95,10 +91,6 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         entityId: store.id,
         metadata: {
           storeName: store.name,
-          commissionRateBasisPointsBefore: previous.commissionRateBasisPoints,
-          commissionRateBasisPointsAfter: store.commissionRateBasisPoints,
-          minimumPurchaseAmountCentsBefore: previous.minimumPurchaseAmountCents,
-          minimumPurchaseAmountCentsAfter: store.minimumPurchaseAmountCents,
           couponBatchSizeBefore: previous.couponBatchSize,
           couponBatchSizeAfter: store.couponBatchSize,
           couponWinnersPerBatchBefore: previous.couponWinnersPerBatch,
@@ -113,7 +105,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
     return NextResponse.json({
-      store: { ...updated, commissionPercent: updated.commissionRateBasisPoints / 100 },
+      store: updated,
     }, { headers });
   } catch (error) {
     if (error instanceof Error && error.message === "NOT_FOUND") return NextResponse.json({ error: "Loja não encontrada." }, { status: 404, headers });
