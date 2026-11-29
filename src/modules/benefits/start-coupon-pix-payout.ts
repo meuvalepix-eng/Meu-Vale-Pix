@@ -144,12 +144,18 @@ export async function startCouponPixPayout(input: {
     description: "MEU VALE PIX - prêmio de cupom",
   });
 
-  return authPrisma.couponPayout.update({
-    where: { id: reserved.payout.id },
+  // A fast provider webhook may confirm the transfer before this POST returns.
+  // Never let this late response downgrade a payout already marked PAID or FAILED.
+  const attached = await authPrisma.couponPayout.updateMany({
+    where: { id: reserved.payout.id, status: { in: ["PROCESSING", "UNKNOWN"] } },
     data: {
       providerTransferId: transfer.id,
       providerStatus: transfer.status ?? "PENDING",
       status: "PROCESSING",
     },
   });
+  if (attached.count === 1) {
+    return authPrisma.couponPayout.findUniqueOrThrow({ where: { id: reserved.payout.id } });
+  }
+  return authPrisma.couponPayout.findUniqueOrThrow({ where: { id: reserved.payout.id } });
 }
