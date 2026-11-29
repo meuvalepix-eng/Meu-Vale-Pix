@@ -236,7 +236,7 @@ export function CashierCouponLookup() {
           <p>Lote global: <strong>#{result.coupon.batchNumber}</strong></p>
           {result.coupon.drawnAt && <p>Sorteado em: {new Date(result.coupon.drawnAt).toLocaleString("pt-BR")}</p>}
           {result.coupon.redemptionDeadline && <p>Prazo do consumidor: <strong>{new Date(result.coupon.redemptionDeadline).toLocaleString("pt-BR")}</strong></p>}
-          {result.redemption.payout && <p>Pagamento: <strong>{result.redemption.payout.status}</strong>{result.redemption.payout.destinationMasked ? " · Destino " + result.redemption.payout.destinationMasked : ""}</p>}
+          {result.redemption.payout && <p>Resgate: <strong>{result.redemption.payout.method === "GOODS" ? "Mercadoria / saque para a loja" : "Pix direto ao cliente"}</strong> · Situação: <strong>{result.redemption.payout.status === "PAID" ? "Pago" : result.redemption.payout.status === "FAILED" ? "Falha confirmada" : "Em processamento"}</strong>{result.redemption.payout.destinationMasked ? " · Destino " + result.redemption.payout.destinationMasked : ""}</p>}
           {result.coupon.status === "WINNER" && result.redemption.available && <>
             <p>Prêmio válido para resgate presencial nesta loja. Escolha exatamente uma modalidade:</p>
             <div className="round-actions cashier-coupon-redemption-options">
