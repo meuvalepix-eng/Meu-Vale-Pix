@@ -835,3 +835,45 @@ Esta seção registra alterações feitas na branch de desenvolvimento após a r
 - O saque usa a chave Pix da própria loja e exige `validatedAt`; o administrador confirma explicitamente o valor e o destino mascarado. A baixa para `STORE_REDEEMED` continua condicionada à confirmação canônica do Asaas no webhook/reconciliador.
 - Foram acrescentados testes de rota para isolamento da loja, perfil autorizado, proteção de origem e cupom não liberado.
 - **Limite mantido:** o fluxo de validação de titularidade da chave Pix da loja ainda precisa ser implementado. Enquanto não houver prova confiável, os saques da loja e a modalidade de mercadoria ficam bloqueados. O scheduler e os testes ainda precisam ser executados em ambiente de integração antes da liberação.
+
+### 20.8 Decisão funcional consolidada — destinos Pix e separação dos resgates
+
+Esta seção registra a decisão mais recente do produto e prevalece sobre qualquer redação anterior que possa misturar o resgate em mercadoria na maquininha com o saque de prêmio abandonado pelo administrador da loja.
+
+**Chave Pix da loja**
+- A chave Pix de destino da loja é cadastrada pelo Administrador Geral no cadastro da loja.
+- A chave é pré-cadastrada para que as operações autorizadas usem o destino armazenado, sem redigitação na maquininha ou no painel da loja.
+- A chave completa deve permanecer protegida/criptografada no armazenamento. As interfaces exibem somente a versão mascarada.
+- O administrador da loja, funcionários e usuários da maquininha não podem cadastrar, substituir ou editar essa chave.
+- Uma alteração futura só pode ser realizada pelo Administrador Geral, na administração/cadastro da loja, mediante solicitação e conferência. A alteração deve gerar auditoria com autor, data e valores anterior/novo, sem registrar o segredo completo em logs.
+- A transferência para a loja só pode ser liberada quando a chave estiver devidamente validada conforme o processo de segurança adotado pela plataforma.
+
+**Fluxo A — cliente escolhe receber mercadoria (maquininha)**
+- Este fluxo acontece no atendimento, quando o consumidor decide receber mercadoria da loja no valor integral do prêmio, em vez de receber dinheiro diretamente.
+- A ação fica exclusivamente na maquininha, após a leitura e validação do cupom premiado.
+- O operador seleciona a opção de resgate em mercadoria/pagamento à loja e confirma a operação. A maquininha não solicita nem redigita a chave Pix da loja: o sistema utiliza a chave pré-cadastrada e validada da loja emissora.
+- O pagamento Pix é feito para a loja como liquidação da mercadoria entregue ao consumidor. O registro deve identificar a modalidade como resgate em mercadoria, e não como saque de prêmio abandonado.
+- A alternativa de transferência Pix para o cliente continua separada: nesse caso, o operador digita manualmente na maquininha o tipo e a chave Pix informados pelo consumidor, confere o destino mascarado e confirma a transferência.
+- As duas alternativas são mutuamente exclusivas para aquele resgate. A escolha por mercadoria não deve solicitar chave Pix do consumidor; a escolha por Pix ao consumidor não usa a chave da loja.
+
+**Fluxo B — consumidor não retira o prêmio em 30 dias (painel da loja)**
+- Este fluxo é distinto do resgate em mercadoria e não é uma ação da maquininha.
+- Quando o prazo de 30 dias termina sem que o consumidor tenha resgatado o prêmio, o cupom elegível deve aparecer no painel administrativo da própria loja emissora, na área Loja, acessível pelo celular do administrador/dono.
+- O painel lista todos os prêmios abandonados elegíveis daquela loja, com informações suficientes para identificar o cupom, valor, lote, data de vencimento e estado do pagamento. Deve permitir consultar histórico e distinguir disponível, solicitado/em processamento, pago e eventual falha.
+- O administrador da loja seleciona um prêmio elegível e aciona o botão de saque/transferência para a loja. O sistema utiliza automaticamente a chave Pix pré-cadastrada e validada da loja; não solicita nova digitação da chave.
+- Somente o administrador autenticado da própria loja emissora pode iniciar esse saque. Funcionários/maquininhas, administradores de outras lojas e o Administrador Geral não devem iniciar esse saque em nome da loja pelo fluxo operacional comum.
+- Cada prêmio só pode ser sacado uma vez. A reserva financeira e a solicitação devem ser idempotentes; o estado final de pago só é registrado após confirmação do provedor Pix/webhook/reconciliador, nunca apenas porque o botão foi pressionado.
+- O painel deve manter o histórico dos prêmios abandonados, inclusive os já pagos, para transparência e auditoria.
+
+**Separação obrigatória**
+- Maquininha = resgate escolhido pelo consumidor no atendimento: mercadoria paga à loja pela chave Pix pré-cadastrada OU Pix direto ao consumidor pela chave digitada manualmente.
+- Painel do administrador da loja = saque, pela loja, de prêmio que o consumidor abandonou e não retirou dentro de 30 dias.
+- Não apresentar o saque de prêmio abandonado na maquininha, não misturar as duas operações em um mesmo botão e não classificar mercadoria entregue ao consumidor como prêmio abandonado.
+- Toda implementação, teste, documentação, relatório e interface futura deve preservar essa separação. Em caso de divergência com descrições antigas deste caderno, esta decisão consolidada é a referência funcional vigente.
+
+**Status de implementação**
+- A chave Pix da loja e seu controle pelo Administrador Geral foram adicionados à branch de desenvolvimento; a edição pela área da loja foi bloqueada.
+- O endpoint de saque de prêmio abandonado foi removido do fluxo da maquininha e o serviço de domínio restringe essa modalidade ao perfil Administrador da Loja.
+- A área de prêmios da loja e a rota própria de solicitações são a localização funcional correta para o saque após 30 dias.
+- Essas alterações ainda dependem de validação automatizada e de integração/sandbox do provedor Pix antes de qualquer liberação em produção. A confirmação de titularidade da chave precisa corresponder a uma validação efetiva e confiável, não apenas a uma declaração visual.
+
