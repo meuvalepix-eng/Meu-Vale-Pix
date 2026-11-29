@@ -31,20 +31,19 @@ A aplicação atual é uma plataforma de cupons promocionais com QR Code. A estr
 - A emissão serializa somente a loja correspondente, preservando concorrência entre lojas.
 - Cada cupom guarda valor de compra, comissão, mínimo e vínculo com lote/loja.
 - Cada lote guarda tamanho, número de ganhadores e versão imutável da regra.
-- Comissão da plataforma: 0,01% a 100%, configurada globalmente pelo Administrador Geral e compartilhada por todas as lojas.
+- Comissão da plataforma: percentual único por loja, configurado pelo Administrador Geral entre 0,01% e 100%.
 - Alterações de lote/ganhadores aplicam-se ao próximo lote; o lote em andamento não é alterado.
 - Limite de cobrança conta somente cupons com valor efetivamente devido à plataforma; cupons cuja taxa arredonda para zero não geram saldo a cobrar e não consomem vagas de cobrança.
 - Cobranças Pix das lojas são independentes dos pagamentos de prêmios.
 - Transferências de prêmios só são baixadas após confirmação confiável do provedor.
 
-## Comissão global por faixa de compra
+## Comissão individual por loja
 
-- A comissão destinada ao aplicativo é configurada uma única vez no Administrador Geral e vale para todas as lojas; não existe percentual nem compra mínima configurável por loja.
-- As nove faixas fixas são: R$ 1,00–R$ 20,00 (10%); acima de R$ 20,00–R$ 50,00 (9%); acima de R$ 50,00–R$ 100,00 (8%); acima de R$ 100,00–R$ 200,00 (7%); acima de R$ 200,00–R$ 400,00 (6%); acima de R$ 400,00–R$ 600,00 (5%); acima de R$ 600,00–R$ 800,00 (4%); acima de R$ 800,00–R$ 1.000,00 (3%); e acima de R$ 1.000,00 sem teto (2%).
-- Os percentuais definidos são progressivos, de 10% a 2%, em nove faixas. A tabela precisa estar integralmente configurada antes de novas emissões.
-- A maquininha aceita compras a partir de R$ 1,00. O servidor determina a faixa e calcula a comissão; não confia em percentual enviado pelo terminal.
-- O cupom grava o percentual e o valor calculado no momento da emissão. Alterações futuras da tabela não recalculam cupons existentes.
-- Alterações são registradas em SettingChange e AuditEvent. Os antigos campos por loja e de valor mínimo permanecem no banco apenas para compatibilidade e histórico; não são mais lidos na emissão nem expostos na configuração de lojas.
+- O Administrador Geral define um único percentual para cada loja, entre 0,01% e 100%, com até duas casas decimais.
+- A mesma taxa é aplicada a qualquer compra a partir de R$ 1,00, sem limite máximo e sem faixas progressivas.
+- O servidor lê a taxa cadastrada na loja; o terminal não envia nem escolhe o percentual.
+- Cada cupom registra a taxa e o valor da comissão no momento da emissão. Alterações posteriores na loja não recalculam cupons existentes.
+- Os campos financeiros antigos sem uso não participam do cálculo de emissão.
 
 ## Operação da maquininha
 
