@@ -3,6 +3,8 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
 import { hashPassword } from "@/lib/auth/password";
+import { encryptStorePixKey } from "@/lib/wallet/store-pix-key";
+import { maskPixKey, parsePixKeyInput } from "@/lib/wallet/pix-key";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,6 +19,8 @@ const createSchema = z.object({
   commissionRateBasisPoints: z.number().int().min(200).max(2147483647),
   minimumPurchaseAmountCents: z.number().int().min(1).max(2147483647),
   couponLimit: z.number().int().min(1).max(100000).default(100),
+  storePixKey: z.string().trim().min(3).max(200),
+  storePixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]),
 }).strict();
 
 async function requireAdmin(request: NextRequest) {
@@ -70,6 +74,8 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Confira os dados da loja, administrador, percentual mínimo de 2% e limite de cupons." }, { status: 400, headers });
 
   const whatsapp = parsed.data.whatsapp.replace(/\D/g, "");
+  const parsedPixKey = parsePixKeyInput({ pixKey: parsed.data.storePixKey, pixKeyType: parsed.data.storePixKeyType });
+  if (!parsedPixKey) return NextResponse.json({ error: "A chave Pix da loja não corresponde ao tipo informado." }, { status: 400, headers });
   if (whatsapp.length < 10 || whatsapp.length > 15) return NextResponse.json({ error: "Informe um WhatsApp válido com DDD." }, { status: 400, headers });
 
   try {
@@ -94,6 +100,10 @@ export async function POST(request: NextRequest) {
         },
         select: { id: true, name: true, status: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponLimit: true, createdAt: true },
       });
+      const pixKey = await tx.storePixKey.create({
+        data: { storeId: createdStore.id, keyCiphertext: encryptStorePixKey(parsedPixKey.pixKey), keyMasked: maskPixKey(parsedPixKey.pixKey), keyType: parsedPixKey.pixKeyType, validatedAt: null },
+        select: { id: true, keyMasked: true, keyType: true },
+      });
       await tx.auditEvent.create({
         data: {
           actorId: auth.user.id, action: "STORE_CREATED", entityType: "Store", entityId: createdStore.id,
@@ -101,10 +111,11 @@ export async function POST(request: NextRequest) {
             name: createdStore.name, adminUserId: adminUser.id, adminUsername: adminUser.username,
             adminFullName: adminUser.fullName, adminWhatsapp: adminUser.whatsapp,
             commissionRateBasisPoints: createdStore.commissionRateBasisPoints, minimumPurchaseAmountCents: createdStore.minimumPurchaseAmountCents, couponLimit: createdStore.couponLimit,
+            storePixKeyMasked: pixKey.keyMasked, storePixKeyType: pixKey.keyType,
           },
         },
       });
-      return { ...createdStore, adminUser };
+      return { ...createdStore, adminUser, storePixKey: pixKey };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({
       store: { ...store, commissionPercent: store.commissionRateBasisPoints / 100, createdAt: store.createdAt.toISOString() },
