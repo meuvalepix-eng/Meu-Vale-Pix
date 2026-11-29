@@ -91,6 +91,7 @@ export function CashierCouponLookup() {
   const [printNotice, setPrintNotice] = useState("");
   const [printRequestId, setPrintRequestId] = useState<string | null>(null);
   const [pendingAutoPrintCoupon, setPendingAutoPrintCoupon] = useState<string | null>(null);
+  const [isApk, setIsApk] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const frameRef = useRef<number | null>(null);
@@ -108,6 +109,10 @@ export function CashierCouponLookup() {
   useEffect(() => () => {
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
     streamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
+
+  useEffect(() => {
+    setIsApk(document.documentElement.classList.contains("is-apk"));
   }, []);
 
   useEffect(() => {
@@ -384,10 +389,15 @@ export function CashierCouponLookup() {
           {result.redemption.payout?.status === "PAID" && result.redemption.payout.receipt && <>
             <div className="round-option" aria-label="Comprovante de pagamento confirmado">
               <strong>Comprovante {result.redemption.payout.receipt.receiptCode}</strong>
+              <p>Loja: <strong>{result.redemption.payout.receipt.snapshot.storeName ?? "—"}</strong></p>
+              <p>Valor confirmado: <strong>{money(result.redemption.payout.receipt.snapshot.amountCents ?? result.redemption.payout.amountCents)}</strong></p>
+              <p>Destino Pix: <strong>{result.redemption.payout.receipt.snapshot.destinationMasked ?? result.redemption.payout.destinationMasked ?? "—"}</strong></p>
+              <p>Transação: {result.redemption.payout.receipt.snapshot.providerTransferId ?? "—"}</p>
               <p>Pagamento confirmado em {new Date(result.redemption.payout.receipt.snapshot.confirmedAt ?? result.redemption.payout.paidAt ?? result.redemption.payout.receipt.createdAt).toLocaleString("pt-BR")}.</p>
-              <p>O recibo contém duas vias: cliente e loja.</p>
+              <p>{result.redemption.payout.receipt.snapshot.description ?? "Pagamento Pix confirmado."}</p>
+              <p>O recibo contém duas vias identificadas: cliente e loja.</p>
             </div>
-            <button type="button" disabled={printingReceipt} onClick={printConfirmedReceipt}>{printingReceipt ? "Imprimindo duas vias…" : "Imprimir / reimprimir duas vias"}</button>
+            {isApk && <button type="button" disabled={printingReceipt} onClick={printConfirmedReceipt}>{printingReceipt ? "Imprimindo duas vias…" : "Imprimir / reimprimir duas vias"}</button>}
           </>}
           {result.redemption.payout?.status === "PAID" && !result.redemption.payout.receipt && <p className="note-inline">Pagamento confirmado. Este resgate é anterior ao registro de comprovantes digitais e não possui recibo persistido para impressão.</p>}
           {printNotice && <p role="status" className="note-inline">{printNotice}</p>}
