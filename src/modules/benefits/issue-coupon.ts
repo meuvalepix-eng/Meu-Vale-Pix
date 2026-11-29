@@ -64,10 +64,14 @@ export async function issueCoupon(input: {
           id: true,
           status: true,
           commissionRateBasisPoints: true,
+          minimumPurchaseAmountCents: true,
           couponLimit: true,
         },
       });
       if (!store || store.status !== "ACTIVE") throw new Error("COUPON_STORE_INACTIVE");
+      if (input.purchaseAmountCents < store.minimumPurchaseAmountCents) {
+        throw new Error("COUPON_PURCHASE_BELOW_STORE_MINIMUM");
+      }
 
       const existing = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
       if (existing) {
@@ -163,6 +167,7 @@ export async function issueCoupon(input: {
           issuedById: actor.id,
           batchId: slot.currentBatchId,
           purchaseAmountCents: input.purchaseAmountCents,
+          minimumPurchaseAmountCents: store.minimumPurchaseAmountCents,
           commissionRateBasisPoints: store.commissionRateBasisPoints,
           platformFeeCents,
         },
