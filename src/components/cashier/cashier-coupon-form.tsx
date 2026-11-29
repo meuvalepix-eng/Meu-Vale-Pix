@@ -78,7 +78,7 @@ export function CashierCouponForm() {
       setBatch(body.batch ?? null);
       setMessage(body.replayed
         ? "A emissão anterior foi recuperada. Nenhum cupom duplicado foi criado."
-        : "Cupom emitido e registrado na fila global.");
+        : "Cupom emitido e registrado no grupo da loja.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha na emissão. Tente novamente sem alterar a compra.");
       // Keep the same idempotency key so a retry cannot issue a duplicate coupon.
