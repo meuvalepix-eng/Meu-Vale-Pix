@@ -3,8 +3,8 @@ import { NextRequest } from "next/server";
 
 vi.mock("@/lib/auth/session", () => ({
   revokeSession: vi.fn(),
-  SESSION_COOKIE: "superquina_session",
-  CASHIER_APP_COOKIE: "super_sena_cashier_app",
+  SESSION_COOKIE: "meu_vale_pix_session",
+  CASHIER_APP_COOKIE: "meu_vale_pix_cashier_app",
 }));
 import { POST } from "./route";
 import { revokeSession } from "@/lib/auth/session";
@@ -28,7 +28,7 @@ describe("POST /api/auth/logout", () => {
     revoke.mockResolvedValue(undefined);
     const request = new NextRequest("https://example.test/api/auth/logout", {
       method: "POST",
-      headers: { origin: "https://example.test", host: "example.test", cookie: "superquina_session=opaque-token" },
+      headers: { origin: "https://example.test", host: "example.test", cookie: "meu_vale_pix_session=opaque-token" },
     });
     const response = await POST(request);
     expect(response.status).toBe(200);
