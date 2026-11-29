@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store, private" };
 const SETTING_KEY = "coupon.platform.commission.bands.v1";
 const schema = z.object({
-  ratesBasisPoints: z.array(z.number().int().min(1).max(10000)).length(7),
+  ratesBasisPoints: z.array(z.number().int().min(1).max(10000)).length(9),
 }).strict();
 
 async function requireAdmin(request: NextRequest) {
@@ -33,7 +33,7 @@ function parseConfig(value: string | undefined): PlatformCommissionConfig | null
   if (!value) return null;
   try {
     const parsed = JSON.parse(value) as PlatformCommissionConfig;
-    if (parsed.version !== 1 || !Array.isArray(parsed.ratesBasisPoints) || parsed.ratesBasisPoints.length !== 7
+    if (parsed.version !== 1 || !Array.isArray(parsed.ratesBasisPoints) || parsed.ratesBasisPoints.length !== 9
       || parsed.ratesBasisPoints.some((rate) => !Number.isSafeInteger(rate) || rate < 1 || rate > 10000)) return null;
     return parsed;
   } catch { return null; }
