@@ -196,6 +196,10 @@ model Store {
   commissionRateBasisPoints Int
   minimumPurchaseAmountCents Int          @default(0)
   couponLimit              Int           @default(100)
+  /// Active configuration for future per-store coupon batches.
+  couponBatchSize          Int           @default(100)
+  couponWinnersPerBatch    Int           @default(1)
+  couponDrawRuleVersion    Int           @default(1)
   outstandingCouponCount   Int           @default(0)
   adminUserId              String        @unique
   createdAt                DateTime      @default(now())
