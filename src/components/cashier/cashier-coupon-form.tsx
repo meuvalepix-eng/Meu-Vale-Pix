@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import qrcode from "qrcode-generator";
 
 type IssuedCoupon = {
@@ -68,6 +68,16 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
     return qr.createDataURL(6, 8);
   }, [couponUrl]);
 
+  const newSale = useCallback(() => {
+    setCoupon(null);
+    setBatch(null);
+    setAmount("");
+    setError("");
+    setMessage("");
+    setPrintMessage("");
+    setIdempotencyKey(makeIdempotencyKey());
+  }, []);
+
   useEffect(() => {
     function onPrintResult(event: Event) {
       const detail = (event as CustomEvent<{ requestId: string; success: boolean; error?: string }>).detail;
@@ -79,7 +89,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
     }
     window.addEventListener("mvp:coupon-print-result", onPrintResult);
     return () => window.removeEventListener("mvp:coupon-print-result", onPrintResult);
-  }, []);
+  }, [appMode, newSale]);
 
 
   function printCoupon(ticket: IssuedCoupon) {
@@ -152,16 +162,6 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
     } finally {
       setSubmitting(false);
     }
-  }
-
-  function newSale() {
-    setCoupon(null);
-    setBatch(null);
-    setAmount("");
-    setError("");
-    setMessage("");
-    setPrintMessage("");
-    setIdempotencyKey(makeIdempotencyKey());
   }
 
   return (
