@@ -89,7 +89,8 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 **Correção aplicada nesta branch:**
 - criada API administrativa paginada para consultar cupons por código e situação;
 - criado monitor global com loja, grupo, valor de compra, referência do prêmio, prazo, estado do pagamento e indicação de pagamentos com falha;
-- prêmios com pagamento FAILED passam a compor a métrica de pendências.
+- prêmios com pagamento FAILED passam a compor a métrica de pendências;
+- criada API e tela de histórico da loja com consulta paginada de cupons, grupos, resultados, operador, pagamentos e resgates.
 
 **Pendente:** a operação administrativa de recuperação/reprocessamento de pagamentos definitivamente falhos ainda precisa de desenho e testes específicos; não se deve disparar outra transferência sem conciliar o estado canônico no provedor.
 
@@ -108,7 +109,7 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 
 **Correção adicional:** o componente antigo de impressão de recibos de apostas, a tela de configuração Bluetooth ligada às rotas antigas e os módulos TypeScript de print-job numérico foram removidos. A impressão de comprovantes do cupom continua no fluxo Android nativo atual.
 
-**Pendente:** compilação Android e teste físico com impressora térmica 58 mm. Nenhum APK foi gerado nesta etapa.
+**Validação já executada:** o workflow compila Kotlin Android sem empacotar APK; o job Android foi aprovado no run 46314963631. A validação física com impressora térmica 58 mm continua pendente. Nenhum APK foi gerado nesta etapa.
 
 ### 8. Documentação antiga
 
@@ -129,12 +130,12 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 
 ## Pontos que chamaram atenção e continuam exigindo correção
 
-1. **Cobrança Pix da loja presa em PROCESSING ou QR Code vencido:** o caminho de criação e conciliação de cobranças precisa de recuperação para falha antes de salvar providerQrCodeId e para QR Code expirado. Uma nova tentativa não pode gerar cobrança duplicada.
-2. **Transferência de prêmio FAILED:** existe conciliação para transferências incertas, mas falta procedimento administrativo seguro para falhas definitivas e inclusão operacional clara dessas falhas.
-3. **Histórico da loja:** a tela atual ainda não oferece uma consulta histórica completa de cupons, grupos, resultados, pagamentos e resgates.
-4. **Identificação física da maquininha:** a emissão registra usuário operacional e loja, mas a identidade persistente do equipamento ainda precisa ser definida sem prender o APK a uma loja.
-5. **Cobertura concorrente:** foram adicionados testes específicos de várias maquininhas da mesma loja disputando as últimas vagas. A execução PostgreSQL e os resultados de CI desta branch ainda precisam ser confirmados.
-6. **Remoção física de código morto:** APIs e componentes antigos estão bloqueados, mas ainda há módulos, testes e dependências do produto numérico no repositório. Remoção só deve ocorrer depois do grafo de dependências e do CI confirmarem que não há uso no produto atual.
+1. **Cobrança Pix da loja com resposta incerta:** os novos QR Codes estáticos não expiram após 30 minutos, e a conciliação agora procura pagamentos por referência externa mesmo quando o identificador do QR não foi salvo. Se o Asaas criou o QR mas a resposta se perdeu e ninguém pagou, o código do QR não pode ser reconstruído pela API atual; não se deve gerar outro automaticamente sem procedimento seguro para excluir/invalidar o anterior.
+2. **Transferência de prêmio FAILED:** existe conciliação para transferências incertas, mas falta procedimento administrativo seguro de revisão/reprocessamento para falhas definitivas.
+3. **Identificação física da maquininha:** a emissão registra usuário operacional e loja, mas a identidade persistente do equipamento ainda precisa ser definida sem prender o APK a uma loja.
+4. **Cobertura concorrente:** foram adicionados testes específicos de várias maquininhas da mesma loja disputando as últimas vagas. O workflow 46314963631 aprovou testes PostgreSQL de integração, incluindo esse cenário.
+5. **Validação física da impressão:** o Kotlin compilou, mas ainda é necessário testar câmera, Bluetooth, papel 58 mm, impressão do cupom e comprovante de saque em hardware real.
+6. **Documentação histórica:** os documentos antigos foram identificados e sinalizados; alguns arquivos técnicos ainda devem ser classificados individualmente antes de qualquer exclusão.
 
 ## Limites desta etapa
 
