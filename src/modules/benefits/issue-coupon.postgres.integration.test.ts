@@ -38,7 +38,7 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     initialCommissionSetting = previousSetting?.value ?? null;
     await authPrisma.setting.upsert({
       where: { key: settingKey },
-      create: { key: settingKey, value: JSON.stringify({ version: 1, ratesBasisPoints: [1, 400, 300, 200, 100, 50, 25] }) },
+      create: { key: settingKey, value: JSON.stringify({ version: 1, ratesBasisPoints: [1000, 900, 800, 700, 600, 500, 400, 300, 200] }) },
       update: { value: JSON.stringify({ version: 1, ratesBasisPoints: [1, 400, 300, 200, 100, 50, 25] }) },
     });
     const queue = await authPrisma.couponQueueState.findUniqueOrThrow({ where: { id: "global" } });
