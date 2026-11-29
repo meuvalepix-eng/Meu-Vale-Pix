@@ -161,7 +161,7 @@ export function encodeThermalReceipt(receipt: ThermalReceiptForEncoding, profile
   if (profile.codePageCommand !== undefined) bytes.push(ESC, 0x74, profile.codePageCommand);
   bytes.push(ESC, 0x4d, profile.fontMode === "B" ? 0x01 : 0x00);
   bytes.push(ESC, 0x61, 0x01, ESC, 0x45, 0x01);
-  bytes.push(...line("SUPER SENA", profile));
+  bytes.push(...line("MEU VALE PIX", profile));
   bytes.push(ESC, 0x45, 0x00);
   bytes.push(...line("COMPROVANTE DE APOSTA", profile));
   bytes.push(...line(new Date(receipt.issuedAt).toISOString().slice(0, 16).replace("T", " "), profile));
@@ -193,7 +193,7 @@ export function encodeThermalReceipt(receipt: ThermalReceiptForEncoding, profile
   let repetitionNumber = 0;
   for (const entry of roundEntries.values()) {
     repetitionNumber += 1;
-    bytes.push(...line("Repetição " + repetitionNumber + " · Jogo Super Sena", profile));
+    bytes.push(...line("Repetição " + repetitionNumber + " · Jogo Meu Vale Pix", profile));
     for (const part of wrap("Sorteio: " + new Date(entry.resultAt).toISOString().slice(0, 16).replace("T", " "), columns)) {
       bytes.push(...line(part, profile));
     }
