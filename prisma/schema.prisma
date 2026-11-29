@@ -822,8 +822,20 @@ model CouponPayoutReceipt {
   createdAt   DateTime     @default(now())
   payout      CouponPayout @relation(fields: [payoutId], references: [id], onDelete: Restrict)
   store       Store        @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  printEvents CouponPayoutReceiptPrintEvent[]
 
   @@index([storeId, createdAt])
+}
+
+model CouponPayoutReceiptPrintEvent {
+  id          String             @id @default(cuid())
+  receiptId   String
+  outcome     String
+  detail      String?
+  createdAt   DateTime           @default(now())
+  receipt     CouponPayoutReceipt @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+
+  @@index([receiptId, createdAt])
 }
 
 model StorePixKey {
