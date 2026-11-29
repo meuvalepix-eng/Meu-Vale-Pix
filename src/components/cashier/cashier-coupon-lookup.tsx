@@ -84,6 +84,8 @@ export function CashierCouponLookup() {
     setError("");
     setNotice("");
     setResult(null);
+    setSelectedMethod(null);
+    setCustomerPixKey("");
     setCode(normalized);
     try {
       const response = await fetch("/api/cashier/coupons/" + encodeURIComponent(normalized), { cache: "no-store" });
@@ -240,7 +242,7 @@ export function CashierCouponLookup() {
           {result.coupon.status === "WINNER" && result.redemption.available && <>
             <p>Prêmio válido para resgate presencial nesta loja. Escolha exatamente uma modalidade:</p>
             <div className="round-actions cashier-coupon-redemption-options">
-              <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod("GOODS"); setError(""); }}>
+              <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod("GOODS"); setCustomerPixKey(""); setError(""); }}>
                 Saque para a loja
               </button>
               <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod("PIX"); setError(""); }}>
