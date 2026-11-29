@@ -21,6 +21,7 @@ export async function AdminBenefitsOverview() {
     authPrisma.coupon.count({ where: { status: "REDEEMED" } }),
     authPrisma.coupon.count({ where: { status: "EXPIRED" } }),
     authPrisma.store.count(),
+    authPrisma.store.count({ where: { status: "ACTIVE" } }),
     authPrisma.coupon.aggregate({ _sum: { platformFeeCents: true } }),
   ]);
 
