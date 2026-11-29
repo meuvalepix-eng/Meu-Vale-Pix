@@ -13,9 +13,6 @@ export default async function AdminPage() {
       <div className="admin-page-layout">
         <AdminBenefitsOverview />
         <AdminStoreManager />
-        </details>
-
-        </div>
       </div>
     </AreaShell>
   );
