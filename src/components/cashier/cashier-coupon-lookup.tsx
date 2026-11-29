@@ -96,6 +96,7 @@ export function CashierCouponLookup() {
   const streamRef = useRef<MediaStream | null>(null);
   const frameRef = useRef<number | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const printContextRef = useRef<{ requestId: string; couponCode: string; receiptCode: string } | null>(null);
 
   function stopScanner() {
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
@@ -121,15 +122,15 @@ export function CashierCouponLookup() {
       if (!detail || detail.requestId !== printRequestId) return;
       setPrintingReceipt(false);
       setPrintRequestId(null);
-      const receipt = result?.redemption.payout?.receipt;
-      const couponCode = result?.coupon.code;
-      if (receipt && couponCode) {
+      const printContext = printContextRef.current;
+      printContextRef.current = null;
+      if (printContext) {
         try {
-          const response = await fetch("/api/cashier/coupons/" + encodeURIComponent(couponCode) + "/payout/receipt-print-event", {
+          const response = await fetch("/api/cashier/coupons/" + encodeURIComponent(printContext.couponCode) + "/payout/receipt-print-event", {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({
-              receiptCode: receipt.receiptCode,
+              receiptCode: printContext.receiptCode,
               outcome: detail.success ? "PRINTED" : "FAILED",
               detail: detail.success ? undefined : (detail.error ?? "Falha na impressão."),
             }),
@@ -148,7 +149,7 @@ export function CashierCouponLookup() {
     }
     window.addEventListener("mvp:receipt-print-result", onPrintResult);
     return () => window.removeEventListener("mvp:receipt-print-result", onPrintResult);
-  }, [printRequestId, result]);
+  }, [printRequestId]);
 
   async function lookup(rawCode: string) {
     const normalized = rawCode.trim();
@@ -188,6 +189,7 @@ export function CashierCouponLookup() {
     const requestId = crypto.randomUUID();
     setPrintingReceipt(true);
     setPrintNotice("");
+    printContextRef.current = { requestId, couponCode: result!.coupon.code, receiptCode: receipt.receiptCode };
     setPrintRequestId(requestId);
     try {
       bridge.imprimirReciboJson(JSON.stringify({
@@ -199,6 +201,7 @@ export function CashierCouponLookup() {
     } catch {
       setPrintingReceipt(false);
       setPrintRequestId(null);
+      printContextRef.current = null;
       setPrintNotice("Não foi possível iniciar a impressão. Confira a impressora e tente novamente.");
     }
   }
