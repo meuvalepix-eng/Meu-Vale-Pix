@@ -211,6 +211,7 @@ export async function issueCoupon(input: {
         batchSize: number;
         winnersPerBatch: number;
         ruleVersion: number;
+        averagePurchaseAmountCents: number | null;
       };
 
       if (slot.currentBatchCount === slot.batchSize) {
@@ -285,6 +286,7 @@ export async function issueCoupon(input: {
           batchSize: slot.batchSize,
           winnersPerBatch: slot.winnersPerBatch,
           ruleVersion: slot.ruleVersion,
+          averagePurchaseAmountCents,
         };
       } else {
         batch = {
@@ -295,6 +297,7 @@ export async function issueCoupon(input: {
           batchSize: slot.batchSize,
           winnersPerBatch: slot.winnersPerBatch,
           ruleVersion: slot.ruleVersion,
+          averagePurchaseAmountCents: null,
         };
       }
 
