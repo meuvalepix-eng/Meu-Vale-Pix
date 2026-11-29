@@ -44,7 +44,9 @@ class MainActivity : ComponentActivity() {
         if (results.values.all { it }) {
             lifecycleScope.launch { printer.reconnectSaved() }
             if (openPrinterMenuAfterPermission) showPrinterMenu()
+            openPrinterMenuAfterPermission = false
         } else {
+            openPrinterMenuAfterPermission = false
             toast("Permita o Bluetooth para conectar e imprimir cupons.")
         }
     }
