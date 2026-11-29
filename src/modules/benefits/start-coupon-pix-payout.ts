@@ -51,7 +51,7 @@ export async function startCouponPixPayout(input: {
       select: { id: true, role: true, status: true, storeId: true, administeredStore: { select: { id: true } } },
     });
     const roleAllowed = input.kind === "STORE_EXPIRED_CLAIM"
-      ? actor?.role === "CASHIER"
+      ? actor?.role === "CASHIER" || actor?.role === "STORE_ADMIN"
       : actor?.role === "CASHIER";
     if (!actor || actor.status !== "ACTIVE"
       || !roleAllowed
