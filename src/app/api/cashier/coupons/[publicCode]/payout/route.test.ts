@@ -60,15 +60,12 @@ describe("cashier coupon payout route", () => {
     });
   });
 
-  it("starts the expired prize transfer to the pre-registered store Pix key", async () => {
+  it("rejects abandoned-prize store claims from the cashier endpoint", async () => {
     const response = await POST(request({ kind: "STORE_EXPIRED_CLAIM" }), {
       params: Promise.resolve({ publicCode: "abcdefghijklmnopqrstuvwx" }),
     });
-    expect(response.status).toBe(202);
-    expect(mocks.startPayout).toHaveBeenCalledWith({
-      couponId: "coupon-1", storeId: "store-1", actorId: "cashier-1",
-      kind: "STORE_EXPIRED_CLAIM",
-    });
+    expect(response.status).toBe(400);
+    expect(mocks.startPayout).not.toHaveBeenCalled();
   });
 
   it("starts the customer Pix redemption with the supplied key and key type", async () => {
