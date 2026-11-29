@@ -53,7 +53,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     const withinCustomerWindow = coupon.status === "WINNER"
       && Boolean(coupon.customerRedemptionDeadline)
       && coupon.customerRedemptionDeadline! > now;
-    const storePixKey = (withinCustomerWindow || coupon.status === "STORE_CLAIMABLE")
+    const storePixKey = withinCustomerWindow
       ? await authPrisma.storePixKey.findUnique({
           where: { storeId: user.storeId },
           select: { keyMasked: true, keyType: true, validatedAt: true },
@@ -81,7 +81,6 @@ export async function GET(request: NextRequest, context: RouteContext) {
           pixKeyType: storePixKey?.validatedAt ? storePixKey.keyType : null,
         },
         customerPix: { available: withinCustomerWindow },
-        storeClaim: { available: coupon.status === "STORE_CLAIMABLE" && !coupon.payout && Boolean(storePixKey?.validatedAt), destinationMasked: storePixKey?.validatedAt ? storePixKey.keyMasked : null },
         payout: coupon.payout ? {
           kind: coupon.payout.kind,
           method: coupon.payout.method,
