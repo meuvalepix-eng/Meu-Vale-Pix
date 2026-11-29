@@ -21,61 +21,16 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
   const storeIds: string[] = [];
   const loadTestStoreIds: string[] = [];
   const userIds: string[] = [];
-  let initialQueue: {
-    currentBatchId: string | null;
-    currentBatchSequence: number;
-    currentBatchCount: number;
-    nextBatchSequence: number;
-  } | null = null;
-  let initialBatch: { id: string; sequenceNumber: number; status: "OPEN" | "DRAWN"; completedAt: Date | null } | null = null;
-  let initialMembers: Array<{ id: string; status: "ACTIVE" | "WINNER" | "REDEEMED" | "EXPIRED" | "STORE_CLAIMABLE" | "STORE_REDEEMED"; drawnAt: Date | null; customerRedemptionDeadline: Date | null }> = [];
 
   beforeAll(async () => {
     await authPrisma.$connect();
-    const queue = await authPrisma.couponQueueState.findUniqueOrThrow({ where: { id: "global" } });
-    initialQueue = {
-      currentBatchId: queue.currentBatchId,
-      currentBatchSequence: queue.currentBatchSequence,
-      currentBatchCount: queue.currentBatchCount,
-      nextBatchSequence: queue.nextBatchSequence,
-    };
-    if (!queue.currentBatchId) throw new Error("Global coupon queue has no active batch");
-    const batch = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: queue.currentBatchId } });
-    initialBatch = {
-      id: batch.id,
-      sequenceNumber: batch.sequenceNumber,
-      status: batch.status,
-      completedAt: batch.completedAt,
-    };
-    initialMembers = await authPrisma.coupon.findMany({
-      where: { batchId: batch.id },
-      select: { id: true, status: true, drawnAt: true, customerRedemptionDeadline: true },
-    });
   });
 
   afterAll(async () => {
-    if (storeIds.length && initialQueue && initialBatch) {
+    if (storeIds.length) {
       await authPrisma.coupon.deleteMany({ where: { storeId: { in: storeIds } } });
       await authPrisma.couponBatch.deleteMany({ where: { storeId: { in: storeIds } } });
       await authPrisma.couponQueueState.deleteMany({ where: { storeId: { in: storeIds } } });
-      await authPrisma.couponQueueState.update({
-        where: { id: "global" },
-        data: initialQueue,
-      });
-      await authPrisma.couponBatch.update({
-        where: { id: initialBatch.id },
-        data: { status: initialBatch.status, completedAt: initialBatch.completedAt },
-      });
-      for (const member of initialMembers) {
-        await authPrisma.coupon.update({
-          where: { id: member.id },
-          data: {
-            status: member.status,
-            drawnAt: member.drawnAt,
-            customerRedemptionDeadline: member.customerRedemptionDeadline,
-          },
-        });
-      }
       await authPrisma.store.deleteMany({ where: { id: { in: storeIds } } });
     }
     if (userIds.length) {
