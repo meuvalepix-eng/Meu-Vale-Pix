@@ -12,8 +12,8 @@
     <application
         android:allowBackup="false"
         android:label="MEU VALE PIX"
-        android:icon="@drawable/cambista_super_sena_icon"
-        android:roundIcon="@drawable/cambista_super_sena_icon"
+        android:icon="@drawable/ic_launcher"
+        android:roundIcon="@drawable/ic_launcher"
         android:usesCleartextTraffic="false"
         android:theme="@style/AppTheme">
         <activity
