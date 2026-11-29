@@ -813,3 +813,14 @@ Esta seção registra alterações feitas na branch de desenvolvimento após a r
 - A resposta informa se a chave Pix da loja emissora já possui validação de titularidade; enquanto não validada, a opção de transferência para a loja não pode ser iniciada.
 - Foi corrigida a marcação JSX do prazo de resgate no comprovante e a classe de impressão para ocultar os controles de tela na via impressa.
 - **Limite desta etapa:** o endpoint é somente de consulta. A confirmação das duas modalidades, a reserva transacional do prêmio, a integração de transferência e a conciliação antes da baixa definitiva ainda precisam ser implementadas e testadas. A chave Pix da loja continua sem validação automática de titularidade; não se deve habilitar a modalidade de mercadoria/transferência para a loja até existir essa validação.
+
+### 20.6 Duas modalidades de resgate na maquininha
+
+- A consulta do cupom passou a oferecer exatamente as duas modalidades previstas na seção 11.3: **Saque para a loja** (classificado como mercadoria) e **Transferência Pix para o cliente**.
+- O resgate por mercadoria usa a chave Pix cadastrada e previamente validada da loja emissora. A maquininha mostra o destino mascarado e exige confirmação explícita. Sem validação da titularidade, a opção permanece bloqueada.
+- O Pix direto exige que o operador informe o tipo e a chave Pix do consumidor. A tela mostra o valor e exige confirmação antes de solicitar a transferência.
+- Foi criado `POST /api/cashier/coupons/[publicCode]/payout`. A rota exige origem da mesma aplicação, sessão de maquininha ativa e consulta o cupom restrito à loja vinculada ao operador.
+- A reserva financeira é persistida antes da chamada ao Asaas, com referência e chave idempotentes por cupom. A modalidade é gravada separadamente do destino financeiro: mercadoria transfere para a loja, enquanto Pix direto transfere para o consumidor.
+- Foi acrescentado teste de rota para autorização, isolamento por loja, proteção de origem e os dois formatos de solicitação.
+- A resposta da solicitação é sempre de processamento. A interface não marca o cupom como pago; a baixa definitiva continua condicionada ao webhook/reconciliador, que consulta o estado canônico do Asaas e confere valor, referência e chave de destino antes de concluir.
+- **Limites e validações pendentes:** a validação de titularidade da chave Pix da loja ainda não possui fluxo de prova/consulta cadastral implementado; portanto, mercadoria e saque expirado permanecem bloqueados enquanto `validatedAt` não estiver comprovado por processo confiável. Também faltam executar lint, typecheck, testes unitários e integração PostgreSQL nesta branch e validar a operação em sandbox do Asaas antes de produção.
