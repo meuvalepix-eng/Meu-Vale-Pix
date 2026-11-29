@@ -99,9 +99,9 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     expect(minimum.coupon.commissionRateBasisPoints).toBe(500);
     expect(minimum.coupon.platformFeeCents).toBe(5);
 
-    const secondBand = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-store-rate-second-${suffix}`, purchaseAmountCents: 5000 });
-    expect(secondBand.coupon.commissionRateBasisPoints).toBe(500);
-    expect(secondBand.coupon.platformFeeCents).toBe(250);
+    const largerPurchase = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-store-rate-second-${suffix}`, purchaseAmountCents: 5000 });
+    expect(largerPurchase.coupon.commissionRateBasisPoints).toBe(500);
+    expect(largerPurchase.coupon.platformFeeCents).toBe(250);
 
     await authPrisma.store.update({
       where: { id: store.id },
@@ -112,7 +112,7 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
       idempotencyKey: `it-store-rate-updated-${suffix}`,
       purchaseAmountCents: 5000,
     });
-    expect(secondBand.coupon.commissionRateBasisPoints).toBe(500);
+    expect(largerPurchase.coupon.commissionRateBasisPoints).toBe(500);
     expect(afterRateChange.coupon.commissionRateBasisPoints).toBe(800);
     expect(afterRateChange.coupon.platformFeeCents).toBe(400);
   });
