@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 type BrandLogoProps = {
@@ -7,10 +8,24 @@ type BrandLogoProps = {
   label?: string;
 };
 
-/** Wordmark textual da Plataforma Meu Vale Pix. */
+/** Wordmark oficial do Meu Vale Pix. */
 export function BrandLogo({
   className = "",
+  imageClassName = "",
+  imageStyle,
   label = "Meu Vale Pix — página inicial",
 }: BrandLogoProps) {
-  return <Link href="/" className={className} aria-label={label}>MEU VALE PIX</Link>;
+  return (
+    <Link href="/" className={className} aria-label={label}>
+      <Image
+        src="/images/brand/meu-vale-pix-logo.svg"
+        alt="Meu Vale Pix"
+        width={190}
+        height={45}
+        className={imageClassName}
+        style={{ width: "190px", height: "auto", display: "block", ...imageStyle }}
+        priority
+      />
+    </Link>
+  );
 }
