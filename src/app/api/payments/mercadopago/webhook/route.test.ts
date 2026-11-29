@@ -66,7 +66,7 @@ const signature = createHmac("sha256", secret)
   .digest("hex");
 
 function request(signatureValue = `ts=${timestamp},v1=${signature}`) {
-  return new NextRequest(`https://superquina.test/api/payments/mercadopago/webhook?data.id=${dataId}`, {
+  return new NextRequest(`https://meuvalepix.test/api/payments/mercadopago/webhook?data.id=${dataId}`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -85,7 +85,7 @@ describe("POST /api/payments/mercadopago/webhook", () => {
       orderId: dataId,
       status: "processed",
       statusDetail: "accredited",
-      externalReference: "superquina_purchase_purchase-123",
+      externalReference: "meuvalepix_purchase_purchase-123",
       currency: "BRL",
       amountCents: 100,
       paymentAmountCents: 100,
