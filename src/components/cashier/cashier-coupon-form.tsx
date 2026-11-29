@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import qrcode from "qrcode-generator";
 
 type IssuedCoupon = {
@@ -45,10 +45,9 @@ export function CashierCouponForm() {
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const [couponUrl, setCouponUrl] = useState("");
-  useEffect(() => {
-    setCouponUrl(coupon ? `${window.location.origin}/cupom/${encodeURIComponent(coupon.code)}` : "");
-  }, [coupon]);
+  const couponUrl = coupon && typeof window !== "undefined"
+    ? `${window.location.origin}/cupom/${encodeURIComponent(coupon.code)}`
+    : "";
   const qrDataUrl = useMemo(() => {
     if (!couponUrl) return "";
     const qr = qrcode(0, "M");
