@@ -441,7 +441,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
             </div>
             {selectedMethod === "GOODS" && <div className="round-option">
               <strong>Saque para a loja</strong>
-              <p>O consumidor recebe mercadorias da loja. A plataforma transfere {money(result.coupon.prizeAmountCents ?? result.coupon.purchaseAmountCents)} para a chave Pix validada da loja.</p>
+              <p>A plataforma transfere {money(result.coupon.prizeAmountCents ?? result.coupon.purchaseAmountCents)} para a chave Pix validada da loja; o estabelecimento entrega o benefício ao cliente.</p>
               <p>Destino: <strong>{result.redemption.storePix.available ? result.redemption.storePix.destinationMasked : "Chave da loja sem validação"}</strong></p>
               {!result.redemption.storePix.available
                 ? <p role="alert" className="note-inline form-feedback-error">Indisponível até a validação da titularidade da chave Pix da loja.</p>
