@@ -7,8 +7,8 @@ const labels = [
   "Acima de R$ 20,00 até R$ 50,00",
   "Acima de R$ 50,00 até R$ 100,00",
   "Acima de R$ 100,00 até R$ 200,00",
-  "Acima de R$ 200,00 até R$ 500,00",
-  "Acima de R$ 500,00 até R$ 1.000,00",
+  "Acima de R$ 200,00 até R$ 400,00",
+  "Acima de R$ 400,00 até R$ 1.000,00",
   "Acima de R$ 1.000,00 (sem limite máximo)",
 ];
 
