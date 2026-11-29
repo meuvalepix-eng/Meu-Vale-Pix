@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 type Claim = {
   code: string;
+  status: string;
   amountCents: number;
   deadline: string | null;
   batchNumber: number;
@@ -15,6 +16,21 @@ type Claim = {
     destinationMasked: string | null;
     requestedAt: string | null;
     paidAt: string | null;
+    receipt: null | {
+      receiptCode: string;
+      version: number;
+      createdAt: string;
+      snapshot: {
+        description?: string;
+        storeName?: string;
+        couponCode?: string;
+        amountCents?: number;
+        destinationMasked?: string | null;
+        providerTransferId?: string;
+        confirmedAt?: string;
+        status?: string;
+      };
+    };
   };
 };
 
@@ -96,7 +112,17 @@ export function StoreExpiredCouponClaims() {
                 <p>Solicitação: <strong>{coupon.payout.status === "PAID" ? "Pago" : coupon.payout.status === "FAILED" ? "Falha confirmada — revisão necessária" : "Em processamento / aguardando conciliação"}</strong></p>
                 {coupon.payout.destinationMasked && <p>Destino: {coupon.payout.destinationMasked}</p>}
                 {coupon.payout.paidAt && <p>Pago em: {new Date(coupon.payout.paidAt).toLocaleString("pt-BR")}</p>}
-              </> : <>
+                {coupon.payout.receipt && coupon.payout.status === "PAID" && <div className="round-option" aria-label="Comprovante digital do saque">
+                  <strong>Comprovante digital · {coupon.payout.receipt.receiptCode}</strong>
+                  <p>{coupon.payout.receipt.snapshot.description ?? "Saque de prêmio não resgatado pela loja."}</p>
+                  <p>Loja: {coupon.payout.receipt.snapshot.storeName ?? "—"}</p>
+                  <p>Valor: <strong>{money(coupon.payout.receipt.snapshot.amountCents ?? coupon.payout.amountCents)}</strong></p>
+                  <p>Destino Pix: {coupon.payout.receipt.snapshot.destinationMasked ?? coupon.payout.destinationMasked ?? "—"}</p>
+                  <p>Transação: {coupon.payout.receipt.snapshot.providerTransferId ?? "—"}</p>
+                  {coupon.payout.receipt.snapshot.confirmedAt && <p>Confirmado em: {new Date(coupon.payout.receipt.snapshot.confirmedAt).toLocaleString("pt-BR")}</p>}
+                  <p className="note-inline">Comprovante exclusivamente digital. Não há impressão física para saque de prêmio abandonado.</p>
+                </div>}
+              </> : coupon.status === "STORE_CLAIMABLE" ? <>
                 <p>Situação: <strong>Disponível para saque da loja</strong></p>
                 <button type="button" disabled={!data?.storePix.validated || submitting} onClick={() => setSelectedCode(selectedCode === coupon.code ? null : coupon.code)}>
                   Solicitar saque
@@ -108,7 +134,7 @@ export function StoreExpiredCouponClaims() {
                     <button type="button" disabled={submitting} onClick={() => setSelectedCode(null)}>Cancelar</button>
                   </div>
                 </div>}
-              </>}
+              </> : <p>Prêmio resgatado pela loja. O comprovante histórico não está disponível para esta operação antiga.</p>}
             </article>
           ))}
         </div> : <p>Nenhum prêmio está liberado para saque desta loja no momento.</p>}
