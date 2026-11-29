@@ -1,6 +1,6 @@
 # Checklist de produção — AquaCloud/Hydro
 
-Este checklist cobre o serviço web Super Sena. O APK Android é tratado separadamente.
+Este checklist cobre o serviço web módulo numérico legado. O APK Android é tratado separadamente.
 
 ## 1. DATABASE_URL — bloqueio de inicialização atual
 
@@ -23,7 +23,7 @@ Depois de corrigir a variável no painel, salve e reinicie/reimplante o serviço
 
 ## 2. Banco novo
 
-- Confirme que `DATABASE_URL` aponta para o banco novo e vazio destinado ao Super Sena, nunca para o banco do sistema de placas.
+- Confirme que `DATABASE_URL` aponta para o banco novo e vazio destinado ao módulo numérico legado, nunca para o banco do sistema de placas.
 - Faça backup/snapshot antes de qualquer operação em banco que já contenha dados.
 - Aplique as migrações versionadas com `prisma migrate deploy`; não use `prisma migrate reset` em produção.
 - Confira os logs para confirmar que todas as migrações terminaram antes de considerar o serviço saudável.
@@ -34,8 +34,8 @@ Depois de corrigir a variável no painel, salve e reinicie/reimplante o serviço
 Configure no painel do serviço, sem colocar segredos no Git:
 - `DATABASE_URL`
 - `AUTH_SECRET`
-- `APP_BASE_URL=https://loteriasupersena.com.br`
-- `NEXT_PUBLIC_SITE_URL=https://loteriasupersena.com.br`
+- `APP_BASE_URL=https://meuvalepix.com.br`
+- `NEXT_PUBLIC_SITE_URL=https://meuvalepix.com.br`
 - `ROUND_SCHEDULER_SECRET`
 - `MERCADOPAGO_ACCESS_TOKEN`
 - `MERCADOPAGO_WEBHOOK_SECRET`
