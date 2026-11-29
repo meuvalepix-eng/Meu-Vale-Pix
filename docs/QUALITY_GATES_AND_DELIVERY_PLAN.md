@@ -1,6 +1,6 @@
-# Critérios de qualidade, lacunas e plano de entrega — Super Quina
+# Critérios de qualidade, lacunas e plano de entrega — aplicativo legado de impressão
 
-Atualizado em 2026-11-05. Documento consolidado a partir da auditoria da branch `rebuild/super-quina-clean` e da fundação `foundation/super-quina-v2`. A implementação vigente e única branch oficial é `main`.
+Atualizado em 2026-11-05. Documento consolidado a partir da auditoria da branch `rebuild/legacy-printer-clean` e da fundação `foundation/legacy-printer-v2`. A implementação vigente e única branch oficial é `main`.
 
 ## 1. Princípios técnicos adotados
 
@@ -66,8 +66,8 @@ Atualizado em 2026-11-05. Documento consolidado a partir da auditoria da branch 
 
 ## 4. Decisões de arquitetura aproveitadas das outras branches
 
-- Da `foundation/super-quina-v2`: monólito modular, domínio separado de infraestrutura, segurança server-side, idempotência ponta a ponta, auditoria, CI e gates de validação. Foram aproveitados os critérios, não o código de autenticação nem a migration inicial, pois duplicariam User/Session e têm parâmetros de hash incompatíveis.
-- Da `rebuild/super-quina-clean`: matriz de requisitos/lacunas, distinção entre implementado e validado, operação financeira explícita, separação entre prêmio devido e pago, Android completo e impressão ESC/POS extensível.
+- Da `foundation/legacy-printer-v2`: monólito modular, domínio separado de infraestrutura, segurança server-side, idempotência ponta a ponta, auditoria, CI e gates de validação. Foram aproveitados os critérios, não o código de autenticação nem a migration inicial, pois duplicariam User/Session e têm parâmetros de hash incompatíveis.
+- Da `rebuild/legacy-printer-clean`: matriz de requisitos/lacunas, distinção entre implementado e validado, operação financeira explícita, separação entre prêmio devido e pago, Android completo e impressão ESC/POS extensível.
 - Não importar o esqueleto Android como se fosse aplicativo pronto; não copiar valores comerciais, URLs, números de contato ou decisões operacionais de documentos de outras branches sem confirmar que continuam válidos no escopo atual.
 - Não copiar UI ou migrations integralmente. Comparar patches e testar cada alteração contra as regras atuais do produto.
 
@@ -324,7 +324,7 @@ Esta seção registra auditoria estática inicial. Nenhum código ou banco foi a
 ## 12. Continuação do Bloco 4 — integração PostgreSQL do ciclo de rodadas (2026-11-04)
 
 - Criada a suíte `src/modules/rounds/round-lifecycle.postgres.integration.test.ts`, habilitada somente com `RUN_POSTGRES_INTEGRATION=1`.
-- A suíte recusa conexão fora de uma base local chamada `superquina_test`, evitando execução acidental contra banco remoto/de produção.
+- A suíte recusa conexão fora de uma base local chamada `meuvalepix_test`, evitando execução acidental contra banco remoto/de produção.
 - Cenários incluídos: duas solicitações simultâneas de sorteio retornam o mesmo resultado de cinco dígitos e produzem um único evento; duas liquidações simultâneas geram um único lançamento de prêmio e um único evento; snapshot inválido provoca rollback sem crédito parcial nem marcação da linha como paga.
 - O script `npm run test:postgres` agora executa essa suíte junto com a integração existente de limite de tentativas de login.
 - **Validação pendente:** o commit precisa passar no CI com migrations limpas e PostgreSQL 16. Se falhar, corrigir o teste ou serviço conforme a causa; não considerar o bloco concluído antes do resultado verde.
