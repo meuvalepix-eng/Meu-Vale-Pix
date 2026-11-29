@@ -142,7 +142,7 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     expect(await authPrisma.store.findUniqueOrThrow({ where: { id: store.id } }).then((item) => item.outstandingCouponCount)).toBe(0);
 
     const billable = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-billable-${suffix}`, purchaseAmountCents: 10_000 });
-    expect(billable.coupon.platformFeeCents).toBe(1);
+    expect(billable.coupon.platformFeeCents).toBe(300);
     expect(await authPrisma.store.findUniqueOrThrow({ where: { id: store.id } }).then((item) => item.outstandingCouponCount)).toBe(1);
     await expect(issueCoupon({ issuedById: cashierId, idempotencyKey: `it-billable-next-${suffix}`, purchaseAmountCents: 10_000 }))
       .rejects.toThrow("COUPON_STORE_BILLING_LIMIT_REACHED");
@@ -174,7 +174,7 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
       issueCoupon({
         issuedById: cashiers[index % cashiers.length]!,
         idempotencyKey: `it-same-store-race-${suffix}-${index}`,
-        purchaseAmountCents: 1000,
+        purchaseAmountCents: 3000,
       })
     ));
     const issued = results.filter((result) => result.status === "fulfilled");
@@ -280,7 +280,7 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
       return issueCoupon({
         issuedById: cashier.id,
         idempotencyKey: `it-coupon-load-${suffix}-${index}`,
-        purchaseAmountCents: 1000,
+        purchaseAmountCents: 3000,
       });
     });
     // Keep pressure bounded to the 20 independent store actors. Launching all
