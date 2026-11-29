@@ -39,7 +39,7 @@ describe("cashier payout receipt print event route", () => {
   it("records a successful physical print for a paid redemption in the same store", async () => {
     const response = await POST(request({
       receiptCode: "MVP-12345678901234567890",
-      outcome: "PRINTED",
+      outcome: "SENT",
     }), { params: Promise.resolve({ publicCode: "abcdefghijklmnopqrstuvwx" }) });
 
     expect(response.status).toBe(200);
@@ -56,7 +56,7 @@ describe("cashier payout receipt print event route", () => {
       select: { id: true, snapshot: true },
     });
     expect(mocks.printEventCreate).toHaveBeenCalledWith({
-      data: { receiptId: "receipt-1", outcome: "PRINTED", detail: null },
+      data: { receiptId: "receipt-1", outcome: "SENT", detail: null },
     });
   });
 
@@ -77,7 +77,7 @@ describe("cashier payout receipt print event route", () => {
     mocks.receiptFindFirst.mockResolvedValueOnce({ id: "receipt-1", snapshot: { digitalOnly: true } });
     const response = await POST(request({
       receiptCode: "MVP-12345678901234567890",
-      outcome: "PRINTED",
+      outcome: "SENT",
     }), { params: Promise.resolve({ publicCode: "abcdefghijklmnopqrstuvwx" }) });
 
     expect(response.status).toBe(404);
@@ -90,7 +90,7 @@ describe("cashier payout receipt print event route", () => {
     });
     const response = await POST(request({
       receiptCode: "MVP-12345678901234567890",
-      outcome: "PRINTED",
+      outcome: "SENT",
     }), { params: Promise.resolve({ publicCode: "abcdefghijklmnopqrstuvwx" }) });
     expect(response.status).toBe(403);
     expect(mocks.receiptFindFirst).not.toHaveBeenCalled();
@@ -99,7 +99,7 @@ describe("cashier payout receipt print event route", () => {
   it("rejects requests without same-origin protection", async () => {
     const response = await POST(request({
       receiptCode: "MVP-12345678901234567890",
-      outcome: "PRINTED",
+      outcome: "SENT",
     }, "https://attacker.example"), { params: Promise.resolve({ publicCode: "abcdefghijklmnopqrstuvwx" }) });
     expect(response.status).toBe(403);
     expect(mocks.getSessionUser).not.toHaveBeenCalled();
