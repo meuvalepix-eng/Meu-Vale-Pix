@@ -1,11 +1,11 @@
-# Auditoria de redução do APK de impressão — Super Quina
+# Auditoria de redução do APK de impressão — aplicativo legado de impressão
 
 Data: 09/11/2026
-Branch de trabalho: feature/superquina-rawbt-rebuild
+Branch de trabalho: feature/meuvalepix-rawbt-rebuild
 
 ## Objetivo
 
-Reduzir o produto Android a um único propósito: abrir o site Super Quina e permitir que o recibo oficial seja enviado a uma impressora térmica Bluetooth. O APK não será um aplicativo genérico de impressão nem um clone de interface de terceiros.
+Reduzir o produto Android a um único propósito: abrir o site aplicativo legado de impressão e permitir que o recibo oficial seja enviado a uma impressora térmica Bluetooth. O APK não será um aplicativo genérico de impressão nem um clone de interface de terceiros.
 
 ## O que foi confirmado no APK de referência
 
@@ -25,7 +25,7 @@ A presença de componentes no APK não prova que todos sejam necessários ao nos
 
 ## Matriz de decisão
 
-| Recurso encontrado | Decisão Super Quina | Motivo |
+| Recurso encontrado | Decisão aplicativo legado de impressão | Motivo |
 |---|---|---|
 | Bluetooth Classic SPP/RFCOMM | MANTER | Transporte necessário para a impressora térmica Bluetooth |
 | Lista de dispositivos pareados | MANTER | Seleção simples da impressora |
@@ -38,34 +38,34 @@ A presença de componentes no APK não prova que todos sejam necessários ao nos
 | USB, serial, AIDL/POS, HID | EXCLUIR | Não fazem parte do cenário atual |
 | Wi-Fi, TCP, WebSocket e impressão em rede | EXCLUIR | Fora do escopo |
 | CPCL, EPL, TSPL, ZPL e drivers específicos | EXCLUIR | Não necessários para o primeiro modelo ESC/POS |
-| Google Play Billing, Premium e compra de licença | EXCLUIR | O Super Quina não venderá recursos de impressão dentro do APK |
+| Google Play Billing, Premium e compra de licença | EXCLUIR | O aplicativo legado de impressão não venderá recursos de impressão dentro do APK |
 | Tela de licença e limites de versão gratuita | EXCLUIR | Não fazem parte do produto |
 | Editor de texto/documento e templates | EXCLUIR | O recibo vem pronto do site |
 | Editor/corte de imagem e galeria | EXCLUIR | Não imprimiremos imagens arbitrárias |
 | Visualizador PDF/PRN e impressão de documentos | EXCLUIR | Não haverá abertura de arquivos externos |
 | Compartilhamento genérico e intents de impressão de terceiros | EXCLUIR | O fluxo parte do recibo autenticado do site |
 | Terminal, emulador e telas de debug do produto | EXCLUIR DA INTERFACE FINAL | Ferramentas internas não devem aparecer ao usuário |
-| Site Super Quina e autenticação | MANTER | O site continua sendo a interface e a fonte oficial dos dados |
+| Site aplicativo legado de impressão e autenticação | MANTER | O site continua sendo a interface e a fonte oficial dos dados |
 | Venda/apostas, caixa e financeiro do site | MANTER NO SITE | São funções do produto web; não são a compra Premium do RawBT |
 | Ledger de trabalhos de impressão | MANTER | Protege contra duplicidade e permite auditoria |
 | Reimpressão explícita | MANTER | Deve ficar registrada como segunda via |
 
 ## Mudanças aplicadas no código ativo da branch
 
-1. O plugin Capacitor foi movido de plugins/rawbt-printer para plugins/superquina-printer.
-2. O pacote local foi renomeado para @superquina/printer-bridge.
-3. A classe Android foi renomeada para SuperQuinaPrinterPlugin.
-4. A ponte TypeScript foi renomeada para superquina-printer-bridge.ts e a função de acesso passou a getSuperQuinaPrinter().
+1. O plugin Capacitor foi movido de plugins/rawbt-printer para plugins/meuvalepix-printer.
+2. O pacote local foi renomeado para @meuvalepix/printer-bridge.
+3. A classe Android foi renomeada para PrinterBridgeLegadoPrinterPlugin.
+4. A ponte TypeScript foi renomeada para meuvalepix-printer-bridge.ts e a função de acesso passou a getPrinterBridgeLegadoPrinter().
 5. O componente de impressão foi atualizado para usar o novo contrato.
 6. O workflow de APK deixou de ser disparado pela branch antiga rawbt-inspired e acompanha o diretório novo do plugin.
-7. O README do módulo descreve somente o produto Super Quina e lista explicitamente o que fica fora do escopo.
+7. O README do módulo descreve somente o produto aplicativo legado de impressão e lista explicitamente o que fica fora do escopo.
 
 ## Arquitetura final pretendida
 
-Site Super Quina autenticado
+Site aplicativo legado de impressão autenticado
 → endpoint de recibo oficial confirmado
 → encoder ESC/POS próprio
-→ plugin Capacitor SuperQuinaPrinter
+→ plugin Capacitor PrinterBridgeLegadoPrinter
 → Bluetooth Classic RFCOMM/SPP
 → impressora térmica.
 
@@ -73,7 +73,7 @@ O APK não faz venda, pagamento, cálculo de prêmio, criação autônoma de rec
 
 ## Limite jurídico e de integridade
 
-O ZIP de referência e sua exportação decompilada permanecem material de auditoria, não código do produto. Não removemos avisos de copyright/licença, não alteramos o APK de terceiro para ocultar sua origem e não copiamos sua interface proprietária. A limpeza foi feita no código ativo do Super Quina, com implementação própria.
+O ZIP de referência e sua exportação decompilada permanecem material de auditoria, não código do produto. Não removemos avisos de copyright/licença, não alteramos o APK de terceiro para ocultar sua origem e não copiamos sua interface proprietária. A limpeza foi feita no código ativo do aplicativo legado de impressão, com implementação própria.
 
 ## Validação ainda necessária
 
