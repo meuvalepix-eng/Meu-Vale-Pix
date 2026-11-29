@@ -10,7 +10,6 @@ const headers = { "Cache-Control": "no-store, private" };
 type RouteContext = { params: Promise<{ publicCode: string }> };
 
 const schema = z.union([
-  z.object({ kind: z.literal("STORE_EXPIRED_CLAIM") }).strict(),
   z.object({ method: z.literal("GOODS") }).strict(),
   z.object({
     method: z.literal("PIX"),
@@ -38,7 +37,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
   const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
   if (!user) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
   if (user.role !== "CASHIER" || user.status !== "ACTIVE" || user.mustChangePassword || !user.storeId) {
-    return NextResponse.json({ error: "Somente uma maquininha ativa da loja emissora pode solicitar este resgate." }, { status: 403, headers });
+    return NextResponse.json({ error: "Somente uma maquininha ativa da loja emissora pode realizar o resgate escolhido pelo consumidor." }, { status: 403, headers });
   }
 
   const { publicCode } = await context.params;
@@ -66,14 +65,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
     });
     if (!coupon) return NextResponse.json({ error: "Cupom não encontrado nesta loja." }, { status: 404, headers });
 
-    const expiredClaim = "kind" in parsed.data;
     const payout = await startCouponPixPayout({
       couponId: coupon.id,
       storeId: user.storeId,
       actorId: user.id,
-      kind: expiredClaim ? "STORE_EXPIRED_CLAIM" : "CUSTOMER_REDEMPTION",
-      ...(!expiredClaim && "method" in parsed.data ? { method: parsed.data.method } : {}),
-      ...(!expiredClaim && "method" in parsed.data && parsed.data.method === "PIX" ? { customerPix: parsed.data.customerPix } : {}),
+      kind: "CUSTOMER_REDEMPTION",
+      method: parsed.data.method,
+      ...(parsed.data.method === "PIX" ? { customerPix: parsed.data.customerPix } : {}),
     });
 
     return NextResponse.json({
@@ -92,7 +90,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const code = error instanceof Error ? error.message : "";
     if (code === "COUPON_PAYOUT_ACTOR_FORBIDDEN") return NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers });
     if (code === "COUPON_PAYOUT_NOT_FOUND") return NextResponse.json({ error: "Cupom não encontrado nesta loja." }, { status: 404, headers });
-    if (code === "COUPON_STORE_CLAIM_NOT_AVAILABLE") return NextResponse.json({ error: "O prazo de 30 dias ainda não terminou ou este prêmio já foi processado." }, { status: 409, headers });
     if (code === "COUPON_CUSTOMER_REDEMPTION_NOT_AVAILABLE") return NextResponse.json({ error: "Este prêmio não está mais disponível para resgate pelo consumidor." }, { status: 409, headers });
     if (code === "STORE_PIX_KEY_NOT_VALIDATED") return NextResponse.json({ error: "A chave Pix da loja ainda não teve a titularidade confirmada pelo Administrador Geral. O repasse está temporariamente indisponível." }, { status: 409, headers });
     if (code === "COUPON_CUSTOMER_PIX_KEY_INVALID") return NextResponse.json({ error: "A chave Pix do consumidor não corresponde ao tipo informado." }, { status: 400, headers });
