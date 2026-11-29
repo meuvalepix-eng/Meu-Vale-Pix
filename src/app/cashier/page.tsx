@@ -1,6 +1,7 @@
 import { AreaShell } from "@/components/area-shell";
 import { requireRole } from "@/lib/auth/require-role";
 import { CashierCouponForm } from "@/components/cashier/cashier-coupon-form";
+import { CashierCouponLookup } from "@/components/cashier/cashier-coupon-lookup";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ export default async function CashierPage({ searchParams }: { searchParams: Prom
   return (
     <AreaShell title="Maquininha" username={user.username} description="Registro de compras e emissão de cupons." compact appMode={appMode}>
       <CashierCouponForm />
+      <CashierCouponLookup />
     </AreaShell>
   );
 }
