@@ -29,7 +29,7 @@ A aplicação atual é uma plataforma de cupons promocionais com QR Code. A estr
 - Cada loja possui uma fila independente de cupons e lotes próprios.
 - Todas as maquininhas da mesma loja compartilham a fila da loja.
 - A emissão serializa somente a loja correspondente, preservando concorrência entre lojas.
-- Cada cupom guarda valor de compra, comissão, mínimo e vínculo com lote/loja.
+- Cada cupom guarda valor de compra, percentual e valor da comissão, além do vínculo com lote/loja.
 - Cada lote guarda tamanho, número de ganhadores e versão imutável da regra.
 - Comissão da plataforma: percentual único por loja, configurado pelo Administrador Geral entre 0,01% e 100%.
 - Alterações de lote/ganhadores aplicam-se ao próximo lote; o lote em andamento não é alterado.
