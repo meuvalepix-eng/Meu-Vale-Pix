@@ -50,8 +50,14 @@ export async function getSessionUser(token: string | undefined) {
   if (!session || session.user.status !== "ACTIVE" || session.user.role === "PLAYER") return null;
   if (session.user.role === "CASHIER" && session.user.store?.status !== "ACTIVE") return null;
   if (session.user.role === "STORE_ADMIN" && session.user.administeredStore?.status !== "ACTIVE") return null;
-  const { store: _store, administeredStore: _administeredStore, ...user } = session.user;
-  return user;
+  return {
+    id: session.user.id,
+    username: session.user.username,
+    role: session.user.role,
+    status: session.user.status,
+    mustChangePassword: session.user.mustChangePassword,
+    storeId: session.user.storeId,
+  };
 }
 
 export { prisma as authPrisma };
