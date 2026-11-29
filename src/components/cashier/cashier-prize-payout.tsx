@@ -130,7 +130,7 @@ export function CashierPrizePayout() {
             const code = receiptCodeFromQr(result.data);
             stopScanner();
             if (code) void lookup(code);
-            else setError("QR Code inválido. Aponte a câmera para o QR Code de um recibo Super Sena.");
+            else setError("QR Code inválido. Aponte a câmera para o QR Code de um recibo Meu Vale Pix.");
             return;
           }
         }
