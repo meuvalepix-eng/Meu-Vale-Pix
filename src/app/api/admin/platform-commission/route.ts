@@ -86,7 +86,7 @@ export async function PUT(request: NextRequest) {
           action: "PLATFORM_COUPON_COMMISSION_BANDS_UPDATED",
           entityType: "PlatformSetting",
           entityId: SETTING_KEY,
-          metadata: { previous: parseConfig(previous?.value), current: config },
+          metadata: { previous: previous?.value ?? null, current: value },
         },
       });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
