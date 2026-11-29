@@ -1,22 +1,22 @@
-> **Registro histórico:** esta auditoria foi feita antes da consolidação do repositório. A única branch oficial atual é `main`. As referências a `recovery/super-quina` e às branches usadas na comparação descrevem somente o contexto histórico de 2026-11-04; não são instruções para o fluxo atual.
+> **Registro histórico:** esta auditoria foi feita antes da consolidação do repositório. A única branch oficial atual é `main`. As referências a `recovery/legacy-printer` e às branches usadas na comparação descrevem somente o contexto histórico de 2026-11-04; não são instruções para o fluxo atual.
 
-# Auditoria seletiva — recovery/super-quina
+# Auditoria seletiva — recovery/legacy-printer
 
 Data da comparação: 2026-11-04
-Repositório: `jpveiculos/Super-Quina`
+Repositório: `meuvalepix-eng/Meu-Vale-Pix`
 Branch de destino/base protegida: `main`
-Branch sob avaliação: `recovery/super-quina`
+Branch sob avaliação: `recovery/legacy-printer`
 
 ## Regra de identidade e aproveitamento
 
-A branch de recuperação é apenas fonte de ideias e código genérico. É proibido importar identidade, marca, textos, imagens, rotas, regras de negócio ou qualquer vestígio de outros jogos/sites. Não copiar arquivos inteiros nem fazer merge/cherry-pick da branch. Toda lógica candidata deve ser adaptada à arquitetura e às regras vigentes da Super Quina e passar por busca de referências históricas antes de aprovação.
+A branch de recuperação é apenas fonte de ideias e código genérico. É proibido importar identidade, marca, textos, imagens, rotas, regras de negócio ou qualquer vestígio de outros jogos/sites. Não copiar arquivos inteiros nem fazer merge/cherry-pick da branch. Toda lógica candidata deve ser adaptada à arquitetura e às regras vigentes da aplicativo legado de impressão e passar por busca de referências históricas antes de aprovação.
 
 ## Resultado estrutural da comparação
 
-Comparação GitHub: `main...recovery/super-quina`.
+Comparação GitHub: `main...recovery/legacy-printer`.
 
 - Estado: `diverged`.
-- `recovery/super-quina` está 11 commits à frente e 144 commits atrás de `main`.
+- `recovery/legacy-printer` está 11 commits à frente e 144 commits atrás de `main`.
 - A comparação retornou 11 arquivos alterados.
 - Isso representa 11 commits exclusivos em relação ao ancestral comum, não o total histórico de commits da branch.
 - Não fazer merge. A diferença de 144 commits atrás indica que a recuperação não é uma atualização linear da branch de trabalho.
@@ -64,7 +64,7 @@ Nenhum código funcional foi alterado. Nenhuma migration foi aplicada. Nenhum da
 
 ## Parecer final de valor — revisão aprofundada em 2026-11-04
 
-A branch `recovery/super-quina` foi avaliada com o critério de que a branch `main` já está em estágio avançado e só deve receber melhorias realmente relevantes.
+A branch `recovery/legacy-printer` foi avaliada com o critério de que a branch `main` já está em estágio avançado e só deve receber melhorias realmente relevantes.
 
 ### Pontos que pareceram interessantes, mas não justificam integração
 
@@ -89,7 +89,7 @@ A branch pode ser considerada candidata a arquivamento/exclusão, mas somente de
 - confirmar CI e estado dos commits necessários para recuperação, se houver;
 - obter autorização explícita do responsável antes de excluir a branch.
 
-A branch `recovery/super-quina` não deve ser excluída automaticamente por esta auditoria.
+A branch `recovery/legacy-printer` não deve ser excluída automaticamente por esta auditoria.
 
 ### Escopo da revisão
 
@@ -98,13 +98,13 @@ A revisão aprofundada concentrou-se nos serviços de criação de compra numér
 
 ## Encerramento da avaliação da branch — 2026-11-04
 
-Decisão do responsável pelo projeto: encerrar o trabalho de avaliação da branch `recovery/super-quina` e deixá-la separada, marcada como candidata à exclusão.
+Decisão do responsável pelo projeto: encerrar o trabalho de avaliação da branch `recovery/legacy-printer` e deixá-la separada, marcada como candidata à exclusão.
 
 - Não aproveitar código da branch nesta fase.
 - Não realizar merge ou cherry-pick.
 - Não continuar novas auditorias nela, salvo se surgir uma necessidade concreta.
 - Preservar a branch temporariamente como referência recuperável até a exclusão autorizada.
-- Na data desta auditoria, a antiga branch `setup/super-quina` era a base ativa. Atualmente, a única branch oficial é `main`.
+- Na data desta auditoria, a antiga branch `setup/legacy-printer` era a base ativa. Atualmente, a única branch oficial é `main`.
 - A exclusão remota da branch recovery **não foi executada** neste encerramento; permanece pendente de ação/autorização específica.
 
 Status: **AVALIAÇÃO ENCERRADA — AGUARDANDO EXCLUSÃO**.
