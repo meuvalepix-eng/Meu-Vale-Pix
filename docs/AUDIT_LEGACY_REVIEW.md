@@ -73,12 +73,12 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 
 ### 5. Contagem de cupons com comissão arredondada para zero
 
-**Achado:** a emissão incrementava o contador de cupons pendentes de cobrança somente quando a taxa arredondada era maior que zero. Em compras pequenas e comissão de 0,01%, a taxa poderia arredondar para zero e o cupom não consumir limite.
+**Achado:** a emissão incrementa o contador de cobrança somente quando existe valor efetivamente devido. Com comissão de 0,01% e compra muito pequena, a taxa pode arredondar para zero centavo.
 
-**Correção aplicada nesta branch:**
-- todo cupom emitido incrementa o contador de limite, independentemente do valor arredondado da taxa;
-- o caminho de compensação por idempotência também libera o contador sem condicionar ao valor da taxa;
-- adicionados testes de integração para taxa zero e para várias maquininhas concorrendo pelas últimas vagas do mesmo estabelecimento.
+**Conclusão da revisão:** esse comportamento é coerente com o conceito de cupons ainda não quitados: sem saldo devido, não existe cobrança pendente nem vaga financeira a reservar. A regra foi mantida, e foi acrescentado teste PostgreSQL para confirmar que cupons com taxa zero não consomem o limite, enquanto cupons com taxa positiva consomem e liberam a vaga somente após a cobrança ser paga.
+
+**Correção adicional aplicada nesta branch:**
+- teste de integração para várias maquininhas concorrendo pelas últimas vagas de cobrança do mesmo estabelecimento.
 
 ### 6. Consulta global de cupons
 
