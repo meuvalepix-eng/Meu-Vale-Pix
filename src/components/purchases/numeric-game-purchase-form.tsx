@@ -55,14 +55,14 @@ export function NumericGamePurchaseForm({ mode }: { mode: Mode }) {
       const detail = (event as CustomEvent<{ availableCents: number }>).detail;
       if (typeof detail?.availableCents === "number") setWalletBalanceCents(detail.availableCents);
     };
-    window.addEventListener("superquina:player-wallet-updated", updateBalance);
+    window.addEventListener("meuvalepix:player-wallet-updated", updateBalance);
     fetch("/api/player/withdrawals", { cache: "no-store" })
       .then((response) => response.json())
       .then((body) => { if (active && typeof body.availableCents === "number") setWalletBalanceCents(body.availableCents); })
       .catch(() => { if (active) setWalletBalanceCents(null); });
     return () => {
       active = false;
-      window.removeEventListener("superquina:player-wallet-updated", updateBalance);
+      window.removeEventListener("meuvalepix:player-wallet-updated", updateBalance);
     };
   }, [mode]);
 
@@ -276,7 +276,7 @@ export function NumericGamePurchaseForm({ mode }: { mode: Mode }) {
       if (mode === "PLAYER" && paymentMethod === "WALLET" && walletBalanceCents !== null) {
         const nextBalance = walletBalanceCents - totalEstimate;
         setWalletBalanceCents(nextBalance);
-        window.dispatchEvent(new CustomEvent("superquina:player-wallet-updated", { detail: { availableCents: nextBalance } }));
+        window.dispatchEvent(new CustomEvent("meuvalepix:player-wallet-updated", { detail: { availableCents: nextBalance } }));
       }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Não foi possível concluir a compra.");
