@@ -92,13 +92,14 @@ export async function POST(request: NextRequest) {
           adminUserId: adminUser.id,
           users: { connect: { id: adminUser.id } },
         },
-        select: { id: true, name: true, status: true, commissionRateBasisPoints: true, couponLimit: true, createdAt: true },
+        select: { id: true, name: true, status: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponLimit: true, createdAt: true },
       });
       await tx.auditEvent.create({
         data: {
           actorId: auth.user.id, action: "STORE_CREATED", entityType: "Store", entityId: createdStore.id,
           metadata: {
             name: createdStore.name, adminUserId: adminUser.id, adminUsername: adminUser.username,
+            adminFullName: adminUser.fullName, adminWhatsapp: adminUser.whatsapp,
             commissionRateBasisPoints: createdStore.commissionRateBasisPoints, minimumPurchaseAmountCents: createdStore.minimumPurchaseAmountCents, couponLimit: createdStore.couponLimit,
           },
         },
