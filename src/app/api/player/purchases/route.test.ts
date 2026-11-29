@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/auth/session", () => ({
   authPrisma: {},
   getSessionUser: mocks.getSessionUser,
-  SESSION_COOKIE: "superquina_session",
+  SESSION_COOKIE: "meu_vale_pix_session",
 }));
 vi.mock("@/modules/purchases/create-numeric-purchase", () => ({
   createNumericPurchase: mocks.createNumericPurchase,
@@ -29,7 +29,7 @@ function request(body: unknown, options: { origin?: string; token?: string } = {
       "content-type": "application/json",
       host: "example.test",
       ...(options.origin === undefined ? { origin: "https://example.test" } : { origin: options.origin }),
-      ...(options.token === undefined ? { cookie: "superquina_session=session-token" } : options.token ? { cookie: `superquina_session=${options.token}` } : {}),
+      ...(options.token === undefined ? { cookie: "meu_vale_pix_session=session-token" } : options.token ? { cookie: `meu_vale_pix_session=${options.token}` } : {}),
     },
     body: JSON.stringify(body),
   });
