@@ -237,7 +237,10 @@ export function CashierCouponLookup() {
     const receipt = payout?.receipt;
     if (!result || pendingAutoPrintCoupon !== result.coupon.code || payout?.status !== "PAID" || !receipt) return;
     const bridge = (window as Window & { AndroidPrinter?: unknown }).AndroidPrinter;
-    if (!bridge) return;
+    if (!bridge) {
+      setPendingAutoPrintCoupon(null);
+      return;
+    }
     setPendingAutoPrintCoupon(null);
     printConfirmedReceipt();
   }, [result, pendingAutoPrintCoupon]);
