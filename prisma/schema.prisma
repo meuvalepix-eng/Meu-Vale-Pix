@@ -684,8 +684,6 @@ model CouponQueueState {
   nextBatchSequence     Int
   updatedAt             DateTime @updatedAt
   store                 Store?   @relation(fields: [storeId], references: [id], onDelete: Cascade)
-
-  @@index([storeId])
 }
 
 model CouponDrawConfig {
