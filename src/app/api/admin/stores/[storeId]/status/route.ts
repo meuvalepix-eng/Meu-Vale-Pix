@@ -34,7 +34,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
   try {
     const store = await authPrisma.$transaction(async (tx) => {
-      const previous = await tx.store.findUnique({ where: { id: storeId }, select: { id: true, name: true, status: true } });
+      const previous = await tx.store.findUnique({ where: { id: storeId }, select: { id: true, name: true, status: true, adminUserId: true } });
       if (!previous) throw new Error("STORE_NOT_FOUND");
       const updated = await tx.store.update({
         where: { id: storeId },
@@ -44,7 +44,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       if (parsed.data.status === "BLOCKED") {
         const members = await tx.user.findMany({ where: { storeId }, select: { id: true } });
         await tx.session.updateMany({
-          where: { userId: { in: members.map((member) => member.id) }, revokedAt: null },
+          where: { userId: { in: [previous.adminUserId, ...members.map((member) => member.id)] }, revokedAt: null },
           data: { revokedAt: new Date() },
         });
       }
