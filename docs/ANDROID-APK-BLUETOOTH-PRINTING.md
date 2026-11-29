@@ -1,15 +1,15 @@
-# Android APK — Super Quina
+# Android APK — aplicativo legado de impressão
 
-> **Documento supersedido.** Esta especificação descreve uma arquitetura Capacitor/WebView e o domínio antigo. O APK atual é Android nativo em Kotlin, usa `BluetoothPrinterManager`, `ReceiptBitmapGenerator` e `EscPosHelper`, e acessa `https://loteriasupersena.com.br`. Não use este arquivo para orientar builds ou alterações atuais. A referência vigente é [`android-app/README.md`](../android-app/README.md).
+> **Documento supersedido.** Esta especificação descreve uma arquitetura Capacitor/WebView e o domínio antigo. O APK atual é Android nativo em Kotlin, usa `BluetoothPrinterManager`, `ReceiptBitmapGenerator` e `EscPosHelper`, e acessa `https://meuvalepix.com.br`. Não use este arquivo para orientar builds ou alterações atuais. A referência vigente é [`android-app/README.md`](../android-app/README.md).
 
 
 ## Objetivo e limites
 
 O APK é uma aplicação Android nativa com Capacitor que abre a aplicação Next.js hospedada em produção. O Next.js continua responsável por páginas, rotas de API, sessão/autenticação, Prisma, pagamentos e confirmação definitiva do Pix.
 
-- Aplicação web de produção: `https://superquina.com`
-- Identificador Android: `com.superquina.app`
-- Nome: `Super Quina`
+- Aplicação web de produção: `https://meuvalepix.com.br`
+- Identificador Android: `com.meuvalepix.app`
+- Nome: `aplicativo legado de impressão`
 - Branch isolada: `main`
 - Hospedagem autorizada: AquaCloud
 - Não gerar exportação estática do Next.js.
@@ -18,7 +18,7 @@ O APK é uma aplicação Android nativa com Capacitor que abre a aplicação Nex
 
 ## Estado inicial auditado
 
-- `capacitor.config.ts` já existe e aponta para `https://superquina.com`, com HTTPS e conteúdo misto desabilitado.
+- `capacitor.config.ts` já existe e aponta para `https://meuvalepix.com.br`, com HTTPS e conteúdo misto desabilitado.
 - `package.json` ainda não declara `@capacitor/core`, `@capacitor/cli` ou `@capacitor/android`.
 - O lockfile presente é `package-lock.json`; ele ainda não contém os pacotes Capacitor.
 - `android/app/src/main/AndroidManifest.xml` ainda não existe na branch.
@@ -31,7 +31,7 @@ O APK é uma aplicação Android nativa com Capacitor que abre a aplicação Nex
 Manter a aplicação Next.js hospedada. O campo `webDir` é necessário para o CLI, mas não significa que o Next.js deva ser exportado como HTML estático quando a configuração usa `server.url`.
 
 Manter em produção:
-- `server.url = https://superquina.com`
+- `server.url = https://meuvalepix.com.br`
 - `server.cleartext = false`
 - `android.allowMixedContent = false`
 
@@ -130,7 +130,7 @@ A comparação foi aprofundada no código Kotlin, Manifest, Gradle e metadados d
 
 ### Decisão revisada
 
-**Não adicionar esse pacote diretamente ao Super Quina neste momento.** Embora o transporte Bluetooth funcione pelo desenho do código, a adoção traz uma superfície nativa maior que a necessidade do projeto e possíveis conflitos de resolução Gradle/Kotlin/JitPack com outros plugins Android. A versão ainda tem histórico público curto e a validação de hardware publicada pelo mantenedor não substitui teste com a impressora que será usada no Super Quina.
+**Não adicionar esse pacote diretamente ao aplicativo legado de impressão neste momento.** Embora o transporte Bluetooth funcione pelo desenho do código, a adoção traz uma superfície nativa maior que a necessidade do projeto e possíveis conflitos de resolução Gradle/Kotlin/JitPack com outros plugins Android. A versão ainda tem histórico público curto e a validação de hardware publicada pelo mantenedor não substitui teste com a impressora que será usada no aplicativo legado de impressão.
 
 A direção preferida é uma ponte Capacitor Android mínima, isolada, com apenas:
 - enumeração de dispositivos Bluetooth clássicos já pareados;
@@ -156,7 +156,7 @@ O recibo web atual é HTML/CSS e não deve ser enviado diretamente à impressora
 
 ## Estratégia universal de compatibilidade ESC/POS
 
-O objetivo do Super Quina não é suportar uma impressora específica. O requisito é atender uma ampla variedade de impressoras térmicas que implementem Bluetooth clássico SPP/RFCOMM e comandos ESC/POS compatíveis.
+O objetivo do aplicativo legado de impressão não é suportar uma impressora específica. O requisito é atender uma ampla variedade de impressoras térmicas que implementem Bluetooth clássico SPP/RFCOMM e comandos ESC/POS compatíveis.
 
 Compatibilidade será tratada por capacidades e perfis, não por uma lista fixa de marcas/modelos:
 
@@ -178,7 +178,7 @@ Validar impressoras representativas de diferentes fabricantes e firmwares, cobri
 
 A meta é ampla interoperabilidade com o subconjunto ESC/POS comum, não uma promessa de compatibilidade absoluta com implementações proprietárias, firmware incompleto ou dispositivos que apenas anunciem compatibilidade.
 
-## Diretriz de configuração aplicada ao Super Quina
+## Diretriz de configuração aplicada ao aplicativo legado de impressão
 
 Esta seção substitui qualquer exemplo genérico de hospedagem ou permissões que venha de instruções externas. Os valores abaixo são os do projeto e respeitam a arquitetura já existente.
 
@@ -188,11 +188,11 @@ O arquivo já está criado na raiz e deve permanecer com esta configuração:
 
 ```ts
 const config = {
-  appId: "com.superquina.app",
-  appName: "Super Quina",
+  appId: "com.meuvalepix.app",
+  appName: "aplicativo legado de impressão",
   webDir: "www",
   server: {
-    url: "https://superquina.com",
+    url: "https://meuvalepix.com.br",
     cleartext: false,
   },
   android: {
@@ -204,7 +204,7 @@ export default config;
 ```
 
 Justificativas específicas:
-- `https://superquina.com` é o domínio de produção do Super Quina na AquaCloud. Não usar `https://vercel.app` nem URL de exemplo.
+- `https://meuvalepix.com.br` é o domínio de produção do aplicativo legado de impressão na AquaCloud. Não usar `https://vercel.app` nem URL de exemplo.
 - O Next.js continua executando no servidor. Não configurar `output: "export"`, não gerar site estático e não mover rotas de API para o APK.
 - `webDir: "www"` é o diretório local exigido pelo CLI para a configuração atual; não é instrução para exportar o Next.js. Manter esse valor até a inicialização/sincronização real do Capacitor confirmar a estrutura necessária.
 - Não habilitar `cleartext` nem `allowMixedContent`: produção usa HTTPS integralmente.
@@ -226,7 +226,7 @@ O projeto Android ainda não foi gerado; portanto, ainda não existe `android/ap
     android:required="false" />
 ```
 
-Decisão funcional da primeira versão: o usuário pareia a impressora nas configurações Bluetooth do Android e o Super Quina lista/conecta dispositivos já pareados. Por isso:
+Decisão funcional da primeira versão: o usuário pareia a impressora nas configurações Bluetooth do Android e o aplicativo legado de impressão lista/conecta dispositivos já pareados. Por isso:
 - Não solicitar `BLUETOOTH_SCAN`, `ACCESS_FINE_LOCATION` ou `ACCESS_COARSE_LOCATION` sem implementar descoberta ativa de dispositivos próximos.
 - Não solicitar `BLUETOOTH_ADMIN` se o app não iniciar pareamento/descoberta nem alterar configurações Bluetooth.
 - Solicitar `BLUETOOTH_CONNECT` em tempo de execução no Android 12 (API 31) ou superior, tratar recusa e explicar ao usuário por que a permissão é necessária.
@@ -237,7 +237,7 @@ Se uma etapa futura realmente exigir descoberta ativa, reavaliar separadamente p
 
 ### Gatilho de impressão após Pix: sequência obrigatória
 
-O pedido para imprimir automaticamente após o Pix é um objetivo funcional, não autorização para imprimir com base apenas na tela de sucesso. No Super Quina, a ordem de implementação é:
+O pedido para imprimir automaticamente após o Pix é um objetivo funcional, não autorização para imprimir com base apenas na tela de sucesso. No aplicativo legado de impressão, a ordem de implementação é:
 
 1. Preservar a confirmação definitiva no backend existente, incluindo reconciliação autenticada com o Mercado Pago e transação idempotente.
 2. Usar o recibo oficial de `GET /api/player/purchases/[purchaseId]/receipt`, que valida sessão, propriedade e confirmação.
@@ -259,7 +259,7 @@ Esta seção prevalece sobre exemplos genéricos anteriores quando houver diverg
 
 - Primeira versão: conectar somente a impressoras já pareadas pelo Android Settings. Android 12/API 31+: solicitar `BLUETOOTH_CONNECT`; Android 11/API 30 e anteriores: permissão legada `BLUETOOTH` limitada a API 30. Não solicitar `BLUETOOTH_SCAN`, localização, `BLUETOOTH_ADMIN` ou `BLUETOOTH_ADVERTISE` sem implementar e justificar descoberta/pareamento ativo.
 - Solicitar permissão Bluetooth apenas quando o usuário iniciar configuração ou impressão. Recusa não pode bloquear login nem consulta de compras.
-- WebView: manter TLS validado, HTTPS e conteúdo misto desabilitado. Restringir navegação principal a `https://superquina.com`; links externos abrem no navegador do sistema. A ponte nativa só pode ser invocada por conteúdo confiável. Não aceitar certificados inválidos nem expor ponte JavaScript a páginas arbitrárias.
+- WebView: manter TLS validado, HTTPS e conteúdo misto desabilitado. Restringir navegação principal a `https://meuvalepix.com.br`; links externos abrem no navegador do sistema. A ponte nativa só pode ser invocada por conteúdo confiável. Não aceitar certificados inválidos nem expor ponte JavaScript a páginas arbitrárias.
 - Preservar cookies/sessão do site e testar login, expiração, logout e retorno do segundo plano em aparelho real. Toda rota valida sessão, autorização e propriedade no servidor; ID enviado pelo cliente não concede acesso.
 - Nunca embutir segredos, tokens ou credenciais Mercado Pago no APK. Não registrar cookies, tokens ou conteúdo sensível do recibo.
 - Ponte SPP mínima: listar pareados, conectar RFCOMM, enviar bytes ESC/POS em Base64 e desconectar. Aplicar timeout, impedir escritas concorrentes no mesmo socket, liberar recursos e normalizar erros de permissão, Bluetooth desligado, dispositivo ausente, conexão, desconexão e escrita.
