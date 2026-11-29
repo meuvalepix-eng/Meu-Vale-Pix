@@ -38,6 +38,7 @@ export async function GET(request: NextRequest) {
       select: {
         id: true, name: true, status: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponLimit: true, createdAt: true,
         adminUser: { select: { id: true, username: true, fullName: true, whatsapp: true, status: true } },
+        pixKey: { select: { keyMasked: true, keyType: true, validatedAt: true } },
         _count: { select: { users: true } },
       },
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
@@ -45,6 +46,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ stores: stores.map((store) => ({
       ...store,
       commissionPercent: store.commissionRateBasisPoints / 100,
+      storePixKey: store.pixKey ? { keyMasked: store.pixKey.keyMasked, keyType: store.pixKey.keyType, validated: Boolean(store.pixKey.validatedAt) } : null,
       createdAt: store.createdAt.toISOString(),
     })) }, { headers });
   } catch {
