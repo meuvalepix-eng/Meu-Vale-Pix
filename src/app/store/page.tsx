@@ -28,10 +28,10 @@ export default async function StorePage() {
     : null;
 
   return (
-    <AreaShell title="Loja" username={user.username} description="Administração do estabelecimento.">
+    <AreaShell title="Administrador da Loja" username={user.username} description="Gestão dos acessos e operações da sua loja.">
       <div className="admin-page-layout">
         <section className="feature-card" aria-labelledby="store-home-heading">
-          <span className="feature-label">Área do estabelecimento</span>
+          <span className="feature-label">Área administrativa da loja</span>
           <h1 id="store-home-heading">{store?.name ?? "Loja"}</h1>
           {!store ? (
             <p role="alert">Não foi possível localizar o estabelecimento vinculado a esta conta. Entre em contato com o administrador da plataforma.</p>
@@ -45,7 +45,7 @@ export default async function StorePage() {
                 <article className="round-option"><strong>{store._count.users}</strong><br />Acessos vinculados</article>
               </div>
               <p>O cadastro da loja e as regras comerciais são administrados pela plataforma. Os acessos operacionais e as maquininhas são gerenciados nesta área.</p>
-              <h2>Grupo de sorteio da loja</h2>
+              <h2>Grupo de cupons da loja</h2>
               {activeGroup && queue ? (
                 <div className="round-options">
                   <article className="round-option"><strong>#{activeGroup.sequenceNumber}</strong><br />Grupo atual</article>
