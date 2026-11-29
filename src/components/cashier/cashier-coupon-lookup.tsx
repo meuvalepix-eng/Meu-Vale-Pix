@@ -90,6 +90,7 @@ export function CashierCouponLookup() {
   const [printingReceipt, setPrintingReceipt] = useState(false);
   const [printNotice, setPrintNotice] = useState("");
   const [printRequestId, setPrintRequestId] = useState<string | null>(null);
+  const [pendingAutoPrintCoupon, setPendingAutoPrintCoupon] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const frameRef = useRef<number | null>(null);
@@ -201,6 +202,16 @@ export function CashierCouponLookup() {
     await lookup(code);
   }
 
+  useEffect(() => {
+    const payout = result?.redemption.payout;
+    const receipt = payout?.receipt;
+    if (!result || pendingAutoPrintCoupon !== result.coupon.code || payout?.status !== "PAID" || !receipt) return;
+    const bridge = (window as Window & { AndroidPrinter?: unknown }).AndroidPrinter;
+    if (!bridge) return;
+    setPendingAutoPrintCoupon(null);
+    printConfirmedReceipt();
+  }, [result, pendingAutoPrintCoupon]);
+
   async function confirmRedemption() {
     if (!result || !selectedMethod) return;
     if (selectedMethod === "PIX" && !customerPixKey.trim()) {
@@ -240,6 +251,7 @@ export function CashierCouponLookup() {
       } : current);
       setCustomerPixKey("");
       setSelectedMethod(null);
+      setPendingAutoPrintCoupon(result.coupon.code);
       setNotice(body.message ?? "Solicitação registrada. Aguarde a confirmação do provedor Pix.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao solicitar o resgate.");
