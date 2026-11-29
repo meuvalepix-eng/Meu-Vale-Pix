@@ -38,10 +38,12 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 **Achado:** APIs de jogador, compras numéricas, prêmios de cambista, rodadas, saques, impressão antiga e operações administrativas do jogo continuavam no repositório.
 
 **Correção aplicada nesta branch:**
-- src/proxy.ts bloqueia os prefixos legados identificados com HTTP 410, incluindo APIs de player, cashier/purchases, cashier/prizes, cashier/rounds, admin/rounds, admin/prizes, wallet/withdrawals numéricos, print-jobs e ticket-check antigo.
-- a API antiga de configuração global de sorteio também é bloqueada.
+- src/proxy.ts mantém respostas HTTP 410 para prefixos legados, incluindo APIs de player, compras, prêmios, rodadas, saques, impressão e consulta de recibos numéricos.
+- foram removidos 61 arquivos de rotas/testes numéricos antigos, mais os handlers/testes de integração Mercado Pago que pertenciam ao sistema anterior;
+- a API global antiga de configuração de sorteio foi removida;
+- a página /consulta, que procurava recibos SQ e resultados numéricos, foi redirecionada para a página inicial.
 
-**Preservação:** os handlers e testes ainda existentes não foram removidos neste primeiro corte, para evitar apagar dependências sem uma auditoria completa de importações. O bloqueio de acesso é a barreira de segurança imediata; a remoção física do código morto será feita depois de confirmar que nenhum fluxo atual depende dele.
+**Preservação:** os modelos, enums, tabelas, colunas e migrations do sistema anterior continuam preservados. O proxy mantém a resposta explícita 410 para os caminhos de API desativados.
 
 ### 3. Scheduler numérico
 
@@ -51,7 +53,7 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 - o endpoint interno foi simplificado para manter somente a expiração dos cupons promocionais após 30 dias, transferindo o direito de resgate à loja emissora quando não existe pagamento reservado.
 - a rotina preserva transação serializável e evento de auditoria.
 
-**Preservação:** rodadas, compras e prêmios históricos permanecem no banco.
+**Preservação:** rodadas, compras e prêmios históricos permanecem no banco. Também foram removidos os serviços de domínio e testes sem uso de números, compras, rodadas, saques, liquidação numérica e Mercado Pago. A implementação de cupons e a integração Asaas foram mantidas.
 
 ### 4. Regras econômicas e lotes
 
@@ -96,12 +98,15 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 **Achado:** a tela da maquininha tinha formulários e explicações longas, e o botão de impressão do cupom chamava window.print(). A ponte Android existente imprimia comprovantes de pagamento, não o cupom QR recém-emitido.
 
 **Correção aplicada nesta branch:**
+- componentes antigos de aposta, carteira, histórico numérico, recibo de aposta, liquidação e painel de cambista foram removidos;
 - criada área de trabalho de tela cheia para CASHIER, sem menu administrativo;
 - teclado numérico de botões grandes, valor em destaque, OK para emitir e botão de leitura do QR Code;
 - depois da leitura, as duas opções são apresentadas como “Saque para a loja” e “Saque para o cliente”;
 - após confirmação do pagamento, a interface retorna à tela inicial;
 - criada rotina Kotlin para renderizar o QR Code do cupom em bitmap térmico e método AndroidPrinter.imprimirCupomJson, separado da impressão dos comprovantes de pagamento;
 - após impressão bem-sucedida do cupom no APK, a tela volta ao teclado de valor.
+
+**Correção adicional:** o componente antigo de impressão de recibos de apostas, a tela de configuração Bluetooth ligada às rotas antigas e os módulos TypeScript de print-job numérico foram removidos. A impressão de comprovantes do cupom continua no fluxo Android nativo atual.
 
 **Pendente:** compilação Android e teste físico com impressora térmica 58 mm. Nenhum APK foi gerado nesta etapa.
 
@@ -115,6 +120,12 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 - caderno funcional recebeu decisões consolidadas e marcação explícita de regras globais/aprovação de 2% como obsoletas.
 
 **Pendente:** classificar individualmente todos os documentos restantes em current, historical ou obsolete e atualizar os links/avisos do índice. Os documentos técnicos antigos não devem ser apagados enquanto servirem de rastreabilidade das migrations e do comportamento histórico.
+
+### 9. Perfis herdados e nomenclatura
+
+**Achado:** a estrutura atual não possui perfil CAMPER/CAMPISTA. O enum possui PLAYER, CASHIER, ADMIN e STORE_ADMIN. A antiga tela de cambista foi substituída na operação por CASHIER/maquininha; STORE_ADMIN já é o perfil do administrador da loja.
+
+**Correção aplicada:** o fluxo operacional novo usa CASHIER; o administrador da loja usa STORE_ADMIN; não foi criado um perfil novo de cambista nem reutilizado PLAYER para outro propósito. Os nomes de login foram ajustados para “maquininha” e “operação” em vez de “cambista”.
 
 ## Pontos que chamaram atenção e continuam exigindo correção
 
