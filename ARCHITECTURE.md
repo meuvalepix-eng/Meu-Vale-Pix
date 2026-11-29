@@ -19,7 +19,7 @@ A aplicação atual é uma plataforma de cupons promocionais com QR Code. A estr
 - src/components/cashier: interface operacional da maquininha.
 - src/modules/benefits: emissão, lotes, apuração e regras dos cupons.
 - src/modules/payments: cobranças e transferências Pix, integração e conciliação.
-- src/modules/printing: filas e contratos de impressão.
+- android-app: APK Kotlin nativo, ponte Bluetooth e geração de bitmap térmico para cupom/comprovante.
 - src/lib/auth: autenticação, sessão e autorização.
 - prisma/schema.prisma: modelo PostgreSQL.
 - prisma/migrations: histórico completo de alterações; não reordenar nem apagar migrations antigas sem análise.
