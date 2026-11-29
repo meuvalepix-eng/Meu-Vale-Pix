@@ -803,10 +803,26 @@ model CouponPayout {
   coupon                Coupon             @relation(fields: [couponId], references: [id], onDelete: Restrict)
   store                 Store              @relation(fields: [storeId], references: [id], onDelete: Restrict)
   requestedBy           User?              @relation("CouponPayoutRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  receipt               CouponPayoutReceipt?
 
   @@index([storeId, kind, status, createdAt])
   @@index([requestedById, createdAt])
   @@index([status, updatedAt])
+}
+
+
+model CouponPayoutReceipt {
+  id          String       @id @default(cuid())
+  payoutId    String       @unique
+  storeId     String
+  receiptCode String       @unique
+  version     Int          @default(1)
+  snapshot    Json
+  createdAt   DateTime     @default(now())
+  payout      CouponPayout @relation(fields: [payoutId], references: [id], onDelete: Restrict)
+  store       Store        @relation(fields: [storeId], references: [id], onDelete: Restrict)
+
+  @@index([storeId, createdAt])
 }
 
 model StorePixKey {
