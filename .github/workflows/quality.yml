@@ -44,7 +44,7 @@ jobs:
 
       - name: Audit former product branding
         run: |
-          if grep -RniE --exclude-dir=.git 'super[[:space:]_-]*sena|super[[:space:]_-]*quina|loteriasupersena|loteriasuperquina' src android-app public scripts docs .env.example README.md; then
+          if grep -RniE --exclude-dir=.git 'super[[:space:]_-]*sena|super[[:space:]_-]*quina|loteriasupersena|loteriasuperquina' src android-app public scripts docs prisma .env.example README.md package.json package-lock.json Dockerfile; then
             echo "Former product branding remains in active repository files."
             exit 1
           fi
