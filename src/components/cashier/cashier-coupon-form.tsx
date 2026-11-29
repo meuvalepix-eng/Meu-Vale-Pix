@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import qrcode from "qrcode-generator";
 
 type IssuedCoupon = {
@@ -79,7 +79,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
     return () => window.removeEventListener("mvp:coupon-print-result", onPrintResult);
   }, []);
 
-  const printRequestIdRef = useMemo(() => ({ current: null as string | null }), []);
+  const printRequestIdRef = useRef<string | null>(null);
 
   function printCoupon(ticket: IssuedCoupon) {
     const bridge = window.AndroidPrinter;
