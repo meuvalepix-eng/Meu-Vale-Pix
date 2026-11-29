@@ -92,6 +92,16 @@ describe("cashier coupon payout route", () => {
     expect(mocks.startPayout).not.toHaveBeenCalled();
   });
 
+  it("blocks payouts when the issuing store is inactive", async () => {
+    mocks.findStore.mockResolvedValueOnce({ status: "BLOCKED" });
+    const response = await POST(request({ method: "GOODS" }), {
+      params: Promise.resolve({ publicCode: "abcdefghijklmnopqrstuvwx" }),
+    });
+    expect(response.status).toBe(403);
+    expect(mocks.findCoupon).not.toHaveBeenCalled();
+    expect(mocks.startPayout).not.toHaveBeenCalled();
+  });
+
   it("does not disclose coupons from another store", async () => {
     mocks.findCoupon.mockResolvedValueOnce(null);
     const response = await POST(request({ method: "GOODS" }), {
