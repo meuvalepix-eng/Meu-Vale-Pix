@@ -149,15 +149,18 @@ São fluxos financeiros separados.
 - A rotina de manutenção só pode expirar cupons promocionais; não pode criar, fechar ou sortear rodadas numéricas.
 - A expiração e o eventual saque pela loja devem ser auditáveis e não podem apagar o cupom.
 
-## 11. Segurança, histórico e legado
+## 11. Segurança, banco novo e legado
 
+- A implantação será feita em um **banco PostgreSQL novo e vazio**. Não haverá importação nem preservação de dados do sistema numérico anterior.
+- O schema Prisma e a migration inicial devem conter somente modelos, enums, índices e relações usados pela Plataforma de Benefícios. Remover os modelos antigos de jogador, apostas, rodadas, compras numéricas, carteira, saques numéricos, liquidação de cambistas, pagamentos antigos e impressão antiga, depois de confirmar que o código ativo não depende deles.
+- Substituir a cadeia de migrations herdada por uma **migration baseline limpa**, gerada a partir do schema final da Plataforma de Benefícios. O banco vazio deve ser criado com `prisma migrate deploy`, sem exigir banco anterior, dados de bootstrap antigos ou migrações manuais.
+- Não manter tabelas vazias apenas para preservar compatibilidade com o produto anterior. A antiga cadeia de migrations pode ficar apenas no histórico do Git, fora do diretório operacional `prisma/migrations`.
+- Isso não elimina o histórico próprio da nova plataforma: cupons, lotes, pagamentos, resgates, comprovantes e eventos de auditoria continuam necessários ao funcionamento, à conciliação e à segurança do Meu Vale Pix.
 - APIs atuais devem validar papel, loja, sessão, origem e propriedade dos registros.
 - A emissão e os pagamentos devem manter idempotência e transações adequadas à concorrência.
 - O identificador do usuário operacional deve acompanhar cada cupom; a identificação persistente do dispositivo físico deve ser adicionada quando definida sem comprometer a segurança.
 - Código antigo de apostas, jogador, cambista, rodadas, carteira, saques numéricos, recibos SQ e Mercado Pago não faz parte da aplicação ativa.
-- Modelos, enums, tabelas, registros e migrations históricos permanecem preservados para compatibilidade e auditoria. Não apagar nem repartir lotes globais antigos.
 - Documentos antigos estão em histórico e não são especificação operacional.
-
 ## 12. Critérios de entrega
 
 Antes da conclusão:
