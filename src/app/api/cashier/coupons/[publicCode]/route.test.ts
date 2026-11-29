@@ -33,7 +33,7 @@ describe("cashier coupon lookup route", () => {
       drawnAt: new Date("2026-11-28T13:00:00.000Z"),
       customerRedemptionDeadline: new Date("2026-12-28T13:00:00.000Z"),
       redeemedAt: new Date("2026-11-28T14:00:00.000Z"),
-      batch: { sequenceNumber: 7, status: "DRAWN", completedAt: new Date("2026-11-28T13:00:00.000Z") },
+      batch: { sequenceNumber: 7, status: "DRAWN", completedAt: new Date("2026-11-28T13:00:00.000Z"), storeId: null, averagePurchaseAmountCents: null },
       payout: {
         kind: "CUSTOMER_REDEMPTION",
         method: "GOODS",
@@ -73,6 +73,7 @@ describe("cashier coupon lookup route", () => {
       where: { publicCode: "abcdefghijklmnopqrstuvwx", storeId: "store-1" },
     }));
     expect(await response.json()).toMatchObject({
+      coupon: { prizeAmountCents: 5000 },
       redemption: {
         payout: {
           status: "PAID",
