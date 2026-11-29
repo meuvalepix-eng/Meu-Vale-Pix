@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
   // Crucial: reject every non-CASHIER profile before creating a session.
   if (user.role !== "CASHIER") {
     await recordLoginFailure(authPrisma, parsed.data.username);
-    return NextResponse.json({ error: "Este aplicativo é exclusivo para cambistas." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ error: "Esta área é exclusiva para operação das maquininhas." }, { status: 403, headers: { "Cache-Control": "no-store" } });
   }
 
   await clearLoginFailures(authPrisma, parsed.data.username);
