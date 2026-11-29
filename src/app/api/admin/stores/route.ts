@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
   try {
     const stores = await authPrisma.store.findMany({
       select: {
-        id: true, name: true, status: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponLimit: true, createdAt: true,
+        id: true, name: true, status: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, createdAt: true,
         adminUser: { select: { id: true, username: true, fullName: true, whatsapp: true, status: true } },
         pixKey: { select: { keyMasked: true, keyType: true, validatedAt: true } },
         _count: { select: { users: true } },
@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
           adminUserId: adminUser.id,
           users: { connect: { id: adminUser.id } },
         },
-        select: { id: true, name: true, status: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponLimit: true, createdAt: true },
+        select: { id: true, name: true, status: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, createdAt: true },
       });
       const pixKey = await tx.storePixKey.create({
         data: { storeId: createdStore.id, keyCiphertext: encryptStorePixKey(parsedPixKey.pixKey), keyMasked: maskPixKey(parsedPixKey.pixKey), keyType: parsedPixKey.pixKeyType, validatedAt: parsed.data.storePixKeyOwnershipConfirmed ? new Date() : null },
