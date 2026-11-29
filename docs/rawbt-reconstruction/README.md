@@ -1,4 +1,4 @@
-# Reconstrucao do aplicativo de impressao — Super Quina
+# Reconstrucao do aplicativo de impressao — aplicativo legado de impressão
 
 Esta pasta e a area de trabalho para receber e organizar o projeto reconstruido a partir do APK RawBT 7.0.2, usando JADX 1.5.6.
 
@@ -27,7 +27,7 @@ android/rawbt-reconstruction/
 
 ## Produto que vamos construir
 
-O objetivo principal e um APK Super Quina proprio que abra o site dentro de uma WebView e ofereca uma ponte nativa Bluetooth Classic SPP para a impressora termica. Se a incorporacao do site completo nao for viavel, o APK sera somente a ponte de impressao que o site atual aciona.
+O objetivo principal e um APK aplicativo legado de impressão proprio que abra o site dentro de uma WebView e ofereca uma ponte nativa Bluetooth Classic SPP para a impressora termica. Se a incorporacao do site completo nao for viavel, o APK sera somente a ponte de impressao que o site atual aciona.
 
 ## Regras tecnicas
 
@@ -35,7 +35,7 @@ O objetivo principal e um APK Super Quina proprio que abra o site dentro de uma 
 2. O APK nao confirma pagamento, nao calcula premios e nao cria recibos financeiros por conta propria.
 3. A ponte Bluetooth recebe somente o conteudo de impressao autorizado pelo site.
 4. Primeiro alvo: Bluetooth Classic RFCOMM/SPP e ESC/POS, validado na impressora fisica.
-5. Nao copiar codigo, recursos, marca, pacote ou endpoints proprietarios do RawBT sem licenca que permita isso. O RawBT sera referencia arquitetural; a implementacao Super Quina sera propria.
+5. Nao copiar codigo, recursos, marca, pacote ou endpoints proprietarios do RawBT sem licenca que permita isso. O RawBT sera referencia arquitetural; a implementacao aplicativo legado de impressão sera propria.
 6. Nao fazer bypass de licenca, marca d'agua ou mecanismo de protecao do aplicativo de referencia.
 7. Nao considerar o APK pronto antes de compilar, instalar e testar a impressao real.
 
