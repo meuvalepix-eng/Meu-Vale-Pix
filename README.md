@@ -8,7 +8,7 @@ O valor da compra fica associado ao cupom e serve de referência para o prêmio.
 
 O documento de referência deste desenvolvimento é [docs/IDEIAS_PLATAFORMA_BENEFICIOS.md](docs/IDEIAS_PLATAFORMA_BENEFICIOS.md).
 
-A documentação e os fluxos antigos de jogos permanecem isolados como legado e não devem orientar novas funcionalidades da Plataforma de Benefícios. Não misturar regras de apostas, rodadas ou resultados numéricos com cupons e lotes globais.
+A documentação e os fluxos antigos de jogos permanecem isolados como legado e não devem orientar novas funcionalidades da Plataforma de Benefícios. Não misturar regras de apostas, rodadas ou resultados numéricos com cupons. Os grupos de sorteio promocional são independentes por loja; várias maquininhas do mesmo estabelecimento alimentam o mesmo grupo.
 
 O documento registra decisões e pendências; funcionalidades descritas como não aprovadas, não validadas ou ainda pendentes não devem ser consideradas prontas para produção.
 
