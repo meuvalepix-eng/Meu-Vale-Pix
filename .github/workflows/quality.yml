@@ -98,8 +98,14 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
       - name: Compile Android Kotlin without packaging an APK
         working-directory: android-app
-        run: |
-          chmod +x ./gradlew
-          ./gradlew :app:compileDebugKotlin
+        run: gradle :app:compileDebugKotlin
