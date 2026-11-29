@@ -16,8 +16,6 @@ const createSchema = z.object({
   username: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9_.-]+$/),
   password: z.string().min(8).max(1024),
   whatsapp: z.string().trim().min(10).max(24),
-  commissionRateBasisPoints: z.number().int().min(1).max(10000),
-  minimumPurchaseAmountCents: z.number().int().min(1).max(2147483647),
   couponBatchSize: z.number().int().min(1).max(100000).default(100),
   couponWinnersPerBatch: z.number().int().min(1).max(100000).default(1),
   couponLimit: z.number().int().min(1).max(100000).default(100),
@@ -97,8 +95,8 @@ export async function POST(request: NextRequest) {
       const createdStore = await tx.store.create({
         data: {
           name: parsed.data.name,
-          commissionRateBasisPoints: parsed.data.commissionRateBasisPoints,
-          minimumPurchaseAmountCents: parsed.data.minimumPurchaseAmountCents,
+          commissionRateBasisPoints: 0,
+          minimumPurchaseAmountCents: 0,
           couponBatchSize: parsed.data.couponBatchSize,
           couponWinnersPerBatch: parsed.data.couponWinnersPerBatch,
           couponLimit: parsed.data.couponLimit,
