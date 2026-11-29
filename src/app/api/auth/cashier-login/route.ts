@@ -41,10 +41,10 @@ export async function POST(request: NextRequest) {
 
   const user = await authPrisma.user.findUnique({
     where: { username: parsed.data.username },
-    select: { id: true, passwordHash: true, status: true, role: true },
+    select: { id: true, passwordHash: true, status: true, role: true, store: { select: { status: true } } },
   });
   const validPassword = await verifyPassword(parsed.data.password, user?.passwordHash ?? "");
-  if (!user || user.status !== "ACTIVE" || !validPassword) {
+  if (!user || user.status !== "ACTIVE" || user.store?.status !== "ACTIVE" || !validPassword) {
     const failure = await recordLoginFailure(authPrisma, parsed.data.username);
     if (failure.blocked) {
       const response = NextResponse.json({ error: "Muitas tentativas. Aguarde antes de tentar novamente." }, { status: 429 });
