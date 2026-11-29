@@ -255,8 +255,10 @@ export function CashierCouponLookup() {
     if (!result || pendingAutoPrintCoupon !== result.coupon.code || payout?.status !== "PAID" || !receipt) return;
     const bridge = (window as Window & { AndroidPrinter?: unknown }).AndroidPrinter;
     if (!bridge) {
-      setPrintNotice("Pagamento confirmado. A impressão física está disponível somente no APK Meu Vale Pix com impressora térmica configurada.");
-      window.setTimeout(() => setPendingAutoPrintCoupon(null), 0);
+      window.setTimeout(() => {
+        setPrintNotice("Pagamento confirmado. A impressão física está disponível somente no APK Meu Vale Pix com impressora térmica configurada.");
+        setPendingAutoPrintCoupon(null);
+      }, 0);
       return;
     }
     window.setTimeout(() => setPendingAutoPrintCoupon(null), 0);
