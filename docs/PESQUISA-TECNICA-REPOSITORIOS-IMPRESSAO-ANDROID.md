@@ -1,23 +1,23 @@
-# Pesquisa técnica — referências abertas para o APK de impressão do Super Quina
+# Pesquisa técnica — referências abertas para o APK de impressão do aplicativo legado de impressão
 
 **Data da análise:** 08/11/2026  
-**Repositório-alvo:** `jpveiculos/Super-Quina`  
+**Repositório-alvo:** `meuvalepix-eng/Meu-Vale-Pix`  
 **Branch analisada:** `feature/rawbt-inspired-printer-core`  
 **Escopo:** leitura de READMEs, manifestos, arquivos de build e implementação-fonte dos repositórios listados. Nenhum código de terceiros foi copiado para o projeto nesta etapa.
 
-> **Regra de confiabilidade:** este documento diferencia (1) o que foi observado diretamente no código, (2) o que o README declara e (3) o que ainda depende de compilação ou teste em impressora física. Compatibilidade declarada não equivale a compatibilidade comprovada com a impressora do Super Quina.
+> **Regra de confiabilidade:** este documento diferencia (1) o que foi observado diretamente no código, (2) o que o README declara e (3) o que ainda depende de compilação ou teste em impressora física. Compatibilidade declarada não equivale a compatibilidade comprovada com a impressora do aplicativo legado de impressão.
 
 ---
 
-## 1. Objetivo e contexto do Super Quina
+## 1. Objetivo e contexto do aplicativo legado de impressão
 
-O objetivo é um APK Android próprio que faça a ponte entre o recibo já produzido pelo site Super Quina e uma impressora térmica Bluetooth, principalmente a impressora portátil já utilizada pelo usuário. O APK não deve recalcular, reconstruir ou alterar o recibo comercial: deve receber o conteúdo de impressão, encaminhá-lo e informar corretamente o resultado.
+O objetivo é um APK Android próprio que faça a ponte entre o recibo já produzido pelo site aplicativo legado de impressão e uma impressora térmica Bluetooth, principalmente a impressora portátil já utilizada pelo usuário. O APK não deve recalcular, reconstruir ou alterar o recibo comercial: deve receber o conteúdo de impressão, encaminhá-lo e informar corretamente o resultado.
 
 O histórico do projeto registra duas abordagens concorrentes:
 - impressão direta Bluetooth SPP;
 - integração com o Android Print Framework por meio de `PrintService`.
 
-O código atual da branch contém `SuperQuinaPrintService`, `PrinterSetupActivity` e o plugin Capacitor `printCurrentWebView`. A rota de impressão do site chama o Print Framework para imprimir o WebView, o que pode abrir o diálogo do Android e depende de o serviço estar ativado pelo usuário. Também existem referências/documentação anteriores à conexão SPP direta. Essa duplicidade precisa ser resolvida antes de ampliar o código.
+O código atual da branch contém `PrinterBridgeLegadoPrintService`, `PrinterSetupActivity` e o plugin Capacitor `printCurrentWebView`. A rota de impressão do site chama o Print Framework para imprimir o WebView, o que pode abrir o diálogo do Android e depende de o serviço estar ativado pelo usuário. Também existem referências/documentação anteriores à conexão SPP direta. Essa duplicidade precisa ser resolvida antes de ampliar o código.
 
 **Decisão arquitetural recomendada:** um único motor nativo de impressão e uma única fila serial. O site deve usar uma chamada nativa Capacitor com os dados do recibo estruturados; o `PrintService` pode ser mantido como adaptador secundário para receber trabalhos de outros aplicativos. Os dois adaptadores devem entregar o trabalho ao mesmo motor, não manter dois motores Bluetooth independentes.
 
@@ -25,7 +25,7 @@ O código atual da branch contém `SuperQuinaPrintService`, `PrinterSetupActivit
 
 ## 2. Resumo executivo dos repositórios
 
-| Repositório | O que realmente oferece | Melhor contribuição | Avaliação para o Super Quina |
+| Repositório | O que realmente oferece | Melhor contribuição | Avaliação para o aplicativo legado de impressão |
 |---|---|---|---|
 | [Open ESC/POS Print Service](https://github.com/farminos/open-escpos-print-service) | Aplicativo Android com `PrintService`, drivers ESC/POS/CPCL/TSPL e conexões Bluetooth/USB/TCP | Serviço Android, perfis por impressora, drivers e conversão de documentos | Referência principal para integração com o sistema Android |
 | [DPThermal Android](https://github.com/andyresta/dpthermal-android) | Aplicativo Java com gerenciador Bluetooth, HTTP bridge, fila, logs e PrintService | Contrato de integração web, fila serial, estado de conexão e logs/reimpressão | Referência principal para fluxo do site e operação |
@@ -69,7 +69,7 @@ A captura de tela também cita um projeto chamado **“Bluetooth Universal Print
 - Fatias pequenas de raster e controle de velocidade/atraso configurável.
 
 **Riscos e limites**
-- O README e o código demonstram suporte de protocolo, mas não comprovam funcionamento com a impressora específica do Super Quina.
+- O README e o código demonstram suporte de protocolo, mas não comprovam funcionamento com a impressora específica do aplicativo legado de impressão.
 - A rotina de descoberta mostrada trabalha com dispositivos pareados e configurados; a experiência de primeira conexão ainda depende do fluxo de pareamento/configuração.
 - O método `onPrintJobQueued` inicia o job e executa a impressão em coroutine, mas o próprio código contém comentário TODO para fila real. Não assumir que isso garante serialização robusta de trabalhos simultâneos.
 - A implementação espera um segundo antes de fechar, mas não recebe necessariamente confirmação física de papel impresso.
@@ -104,7 +104,7 @@ Fonte: https://github.com/farminos/open-escpos-print-service
 9. O README apresenta o HTTP bridge como forma de receber pedidos de aplicações web no próprio dispositivo e também documenta o uso do spooler Android.
 
 **O que aproveitar**
-- O desenho do contrato de impressão JSON, mas adaptado ao recibo real do Super Quina.
+- O desenho do contrato de impressão JSON, mas adaptado ao recibo real do aplicativo legado de impressão.
 - A fila FIFO de thread única para impedir que dois recibos misturem bytes na mesma impressora.
 - Estado de conexão observável, persistência de impressora e reconexão controlada.
 - Log de trabalhos com estado, erro e possibilidade de reimpressão.
@@ -115,7 +115,7 @@ Fonte: https://github.com/farminos/open-escpos-print-service
 - O repositório apresenta poucos sinais públicos de adoção (zero stars/forks na consulta realizada) e histórico curto. Isso não prova baixa qualidade, mas reduz a evidência comunitária.
 - Não foi identificada uma licença aberta explícita nos arquivos consultados. **Não copiar código nem incorporar como dependência até confirmar licença e autorização.**
 - O HTTP bridge precisa ser examinado quanto ao endereço de bind, autenticação, validação de origem, tamanho de payload e exposição fora de localhost. CORS não é mecanismo de autenticação. Um servidor local sem proteção pode permitir impressão indevida por outras páginas/processos.
-- A chamada HTTP local a partir de um site HTTPS pode enfrentar restrições de mixed content/CORS/Private Network Access conforme navegador e Android; deve ser testada no aparelho real. Para o Super Quina dentro do próprio APK, a chamada Capacitor nativa é preferível a depender de HTTP localhost.
+- A chamada HTTP local a partir de um site HTTPS pode enfrentar restrições de mixed content/CORS/Private Network Access conforme navegador e Android; deve ser testada no aparelho real. Para o aplicativo legado de impressão dentro do próprio APK, a chamada Capacitor nativa é preferível a depender de HTTP localhost.
 - PDF convertido em bitmap pode consumir memória proporcional ao tamanho e número de páginas. O código deve impor limites de páginas, dimensões, bytes e liberar bitmaps sempre.
 - O estado “escrita concluída” não prova que o papel saiu corretamente; o protocolo SPP não fornece confirmação uniforme entre fabricantes.
 
@@ -205,7 +205,7 @@ Fonte: https://github.com/anggastudio/Printama
 4. Implementa conversão de bitmap para bytes ESC/POS e suporte ao comando de imagem `GS v 0`, com alternativa `ESC *`.
 5. O parser de texto tem elementos para strings, colunas, linhas, imagens, QR e barcode.
 6. Inclui classe `EscPosCharsetEncoding` para definir codificação.
-7. O README lista impressoras testadas pelo mantenedor, incluindo HOIN HOP H58, XPRINTER XP-P300 e MUNBYN IMP001; isso não comprova o modelo do Super Quina.
+7. O README lista impressoras testadas pelo mantenedor, incluindo HOIN HOP H58, XPRINTER XP-P300 e MUNBYN IMP001; isso não comprova o modelo do aplicativo legado de impressão.
 8. O repositório informa licença MIT.
 
 **O que aproveitar**
@@ -250,17 +250,17 @@ Fonte: https://github.com/hotspotbilling/android-printer
 
 ---
 
-## 4. Comparação com o código atual do Super Quina
+## 4. Comparação com o código atual do aplicativo legado de impressão
 
-**Arquivos do Super Quina consultados**
-- `SuperQuinaPrintService.java`
+**Arquivos do aplicativo legado de impressão consultados**
+- `PrinterBridgeLegadoPrintService.java`
 - `RawBtPrinterPlugin.java`
 - `PrinterSetupActivity.java`
-- `superquina_print_service.xml`
+- `meuvalepix_print_service.xml`
 - `plugins/rawbt-printer/README.md`
 - documentos de arquitetura e contrato de integração de impressão.
 
-| Recurso | Super Quina atual | Referência mais forte | Ação necessária |
+| Recurso | aplicativo legado de impressão atual | Referência mais forte | Ação necessária |
 |---|---|---|---|
 | PrintService Android | Implementado | Open ESC/POS / DPThermal | Validar manifesto final do APK e ativação |
 | Conexão SPP | Implementada no serviço | DPThermal / DantSu | Unificar gerenciador, timeout, cancelamento e reconexão |
@@ -431,7 +431,7 @@ Regras:
 ## 9. Decisão técnica proposta
 
 **Recomendação final:**
-1. Manter o projeto Super Quina como implementação própria.
+1. Manter o projeto aplicativo legado de impressão como implementação própria.
 2. Usar DantSu como primeiro candidato a motor ESC/POS, devido à licença MIT declarada e aos recursos de conexão, texto, QR, imagem e codificação.
 3. Usar Open ESC/POS como referência de PrintService, descoberta e perfis, sem copiar seu código GPL até haver decisão de licença.
 4. Usar DPThermal como referência arquitetural de fila, bridge, status e logs, mas não copiar seu servidor HTTP sem revisão de licença e segurança.
@@ -451,7 +451,7 @@ Regras:
 - [ ] Conferir versão/tag estável de DantSu e dependências Gradle com o Android/Capacitor atual.
 - [ ] Confirmar se o firmware da impressora suporta comandos QR nativos, corte e code page escolhido.
 - [ ] Comparar o perfil real da impressora com 384 dots/203 DPI, sem assumir que o rótulo 58 mm define a largura imprimível.
-- [ ] Executar build e testes físicos do Super Quina; esta análise de código não substitui testes em hardware.
+- [ ] Executar build e testes físicos do aplicativo legado de impressão; esta análise de código não substitui testes em hardware.
 
 **Estado desta pesquisa:** análise estática de código-fonte e documentação concluída para os seis repositórios com identidade confirmada. Nenhuma integração, cópia de código ou alteração no fluxo financeiro foi realizada.
 
@@ -536,7 +536,7 @@ Há também uma segunda classe, `BluetoothPrinterHelper`, com lógica semelhante
 
 O projeto contém interfaces AIDL de um serviço de fabricante (`com.xcheng.printerservice`) e classes para terminais POS com impressora interna. Isso é específico do ecossistema do fabricante e depende de o serviço estar instalado, exportado e acessível no equipamento.
 
-**Decisão:** não incorporar AIDL no APK do Super Quina para a impressora Bluetooth externa. Só reconsiderar se o produto passar a suportar terminais POS com impressora interna e houver documentação oficial/licença/ambiente de teste do fabricante.
+**Decisão:** não incorporar AIDL no APK do aplicativo legado de impressão para a impressora Bluetooth externa. Só reconsiderar se o produto passar a suportar terminais POS com impressora interna e houver documentação oficial/licença/ambiente de teste do fabricante.
 
 ### 8.5 Manifesto e build observados
 
@@ -550,9 +550,9 @@ O módulo usa:
 
 A lista de permissões precisa ser reduzida ao necessário para o nosso fluxo. Em Android 12+, separar permissão de conexão e descoberta; solicitar `BLUETOOTH_SCAN` somente se fizermos descoberta ativa. Avaliar `neverForLocation` apenas se o comportamento e os requisitos realmente permitirem. Não copiar permissões de armazenamento antigas sem necessidade.
 
-### 8.6 Comparação direta com o Super Quina
+### 8.6 Comparação direta com o aplicativo legado de impressão
 
-| Capacidade | BluetoothUniversalPrinter | Super Quina atual | Decisão |
+| Capacidade | BluetoothUniversalPrinter | aplicativo legado de impressão atual | Decisão |
 |---|---|---|---|
 | Bluetooth SPP | Conexão RFCOMM em classe dedicada | SPP dentro do PrintService | Reaproveitar desenho da camada de transporte, não duplicar conexão |
 | Descoberta | Pareados + scan ativo | Somente pareados | Adicionar descoberta guiada se necessária e permitida |
@@ -565,12 +565,12 @@ A lista de permissões precisa ser reduzida ao necessário para o nosso fluxo. E
 | PrintService Android | Não demonstrado no manifesto examinado | Sim | Manter PrintService como porta de entrada principal |
 | Fila/estado de impressão | Executor simples e callbacks AIDL | PrintJob do Android | Consolidar uma fila serial e estados claros |
 
-### 8.7 Decisão de arquitetura para o Super Quina
+### 8.7 Decisão de arquitetura para o aplicativo legado de impressão
 
 Este repositório é uma boa referência para o **backend Bluetooth SPP e para o driver ESC/POS**, mas não substitui o Android Print Framework/PrintService que já estamos construindo. O melhor desenho para nosso produto é:
 
 1. O site gera o recibo e solicita impressão pelo fluxo Android.
-2. O PrintService do Super Quina recebe o PrintJob.
+2. O PrintService do aplicativo legado de impressão recebe o PrintJob.
 3. Um pipeline único converte o documento para bitmap/raster.
 4. Uma fila serial controla o envio.
 5. Uma camada de transporte abre o socket SPP da impressora selecionada.
@@ -583,7 +583,7 @@ A implementação do repositório usa uma Activity utilitária com botões de de
 
 O caminho `LICENSE` não foi encontrado no commit examinado. Portanto, **não presumir autorização para copiar ou redistribuir o código**. Podemos usar a análise arquitetural como referência; antes de copiar qualquer trecho, localizar e confirmar a licença no repositório e revisar dependências/avisos de terceiros.
 
-Nenhum build ou teste físico foi executado nesta análise. A declaração do README de compatibilidade com PAX, SUNMI, GERTEC e impressoras genéricas deve ser tratada como alegação do autor, não como compatibilidade comprovada para a impressora do Super Quina.
+Nenhum build ou teste físico foi executado nesta análise. A declaração do README de compatibilidade com PAX, SUNMI, GERTEC e impressoras genéricas deve ser tratada como alegação do autor, não como compatibilidade comprovada para a impressora do aplicativo legado de impressão.
 
 ### 8.9 Testes obrigatórios antes de adotar
 
