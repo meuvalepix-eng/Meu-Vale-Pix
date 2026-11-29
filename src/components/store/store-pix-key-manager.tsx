@@ -80,29 +80,7 @@ export function StorePixKeyManager() {
           <p>Atualizada em: {new Date(saved.updatedAt).toLocaleString("pt-BR")}</p>
         </div>
       ) : <p>Nenhuma chave Pix cadastrada.</p>}
-      <form className="admin-round-create" onSubmit={submit}>
-        <h3>{saved ? "Substituir chave Pix" : "Cadastrar chave Pix"}</h3>
-        <label>Tipo da chave
-          <select value={pixKeyType} onChange={(event) => setPixKeyType(event.target.value as PixKey["keyType"])}>
-            {keyTypes.map((item) => <option value={item.value} key={item.value}>{item.label}</option>)}
-          </select>
-        </label>
-        <label>Chave Pix
-          <input
-            value={pixKey}
-            onChange={(event) => setPixKey(event.target.value)}
-            autoComplete="off"
-            maxLength={200}
-            placeholder={pixKeyType === "EMAIL" ? "nome@exemplo.com" : pixKeyType === "PHONE" ? "+55 DDD número" : pixKeyType === "EVP" ? "Chave aleatória" : "Digite a chave Pix"}
-            required
-          />
-        </label>
-        <p>A chave será armazenada criptografada. A validação do formato não confirma que ela pertence à loja. Enquanto a titularidade não for validada, nenhum saque para essa chave será permitido.</p>
-        <div className="round-actions">
-          <button type="submit" disabled={saving || loading || !pixKey.trim()}>{saving ? "Salvando…" : saved ? "Salvar nova chave" : "Cadastrar chave"}</button>
-          <button type="button" disabled={saving || loading} onClick={() => void load()}>Atualizar situação</button>
-        </div>
-      </form>
+      <p>A chave Pix da loja é cadastrada e alterada exclusivamente pelo Administrador Geral. Para solicitar uma mudança, entre em contato com a administração da plataforma.</p>
       <div className="form-feedback-slot" aria-live="polite">
         {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
         {notice && <p role="status" className="note-inline form-feedback-success">{notice}</p>}
