@@ -13,6 +13,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,6 +33,8 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
     private lateinit var printer: BluetoothPrinterManager
+    private lateinit var printerButton: FloatingActionButton
+    private var openPrinterMenuAfterPermission = false
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private var pendingCameraRequest: android.webkit.PermissionRequest? = null
 
@@ -40,9 +43,9 @@ class MainActivity : ComponentActivity() {
     ) { results ->
         if (results.values.all { it }) {
             lifecycleScope.launch { printer.reconnectSaved() }
-            showPrinterMenu()
+            if (openPrinterMenuAfterPermission) showPrinterMenu()
         } else {
-            toast("Permita o Bluetooth para conectar e imprimir recibos.")
+            toast("Permita o Bluetooth para conectar e imprimir cupons.")
         }
     }
 
@@ -81,10 +84,9 @@ class MainActivity : ComponentActivity() {
         setContentView(R.layout.activity_main)
         printer = BluetoothPrinterManager(this)
         webView = findViewById(R.id.cashierWebView)
+        printerButton = findViewById(R.id.printerButton)
         configureWebView()
-        findViewById<FloatingActionButton>(R.id.printerButton).setOnClickListener {
-            requestBluetoothPermissions()
-        }
+        printerButton.setOnClickListener { requestBluetoothPermissions(autoOpenMenu = true) }
         // The app always starts at the dedicated CASHIER-only login.
         webView.loadUrl(CASHIER_LOGIN_URL)
 
@@ -115,6 +117,8 @@ class MainActivity : ComponentActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 view?.evaluateJavascript("document.documentElement.classList.add('is-apk','is-android');", null)
+                val pagePath = runCatching { Uri.parse(url).path }.getOrNull()
+                printerButton.visibility = if (pagePath == "/cashier-app-login") View.VISIBLE else View.GONE
                 view?.evaluateJavascript("""
                     (function () {
                       function allowed(value) {
@@ -243,6 +247,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestBluetoothPermissions(autoOpenMenu: Boolean = true) {
+        openPrinterMenuAfterPermission = autoOpenMenu
         val missing = requiredBluetoothPermissions().filter {
             checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
         }
@@ -251,13 +256,13 @@ class MainActivity : ComponentActivity() {
         } else {
             lifecycleScope.launch { printer.reconnectSaved() }
             if (autoOpenMenu) showPrinterMenu()
+            openPrinterMenuAfterPermission = false
         }
     }
 
     private fun showPrinterMenu() {
         val options = arrayOf(
             "Selecionar impressora pareada",
-            "Papel 58 mm — 32 colunas",
             "Ver status da impressora"
         )
         AlertDialog.Builder(this)
@@ -265,11 +270,7 @@ class MainActivity : ComponentActivity() {
             .setItems(options) { _, index ->
                 when (index) {
                     0 -> showPrinterPicker()
-                    1 -> {
-                        printer.setPaperColumns(32)
-                        toast("Papel configurado: 58 mm (32 colunas).")
-                    }
-                    2 -> toast(printer.savedPrinterName()?.let { "Impressora: $it" }
+                    1 -> toast(printer.savedPrinterName()?.let { "Impressora: $it" }
                         ?: "Nenhuma impressora selecionada.")
                 }
             }
