@@ -12,14 +12,14 @@ vi.mock("@/lib/auth/session", () => ({
     round: { findMany: mocks.roundFindMany },
     purchase: { count: mocks.purchaseCount },
   },
-  SESSION_COOKIE: "superquina_session",
+  SESSION_COOKIE: "meu_vale_pix_session",
 }));
 
 import { GET } from "./route";
 
 function request(token = "session-token") {
   return new NextRequest("https://example.test/api/admin/rounds", {
-    headers: token ? { cookie: "superquina_session=" + token } : {},
+    headers: token ? { cookie: "meu_vale_pix_session=" + token } : {},
   });
 }
 
