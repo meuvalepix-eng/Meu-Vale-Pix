@@ -16,7 +16,7 @@ const createSchema = z.object({
   username: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9_.-]+$/),
   password: z.string().min(8).max(1024),
   whatsapp: z.string().trim().min(10).max(24),
-  commissionRateBasisPoints: z.number().int().min(200).max(2147483647),
+  commissionRateBasisPoints: z.number().int().min(1).max(10000),
   minimumPurchaseAmountCents: z.number().int().min(1).max(2147483647),
   couponLimit: z.number().int().min(1).max(100000).default(100),
   storePixKey: z.string().trim().min(3).max(200),
@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); }
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = createSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Confira os dados da loja, administrador, percentual mínimo de 2% e limite de cupons." }, { status: 400, headers });
+  if (!parsed.success) return NextResponse.json({ error: "Confira os dados da loja, administrador, percentual entre 0,01% e 100% e limite de cupons." }, { status: 400, headers });
 
   const whatsapp = parsed.data.whatsapp.replace(/\D/g, "");
   const parsedPixKey = parsePixKeyInput({ pixKey: parsed.data.storePixKey, pixKeyType: parsed.data.storePixKeyType });
