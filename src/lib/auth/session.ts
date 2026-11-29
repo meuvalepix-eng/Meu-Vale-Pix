@@ -39,7 +39,7 @@ export async function getSessionUser(token: string | undefined) {
   if (!token) return null;
   const session = await prisma.session.findFirst({
     where: { tokenHash: hashSessionToken(token), revokedAt: null, expiresAt: { gt: new Date() } },
-    select: { user: { select: { id: true, username: true, role: true, status: true, mustChangePassword: true } } },
+    select: { user: { select: { id: true, username: true, role: true, status: true, mustChangePassword: true, storeId: true } } },
   });
   if (!session || session.user.status !== "ACTIVE") return null;
   return session.user;
