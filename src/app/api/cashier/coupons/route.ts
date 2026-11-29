@@ -9,7 +9,7 @@ const headers = { "Cache-Control": "no-store, private" };
 
 const schema = z.object({
   idempotencyKey: z.string().trim().min(16).max(200),
-  purchaseAmountCents: z.number().int().safe().min(1).max(2_147_483_647),
+  purchaseAmountCents: z.number().int().safe().min(100).max(2_147_483_647),
 }).strict();
 
 function validOrigin(request: NextRequest) {
@@ -68,10 +68,10 @@ export async function POST(request: NextRequest) {
     }, { status: result.replayed ? 200 : 201, headers });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
-    if (code === "COUPON_ISSUE_INPUT_INVALID") return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers });
+    if (code === "COUPON_ISSUE_INPUT_INVALID") return NextResponse.json({ error: "Informe uma compra de pelo menos R$ 1,00." }, { status: 400, headers });
     if (code === "COUPON_ISSUER_FORBIDDEN") return NextResponse.json({ error: "Acesso operacional não autorizado." }, { status: 403, headers });
     if (code === "COUPON_STORE_INACTIVE") return NextResponse.json({ error: "A loja está inativa." }, { status: 403, headers });
-    if (code === "COUPON_PURCHASE_BELOW_STORE_MINIMUM") return NextResponse.json({ error: "O valor da compra está abaixo do mínimo definido para esta loja." }, { status: 422, headers });
+    if (code === "COUPON_PLATFORM_COMMISSION_NOT_CONFIGURED") return NextResponse.json({ error: "A tabela geral de percentuais ainda não foi configurada pelo administrador." }, { status: 503, headers });
     if (code === "COUPON_STORE_BILLING_LIMIT_REACHED") return NextResponse.json({ error: "A loja atingiu o limite de cupons ainda não quitados. Gere e pague a cobrança Pix para liberar novas emissões." }, { status: 409, headers });
     if (code === "COUPON_IDEMPOTENCY_KEY_CONFLICT") return NextResponse.json({ error: "Esta chave de operação já foi usada em outra emissão." }, { status: 409, headers });
     if (code === "COUPON_PLATFORM_FEE_OUT_OF_RANGE") return NextResponse.json({ error: "O valor calculado excede o limite financeiro suportado." }, { status: 422, headers });
