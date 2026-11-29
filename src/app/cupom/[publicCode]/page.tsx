@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 type PublicCoupon = {
   code: string;
   purchaseAmountCents: number;
+  prizeAmountCents: number | null;
   status: "ACTIVE" | "WINNER" | "REDEEMED" | "EXPIRED" | "STORE_CLAIMABLE" | "STORE_REDEEMED";
   issuedAt: string;
   drawnAt: string | null;
@@ -45,7 +46,7 @@ function statusFor(coupon: PublicCoupon) {
   };
   if (coupon.batchStatus === "OPEN") return {
     title: "Aguardando completar o lote",
-    detail: "Este cupom já foi registrado e aguarda a conclusão do lote global.",
+    detail: "Este cupom já foi registrado e aguarda a conclusão do grupo de compras da própria loja.",
   };
   return {
     title: "Este cupom não foi premiado",
@@ -91,9 +92,9 @@ export default function PublicCouponPage({ params }: { params: Promise<{ publicC
               <p>{result.detail}</p>
             </div>
             <div className="round-options">
-              <article className="round-option"><strong>{money(coupon.purchaseAmountCents)}</strong><br />Valor do prêmio, quando premiado</article>
+              <article className="round-option"><strong>{coupon.prizeAmountCents === null ? "A calcular" : money(coupon.prizeAmountCents)}</strong><br />Valor do prêmio por ganhador</article>
               <article className="round-option"><strong>{coupon.storeName}</strong><br />Loja emissora</article>
-              <article className="round-option"><strong>#{coupon.batchNumber}</strong><br />Lote global</article>
+              <article className="round-option"><strong>#{coupon.batchNumber}</strong><br />Grupo da loja emissora</article>
             </div>
             <p>Cupom: <strong>{coupon.code}</strong></p>
             <p>Emitido em: {date(coupon.issuedAt)}</p>
