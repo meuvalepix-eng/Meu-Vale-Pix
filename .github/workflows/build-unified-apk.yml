@@ -1,29 +1,15 @@
 name: Build Meu Vale Pix Android App
 
+# Manual only: generate the APK once the project is declared complete.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-      - work/nova-plataforma-beneficios
-      - fix/cambista-apk-isolation-receipt-layout
-      - fix/thermal-receipt-match-screen
-      - fix/android-thermal-receipt-blank-print
-      - cleanup/android-thermal-image-only
-      - fix/android-receipt-print-button-margin
-      - fix/thermal-receipt-384px-print-layout
-      - fix/native-text-thermal-receipt
-      - fix/native-receipt-clean-renderer
-    paths:
-      - "android-app/**"
-      - ".github/workflows/build-unified-apk.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: meu-vale-pix-android-${{ github.ref }}
-  cancel-in-progress: true
+  group: meu-vale-pix-android-release
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -39,14 +25,19 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
 
-      - name: Build debug APK
+      - name: Build release APK
         working-directory: ./android-app
-        run: gradle assembleDebug
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
