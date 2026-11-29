@@ -1,40 +1,52 @@
-# Arquitetura — módulo numérico legado
+# Arquitetura — Meu Vale Pix: Plataforma de Benefícios
 
-Este arquivo é o resumo executivo da arquitetura. A documentação técnica completa está em [docs/MANUAL_TECNICO.md](docs/MANUAL_TECNICO.md).
+## Produto e áreas
 
-## Aplicação
+A aplicação atual é uma plataforma de cupons promocionais com QR Code. A estrutura anterior de jogo numérico foi reaproveitada apenas onde seus recursos técnicos ainda são úteis; os fluxos de apostas, jogador e cambista estão aposentados.
 
-Aplicação full-stack única em Next.js (App Router), TypeScript e React:
+| Área | Papel | Responsabilidade |
+|---|---|---|
+| Administrador Geral | ADMIN | Cadastro e gestão global das lojas, parâmetros econômicos, indicadores e consulta global de cupons |
+| Administrador da Loja | STORE_ADMIN | Gestão isolada da própria loja, usuários operacionais, maquininhas, Pix, cobranças e histórico |
+| Maquininha | CASHIER | Emissão/impressão de cupons, leitura de QR Code e saque de prêmio para loja ou cliente |
+| Consumidor | Público | Consulta do cupom por QR Code, sem conta ou dados de contato |
 
-- `src/app`: páginas, layouts e rotas HTTP.
-- `src/components`: interface reutilizável.
-- `src/domain`: regras puras de jogo, rateio e comissão.
-- `src/modules`: casos de uso de compras, pagamentos, números, rodadas, carteira e impressão.
-- `src/lib`: autenticação, sessão, criptografia e infraestrutura compartilhada.
-- `prisma/schema.prisma`: modelo PostgreSQL.
-- `prisma/migrations`: histórico de alterações do banco.
-- `src/generated/prisma`: cliente gerado; não editar manualmente.
+## Estrutura técnica
 
-## Produto numérico
+- src/app: páginas e rotas HTTP.
+- src/components/admin: administração geral.
+- src/components/store: administração da loja.
+- src/components/cashier: interface operacional da maquininha.
+- src/modules/benefits: emissão, lotes, apuração e regras dos cupons.
+- src/modules/payments: cobranças e transferências Pix, integração e conciliação.
+- src/modules/printing: filas e contratos de impressão.
+- src/lib/auth: autenticação, sessão e autorização.
+- prisma/schema.prisma: modelo PostgreSQL.
+- prisma/migrations: histórico completo de alterações; não reordenar nem apagar migrations antigas sem análise.
 
-O módulo numérico legado usa números textuais de exatamente seis algarismos, de `000000` a `999999`, preservando zeros à esquerda. As categorias são Unidade, Dezena, Centena, Quadra, Quina e Sena. Cada linha guarda rateio, versão e snapshot dos multiplicadores aplicados.
+## Regras de domínio
 
-## Financeiro
+- Cada loja possui uma fila independente de cupons e lotes próprios.
+- Todas as maquininhas da mesma loja compartilham a fila da loja.
+- A emissão serializa somente a loja correspondente, preservando concorrência entre lojas.
+- Cada cupom guarda valor de compra, comissão, mínimo e vínculo com lote/loja.
+- Cada lote guarda tamanho, número de ganhadores e versão imutável da regra.
+- Comissão da plataforma: 0,01% a 100%, configurada pelo administrador geral por loja e auditada.
+- Alterações de lote/ganhadores aplicam-se ao próximo lote; o lote em andamento não é alterado.
+- Limite de cobrança conta cupons emitidos, inclusive quando a taxa arredondada do cupom é zero centavo.
+- Cobranças Pix das lojas são independentes dos pagamentos de prêmios.
+- Transferências de prêmios só são baixadas após confirmação confiável do provedor.
 
-Compras, pagamentos Pix, participações, ledger, comissões, saques, prêmios manuais e auditoria são persistidos no PostgreSQL. A confirmação Pix consulta o estado canônico do Mercado Pago e converge para um serviço central transacional/idempotente. Compras pagas preservam a intenção e o snapshot originais.
+## Operação da maquininha
 
-## Rodadas e scheduler
+No APK, a maquininha usa uma tela operacional em tela cheia, sem navegação administrativa. A tela inicial tem valor da compra, teclado numérico grande, botão de confirmação/impressão e botão de leitura de QR Code. Após a leitura, o operador vê o resultado e, quando o prêmio está disponível, escolhe uma única modalidade: saque para a loja (transferência à chave validada da loja) ou saque para o cliente (Pix informado no atendimento).
 
-A criação automática de rodadas é responsabilidade de `POST /api/internal/round-scheduler`, protegido por `ROUND_SCHEDULER_SECRET`. A hospedagem precisa chamar o endpoint a cada minuto. O scheduler mantém até 48 rodadas futuras em intervalos de 30 minutos e processa abertura, fechamento, sorteio, apuração, reconciliação Pix e alocação de compras pagas que aguardam rodadas.
+A impressão do cupom promocional e a impressão dos comprovantes de pagamento são operações distintas. Ambas devem ser testadas no hardware térmico antes da entrega do APK.
 
-Os serviços de abertura, fechamento, sorteio e liquidação estão em `src/modules/rounds`. O painel administrativo usa os mesmos serviços centrais.
+## Manutenção e legado
 
-## Banco e implantação
-
-O projeto usa PostgreSQL e Prisma. O container executa `prisma migrate deploy`, provisionamento seguro do primeiro administrador e inicialização Next.js. O banco deve ser próprio do módulo numérico legado; não executar migrações sobre banco legado de outro produto.
-
-## Fonte de verdade
-
-- Regras de produto: [docs/PRODUCT_RULES.md](docs/PRODUCT_RULES.md) e [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md).
-- Arquitetura e construção: [docs/MANUAL_TECNICO.md](docs/MANUAL_TECNICO.md).
-- Preparação do ambiente: [docs/HYDRO-PRODUCTION-CHECKLIST.md](docs/HYDRO-PRODUCTION-CHECKLIST.md).
+- O endpoint interno de manutenção executa somente a expiração de cupons promocionais após 30 dias. Não deve criar, abrir, fechar ou sortear rodadas numéricas.
+- Rotas do produto numérico foram bloqueadas no proxy e o perfil PLAYER não recebe sessões novas nem mantém sessões utilizáveis.
+- Os modelos, enums, tabelas e migrations numéricas permanecem no repositório para preservar histórico e compatibilidade. Não são áreas funcionais ativas.
+- docs/MANUAL_TECNICO.md, docs/PRODUCT_SPEC.md, docs/PRODUCT_RULES.md e demais documentos explicitamente históricos descrevem o produto anterior e não devem orientar novas funcionalidades.
+- Não executar deploy, alterações de infraestrutura, migrações em produção ou geração do APK sem autorização expressa.
