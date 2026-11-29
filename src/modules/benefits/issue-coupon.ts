@@ -52,7 +52,7 @@ export function calculatePlatformFeeCents(amountCents: number, rateBasisPoints: 
 
 /**
  * Issues into the authenticated store queue. All terminals of one store share groups;
- * separate stores never share a draw batch. Legacy global batches remain untouched.
+ * separate stores never share a draw batch. Each coupon snapshots its store commission.
  */
 export async function issueCoupon(input: {
   issuedById: string;
