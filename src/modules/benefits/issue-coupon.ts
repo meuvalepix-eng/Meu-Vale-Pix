@@ -132,15 +132,18 @@ export async function issueCoupon(input: {
       const commissionRateBasisPoints = resolvePlatformCommissionRate(input.purchaseAmountCents, commissionConfig);
       const platformFeeCents = calculatePlatformFeeCents(input.purchaseAmountCents, commissionRateBasisPoints);
       if (platformFeeCents > 0) {
-        const reserved = await tx.store.updateMany({
-          where: {
-            id: store.id,
-            status: "ACTIVE",
-            outstandingCouponCount: { lt: store.couponLimit },
-          },
-          data: { outstandingCouponCount: { increment: 1 } },
-        });
-        if (reserved.count !== 1) throw new Error("COUPON_STORE_BILLING_LIMIT_REACHED");
+        // Enforce the cap in the database statement itself. Comparing the two
+        // columns avoids relying on a previously-read limit/counter snapshot and
+        // makes concurrent terminal reservations atomic under PostgreSQL.
+        const reserved = await tx.$queryRaw<Array<{ id: string }>>`
+          UPDATE "Store"
+          SET "outstandingCouponCount" = "outstandingCouponCount" + 1
+          WHERE "id" = ${store.id}
+            AND "status" = 'ACTIVE'
+            AND "outstandingCouponCount" < "couponLimit"
+          RETURNING "id"
+        `;
+        if (reserved.length !== 1) throw new Error("COUPON_STORE_BILLING_LIMIT_REACHED");
       }
 
       const raced = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
