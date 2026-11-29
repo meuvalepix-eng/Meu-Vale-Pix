@@ -194,6 +194,7 @@ model Store {
   name                     String
   status                   AccountStatus @default(ACTIVE)
   commissionRateBasisPoints Int
+  minimumPurchaseAmountCents Int          @default(0)
   couponLimit              Int           @default(100)
   outstandingCouponCount   Int           @default(0)
   adminUserId              String        @unique
@@ -712,6 +713,7 @@ model Coupon {
   issuedById                 String
   batchId                    String
   purchaseAmountCents        Int
+  minimumPurchaseAmountCents Int          @default(0)
   commissionRateBasisPoints  Int
   platformFeeCents           Int
   status                     CouponStatus @default(ACTIVE)
