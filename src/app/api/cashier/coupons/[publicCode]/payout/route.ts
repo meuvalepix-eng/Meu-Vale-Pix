@@ -54,6 +54,11 @@ export async function POST(request: NextRequest, context: RouteContext) {
   }
 
   try {
+    const store = await authPrisma.store.findUnique({ where: { id: user.storeId }, select: { status: true } });
+    if (!store || store.status !== "ACTIVE") {
+      return NextResponse.json({ error: "A loja emissora está inativa e não pode realizar resgates." }, { status: 403, headers });
+    }
+
     const coupon = await authPrisma.coupon.findFirst({
       where: { publicCode, storeId: user.storeId },
       select: { id: true },
@@ -89,7 +94,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (code === "STORE_PIX_KEY_NOT_VALIDATED") return NextResponse.json({ error: "A chave Pix da loja ainda não teve a titularidade validada. O resgate por mercadoria está temporariamente indisponível." }, { status: 409, headers });
     if (code === "COUPON_CUSTOMER_PIX_KEY_INVALID") return NextResponse.json({ error: "A chave Pix do consumidor não corresponde ao tipo informado." }, { status: 400, headers });
     if (code === "COUPON_PAYOUT_METHOD_INVALID") return NextResponse.json({ error: "A modalidade de resgate não corresponde aos dados enviados." }, { status: 400, headers });
-    if (code === "P2002") return NextResponse.json({ error: "Este cupom já possui uma solicitação de pagamento. Atualize a consulta antes de tentar novamente." }, { status: 409, headers });
+    const prismaCode = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+    if (prismaCode === "P2002") return NextResponse.json({ error: "Este cupom já possui uma solicitação de pagamento. Atualize a consulta antes de tentar novamente." }, { status: 409, headers });
     return NextResponse.json({ error: "Não foi possível iniciar a transferência. O estado será preservado para conciliação; consulte o cupom antes de repetir." }, { status: 502, headers });
   }
 }
