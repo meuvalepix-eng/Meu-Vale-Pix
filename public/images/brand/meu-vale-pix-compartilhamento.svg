@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-labelledby="title">
+  <title id="title">Meu Vale Pix — Plataforma de Benefícios</title>
+  <rect width="1200" height="630" fill="#062B72"/>
+  <circle cx="1040" cy="110" r="210" fill="#123F8D" opacity=".8"/>
+  <circle cx="1110" cy="560" r="250" fill="#36D69A" opacity=".16"/>
+  <rect x="108" y="170" width="220" height="220" rx="48" fill="#fff"/>
+  <path d="M150 320V220h30l38 44 38-44h30v100h-34v-51l-34 39-34-39v51z" fill="#062B72"/>
+  <circle cx="285" cy="205" r="17" fill="#36D69A"/>
+  <text x="390" y="278" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="82" font-weight="700">MEU VALE PIX</text>
+  <text x="394" y="352" fill="#D7E6FF" font-family="Arial,Helvetica,sans-serif" font-size="36">Plataforma de Benefícios</text>
+</svg>
