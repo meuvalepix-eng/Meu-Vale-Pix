@@ -18,7 +18,7 @@ function payoutReference(couponId: string) {
  * Reserves exactly one payout for a coupon before calling Asaas.
  * CUSTOMER_REDEMPTION/GOODS transfers to the validated issuing-store key;
  * CUSTOMER_REDEMPTION/PIX transfers to the customer's supplied key;
- * STORE_EXPIRED_CLAIM transfers to the validated issuing-store key after 30 days.
+ * STORE_EXPIRED_CLAIM is initiated only by the store administrator from the store area after 30 days.
  * Ambiguous provider outcomes remain PROCESSING for the independent reconciler.
  */
 export async function startCouponPixPayout(input: {
@@ -51,7 +51,7 @@ export async function startCouponPixPayout(input: {
       select: { id: true, role: true, status: true, storeId: true, administeredStore: { select: { id: true } } },
     });
     const roleAllowed = input.kind === "STORE_EXPIRED_CLAIM"
-      ? actor?.role === "CASHIER" || actor?.role === "STORE_ADMIN"
+      ? actor?.role === "STORE_ADMIN"
       : actor?.role === "CASHIER";
     if (!actor || actor.status !== "ACTIVE"
       || !roleAllowed
