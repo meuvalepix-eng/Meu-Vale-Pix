@@ -88,7 +88,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       }
       await tx.auditEvent.create({ data: {
         actorId: auth.user.id,
-        action: "STORE_COUPON_RULES_UPDATED",
+        action: "STORE_CONFIGURATION_UPDATED",
         entityType: "Store",
         entityId: store.id,
         metadata: {
