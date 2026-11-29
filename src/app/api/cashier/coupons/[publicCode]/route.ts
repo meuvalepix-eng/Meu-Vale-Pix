@@ -80,7 +80,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
           destinationMasked: storePixKey?.validatedAt ? storePixKey.keyMasked : null,
           pixKeyType: storePixKey?.validatedAt ? storePixKey.keyType : null,
         },
-        customerPix: { available: withinCustomerWindow },
+        customerPix: { available: withinCustomerWindow },\n        storeClaim: { available: coupon.status === "STORE_CLAIMABLE" && !coupon.payout && Boolean(storePixKey?.validatedAt), destinationMasked: storePixKey?.validatedAt ? storePixKey.keyMasked : null },
         payout: coupon.payout ? {
           kind: coupon.payout.kind,
           method: coupon.payout.method,
