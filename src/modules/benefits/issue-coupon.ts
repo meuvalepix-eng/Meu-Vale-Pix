@@ -22,6 +22,20 @@ export function chooseDistinct<T>(items: T[], count: number): T[] {
   return pool.slice(0, count);
 }
 
+export function calculateAveragePurchaseCents(amounts: number[]) {
+  if (amounts.length < 1 || amounts.some((amount) =>
+    !Number.isSafeInteger(amount) || amount <= 0 || amount > MAX_INT
+  )) {
+    throw new Error("COUPON_BATCH_AVERAGE_INPUT_INVALID");
+  }
+  const total = amounts.reduce((sum, amount) => sum + BigInt(amount), 0n);
+  const average = Number((total + BigInt(Math.floor(amounts.length / 2))) / BigInt(amounts.length));
+  if (!Number.isSafeInteger(average) || average < 1 || average > MAX_INT) {
+    throw new Error("COUPON_BATCH_AVERAGE_OUT_OF_RANGE");
+  }
+  return { totalPurchaseAmountCents: total, averagePurchaseAmountCents: average };
+}
+
 export function calculatePlatformFeeCents(amountCents: number, rateBasisPoints: number) {
   const numerator = BigInt(amountCents) * BigInt(rateBasisPoints);
   const fee = (numerator + 5_000n) / 10_000n;
@@ -205,14 +219,9 @@ export async function issueCoupon(input: {
           select: { id: true, purchaseAmountCents: true },
         });
         if (members.length !== slot.batchSize) throw new Error("COUPON_BATCH_COMPLETION_INVARIANT");
-        const totalPurchaseAmountCents = members.reduce((sum, member) => sum + BigInt(member.purchaseAmountCents), 0n);
-        const averagePurchaseAmountCents = Number(
-          (totalPurchaseAmountCents + BigInt(Math.floor(members.length / 2))) / BigInt(members.length),
+        const { totalPurchaseAmountCents, averagePurchaseAmountCents } = calculateAveragePurchaseCents(
+          members.map((member) => member.purchaseAmountCents),
         );
-        if (!Number.isSafeInteger(averagePurchaseAmountCents)
-          || averagePurchaseAmountCents < 1 || averagePurchaseAmountCents > MAX_INT) {
-          throw new Error("COUPON_BATCH_AVERAGE_OUT_OF_RANGE");
-        }
 
         const winners = chooseDistinct(members, slot.winnersPerBatch);
         const winnerIds = winners.map((winner) => winner.id);
