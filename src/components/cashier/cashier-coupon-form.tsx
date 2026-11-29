@@ -191,7 +191,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
           <button className={appMode ? "cashier-terminal-primary" : ""} type="button" onClick={() => void issue()} disabled={submitting || !amount.trim()}>
             {submitting ? "AGUARDE…" : appMode ? "OK · IMPRIMIR CUPOM" : "Emitir cupom"}
           </button>
-          {appMode && onScan && <button type="button" className="cashier-terminal-scan" onClick={onScan}>LER QR CODE</button>}
+          {onScan && <button type="button" className="cashier-terminal-scan" onClick={onScan}>{appMode ? "LER QR CODE" : "Ler QR Code"}</button>}
           {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
           {message && <p role="status" className="note-inline">{message}</p>}
           {!appMode && <p className="note-inline">Se a conexão falhar, tente novamente com a mesma compra. A chave de segurança impede a emissão duplicada.</p>}
