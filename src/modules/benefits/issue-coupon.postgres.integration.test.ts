@@ -102,7 +102,7 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     expect(issued.coupon.platformFeeCents).toBe(250);
   });
 
-  it("counts coupons toward the billing limit even when a 0.01% fee rounds to zero cents", async () => {
+  it("does not reserve billing slots for a 0.01% fee rounded to zero cents", async () => {
     const adminId = `it-zero-fee-admin-${suffix}`;
     const cashierId = `it-zero-fee-cashier-${suffix}`;
     userIds.push(adminId, cashierId);
@@ -120,10 +120,14 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     storeIds.push(store.id);
     await authPrisma.user.create({ data: { id: cashierId, username: cashierId, passwordHash: "integration-test", role: "CASHIER", storeId: store.id } });
 
-    const issued = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-zero-fee-${suffix}`, purchaseAmountCents: 1 });
-    expect(issued.coupon.platformFeeCents).toBe(0);
+    const zeroFee = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-zero-fee-${suffix}`, purchaseAmountCents: 1 });
+    expect(zeroFee.coupon.platformFeeCents).toBe(0);
+    expect(await authPrisma.store.findUniqueOrThrow({ where: { id: store.id } }).then((item) => item.outstandingCouponCount)).toBe(0);
+
+    const billable = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-billable-${suffix}`, purchaseAmountCents: 10_000 });
+    expect(billable.coupon.platformFeeCents).toBe(1);
     expect(await authPrisma.store.findUniqueOrThrow({ where: { id: store.id } }).then((item) => item.outstandingCouponCount)).toBe(1);
-    await expect(issueCoupon({ issuedById: cashierId, idempotencyKey: `it-zero-fee-next-${suffix}`, purchaseAmountCents: 1 }))
+    await expect(issueCoupon({ issuedById: cashierId, idempotencyKey: `it-billable-next-${suffix}`, purchaseAmountCents: 10_000 }))
       .rejects.toThrow("COUPON_STORE_BILLING_LIMIT_REACHED");
   });
 
