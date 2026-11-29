@@ -29,9 +29,18 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
   } | null = null;
   let initialBatch: { id: string; sequenceNumber: number; status: "OPEN" | "DRAWN"; completedAt: Date | null } | null = null;
   let initialMembers: Array<{ id: string; status: "ACTIVE" | "WINNER" | "REDEEMED" | "EXPIRED" | "STORE_CLAIMABLE" | "STORE_REDEEMED"; drawnAt: Date | null; customerRedemptionDeadline: Date | null }> = [];
+  let initialCommissionSetting: string | null = null;
 
   beforeAll(async () => {
     await authPrisma.$connect();
+    const settingKey = "coupon.platform.commission.bands.v1";
+    const previousSetting = await authPrisma.setting.findUnique({ where: { key: settingKey } });
+    initialCommissionSetting = previousSetting?.value ?? null;
+    await authPrisma.setting.upsert({
+      where: { key: settingKey },
+      create: { key: settingKey, value: JSON.stringify({ version: 1, ratesBasisPoints: [1, 400, 300, 200, 100, 50, 25] }) },
+      update: { value: JSON.stringify({ version: 1, ratesBasisPoints: [1, 400, 300, 200, 100, 50, 25] }) },
+    });
     const queue = await authPrisma.couponQueueState.findUniqueOrThrow({ where: { id: "global" } });
     initialQueue = {
       currentBatchId: queue.currentBatchId,
@@ -82,24 +91,32 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
       await authPrisma.auditEvent.deleteMany({ where: { actorId: { in: userIds } } });
       await authPrisma.user.deleteMany({ where: { id: { in: userIds } } });
     }
+    if (initialCommissionSetting === null) {
+      await authPrisma.setting.deleteMany({ where: { key: "coupon.platform.commission.bands.v1" } });
+    } else {
+      await authPrisma.setting.update({ where: { key: "coupon.platform.commission.bands.v1" }, data: { value: initialCommissionSetting } });
+    }
     await authPrisma.$disconnect();
   });
 
-  it("enforces each store minimum and snapshots it on issued coupons", async () => {
-    const adminId = `it-min-admin-${suffix}`;
-    const cashierId = `it-min-cashier-${suffix}`;
+  it("uses the same global progressive commission for every store and accepts R$1 purchases", async () => {
+    const adminId = `it-global-rate-admin-${suffix}`;
+    const cashierId = `it-global-rate-cashier-${suffix}`;
     userIds.push(adminId, cashierId);
     await authPrisma.user.create({ data: { id: adminId, username: adminId, passwordHash: "integration-test", role: "STORE_ADMIN" } });
-    const store = await authPrisma.store.create({ data: { name: "Minimum Purchase Integration Store", adminUserId: adminId, commissionRateBasisPoints: 500, minimumPurchaseAmountCents: 5000 } });
+    const store = await authPrisma.store.create({ data: { name: "Global Commission Integration Store", adminUserId: adminId, commissionRateBasisPoints: 9900, minimumPurchaseAmountCents: 50000 } });
     storeIds.push(store.id);
     await authPrisma.user.create({ data: { id: cashierId, username: cashierId, passwordHash: "integration-test", role: "CASHIER", storeId: store.id } });
 
-    await expect(issueCoupon({ issuedById: cashierId, idempotencyKey: `it-min-below-${suffix}`, purchaseAmountCents: 4999 }))
-      .rejects.toThrow("COUPON_PURCHASE_BELOW_STORE_MINIMUM");
-    const issued = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-min-exact-${suffix}`, purchaseAmountCents: 5000 });
-    expect(issued.coupon.minimumPurchaseAmountCents).toBe(5000);
-    expect(issued.coupon.purchaseAmountCents).toBe(5000);
-    expect(issued.coupon.platformFeeCents).toBe(250);
+    const minimum = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-global-rate-minimum-${suffix}`, purchaseAmountCents: 100 });
+    expect(minimum.coupon.purchaseAmountCents).toBe(100);
+    expect(minimum.coupon.minimumPurchaseAmountCents).toBe(0);
+    expect(minimum.coupon.commissionRateBasisPoints).toBe(1);
+    expect(minimum.coupon.platformFeeCents).toBe(0);
+
+    const secondBand = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-global-rate-second-${suffix}`, purchaseAmountCents: 5000 });
+    expect(secondBand.coupon.commissionRateBasisPoints).toBe(400);
+    expect(secondBand.coupon.platformFeeCents).toBe(200);
   });
 
   it("does not reserve billing slots for a 0.01% fee rounded to zero cents", async () => {
@@ -120,7 +137,7 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     storeIds.push(store.id);
     await authPrisma.user.create({ data: { id: cashierId, username: cashierId, passwordHash: "integration-test", role: "CASHIER", storeId: store.id } });
 
-    const zeroFee = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-zero-fee-${suffix}`, purchaseAmountCents: 1 });
+    const zeroFee = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-zero-fee-${suffix}`, purchaseAmountCents: 100 });
     expect(zeroFee.coupon.platformFeeCents).toBe(0);
     expect(await authPrisma.store.findUniqueOrThrow({ where: { id: store.id } }).then((item) => item.outstandingCouponCount)).toBe(0);
 
