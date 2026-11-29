@@ -3,29 +3,33 @@ import { calculateAveragePurchaseCents, calculatePlatformFeeCents, chooseDistinc
 
 
 describe("resolvePlatformCommissionRate", () => {
-  const config = { version: 1 as const, ratesBasisPoints: [500, 400, 300, 200, 100, 50, 25] };
+  const config = { version: 1 as const, ratesBasisPoints: [1000, 900, 800, 700, 600, 500, 400, 300, 200] };
 
   it("selects the correct global rate at every band boundary", () => {
-    expect(resolvePlatformCommissionRate(100, config)).toBe(500);
-    expect(resolvePlatformCommissionRate(2000, config)).toBe(500);
-    expect(resolvePlatformCommissionRate(2001, config)).toBe(400);
-    expect(resolvePlatformCommissionRate(5000, config)).toBe(400);
-    expect(resolvePlatformCommissionRate(5001, config)).toBe(300);
-    expect(resolvePlatformCommissionRate(10000, config)).toBe(300);
-    expect(resolvePlatformCommissionRate(10001, config)).toBe(200);
-    expect(resolvePlatformCommissionRate(20000, config)).toBe(200);
-    expect(resolvePlatformCommissionRate(20001, config)).toBe(100);
-    expect(resolvePlatformCommissionRate(40000, config)).toBe(100);
-    expect(resolvePlatformCommissionRate(40001, config)).toBe(50);
-    expect(resolvePlatformCommissionRate(100000, config)).toBe(50);
-    expect(resolvePlatformCommissionRate(100001, config)).toBe(25);
-    expect(resolvePlatformCommissionRate(2_147_483_647, config)).toBe(25);
+    expect(resolvePlatformCommissionRate(100, config)).toBe(1000);
+    expect(resolvePlatformCommissionRate(2000, config)).toBe(1000);
+    expect(resolvePlatformCommissionRate(2001, config)).toBe(900);
+    expect(resolvePlatformCommissionRate(5000, config)).toBe(900);
+    expect(resolvePlatformCommissionRate(5001, config)).toBe(800);
+    expect(resolvePlatformCommissionRate(10000, config)).toBe(800);
+    expect(resolvePlatformCommissionRate(10001, config)).toBe(700);
+    expect(resolvePlatformCommissionRate(20000, config)).toBe(700);
+    expect(resolvePlatformCommissionRate(20001, config)).toBe(600);
+    expect(resolvePlatformCommissionRate(40000, config)).toBe(600);
+    expect(resolvePlatformCommissionRate(40001, config)).toBe(500);
+    expect(resolvePlatformCommissionRate(60000, config)).toBe(500);
+    expect(resolvePlatformCommissionRate(60001, config)).toBe(400);
+    expect(resolvePlatformCommissionRate(80000, config)).toBe(400);
+    expect(resolvePlatformCommissionRate(80001, config)).toBe(300);
+    expect(resolvePlatformCommissionRate(100000, config)).toBe(300);
+    expect(resolvePlatformCommissionRate(100001, config)).toBe(200);
+    expect(resolvePlatformCommissionRate(2_147_483_647, config)).toBe(200);
   });
 
   it("rejects purchases below R$1 and incomplete or invalid global tables", () => {
     expect(() => resolvePlatformCommissionRate(99, config)).toThrow("COUPON_PLATFORM_COMMISSION_NOT_CONFIGURED");
-    expect(() => resolvePlatformCommissionRate(100, { version: 1, ratesBasisPoints: [500] })).toThrow("COUPON_PLATFORM_COMMISSION_NOT_CONFIGURED");
-    expect(() => resolvePlatformCommissionRate(100, { version: 1, ratesBasisPoints: [0, 400, 300, 200, 100, 50, 25] })).toThrow("COUPON_PLATFORM_COMMISSION_NOT_CONFIGURED");
+    expect(() => resolvePlatformCommissionRate(100, { version: 1, ratesBasisPoints: [1000] })).toThrow("COUPON_PLATFORM_COMMISSION_NOT_CONFIGURED");
+    expect(() => resolvePlatformCommissionRate(100, { version: 1, ratesBasisPoints: [0, 900, 800, 700, 600, 500, 400, 300, 200] })).toThrow("COUPON_PLATFORM_COMMISSION_NOT_CONFIGURED");
   });
 });
 
