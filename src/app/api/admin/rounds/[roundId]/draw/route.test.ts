@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/auth/session", () => ({
   getSessionUser: mocks.getSessionUser,
   authPrisma: { auditEvent: { create: mocks.auditCreate } },
-  SESSION_COOKIE: "superquina_session",
+  SESSION_COOKIE: "meu_vale_pix_session",
 }));
 vi.mock("@/modules/rounds/draw-round-results", () => ({
   drawRoundResults: mocks.drawRoundResults,
@@ -30,7 +30,7 @@ function request(origin: string | null = "https://example.test", token = "sessio
   const headers: Record<string, string> = {};
   if (origin) headers.origin = origin;
   if (host) headers.host = host;
-  if (token) headers.cookie = `superquina_session=${token}`;
+  if (token) headers.cookie = `meu_vale_pix_session=${token}`;
   return new NextRequest("http://internal-next/api/admin/rounds/round-123456/draw", {
     method: "POST",
     headers,
