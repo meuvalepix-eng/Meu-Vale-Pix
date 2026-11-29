@@ -9,7 +9,7 @@ type RouteContext = { params: Promise<{ publicCode: string }> };
 
 const schema = z.object({
   receiptCode: z.string().regex(/^MVP-[A-Z0-9]{20}$/),
-  outcome: z.enum(["PRINTED", "FAILED"]),
+  outcome: z.enum(["SENT", "FAILED"]),
   detail: z.string().trim().max(500).optional(),
 }).strict();
 
