@@ -935,3 +935,99 @@ Esta regra complementa as seções 20.6, 20.7 e 20.8. Todo pagamento/saque de pr
 - **Ainda pendente de validação:** execução de CI completa (schema Prisma, TypeScript, testes, lint, migração e build); compilação e teste em equipamento Android real com impressora térmica 58 mm; teste de impressão parcial/falha de conexão e reimpressão; validação dos layouts e legibilidade; testes de webhook repetido, concorrência, isolamento entre lojas e reversão/estorno.
 
 Essas alterações estão em desenvolvimento na branch. A impressão automática depende da confirmação efetiva do provedor Pix e da consulta do estado confirmado pelo APK; falha de impressão não altera o pagamento. Não considerar a funcionalidade concluída nem liberada em produção até a aprovação dos testes automatizados, teste físico do APK e validação da integração/sandbox do provedor Pix.
+
+
+## 10. Decisão de produto em discussão — sorteios independentes por loja e múltiplas maquininhas
+
+> **Esta seção registra a decisão mais recente e prevalece sobre qualquer trecho anterior deste documento que descreva fila global, lote misturando lojas ou sorteio compartilhado entre estabelecimentos.** A fila global descrita nas seções 3.1, 4, 4.2 e 5.1 deixa de ser a regra desejada para o novo fluxo promocional. O controle financeiro/cobrança por loja continua separado do controle de sorteios.
+
+### 10.1. Isolamento por estabelecimento
+
+- Cada loja terá sua própria sequência de cupons, seus próprios grupos/lotes de sorteio e seus próprios resultados.
+- **Uma loja nunca compartilhará um lote de sorteio com outra loja.** Cupons de lojas diferentes não podem ser misturados, mesmo que sejam emitidos no mesmo intervalo de tempo.
+- O servidor continua sendo centralizado e pode receber emissões de todas as lojas pela mesma API/fila técnica de entrada. A separação é lógica e obrigatória no processamento: cada cupom deve ser encaminhado à fila identificada pelo `storeId` autenticado.
+- O isolamento é por loja, não por maquininha. Todas as maquininhas/caixas vinculados a uma mesma loja alimentam a mesma fila e os mesmos grupos daquela loja.
+- Exemplo: se uma loja tiver 5 maquininhas e a regra ativa for de 10 compras por grupo, as compras das cinco maquininhas somam juntas até completar 10. Não são necessários 10 cupons em cada maquininha.
+- Uma loja não precisa aguardar que outras lojas atinjam seus limites. Ao completar seu próprio grupo, o servidor fecha e sorteia aquele grupo imediatamente, sem depender do movimento dos demais estabelecimentos.
+- O contador e a sequência de grupos são independentes para cada loja. A Loja A pode estar no grupo 8 enquanto a Loja B ainda está no grupo 2.
+
+### 10.2. Lojas e maquininhas
+
+- Cada estabelecimento poderá ter várias maquininhas/equipamentos operacionais ativos simultaneamente.
+- O administrador da loja administra os acessos operacionais e as maquininhas vinculadas ao próprio estabelecimento, respeitando os limites de quantidade definidos pela plataforma.
+- Cada emissão deve registrar, no mínimo: loja, maquininha/equipamento ou sessão identificável, usuário/funcionário autenticado, cupom, valor da compra, data/hora e chave de idempotência.
+- A loja é determinada no servidor pela identidade autenticada do acesso operacional. O APK não pode escolher livremente um `storeId` enviado pelo cliente nem emitir em nome de outra loja.
+- Se o equipamento físico puder ser transferido entre estabelecimentos, a troca de loja exige encerramento da sessão anterior e autenticação com acesso autorizado da nova loja. A associação operacional da emissão será sempre a loja da sessão válida no momento da operação.
+- Todas as maquininhas de uma loja compartilham o contador do grupo atual daquela loja. Uma compra emitida por qualquer maquininha avança esse contador uma única vez, depois de validada e confirmada pelo servidor.
+- Reenvios, falhas de rede ou repetição da mesma solicitação não podem inserir o cupom duas vezes nem avançar o contador mais de uma vez.
+
+### 10.3. Formação e fechamento de grupos independentes
+
+- Cada loja terá um grupo aberto por vez, salvo se uma evolução futura aprovada definir explicitamente outro comportamento.
+- O tamanho do grupo será um parâmetro configurável pelo administrador geral. O valor ainda **não está decidido** e não deve ser fixado em 10, 50, 100 ou qualquer outro número no código.
+- Quando a quantidade de compras/cupons válidos e confirmados daquele grupo atingir exatamente o limite configurado para a loja, o servidor fecha o grupo e executa o sorteio automaticamente.
+- O servidor deve criar o grupo seguinte para aquela mesma loja, usando a regra vigente para o próximo grupo.
+- O fechamento deve ser atômico e idempotente. Emissões simultâneas de várias maquininhas da mesma loja não podem ultrapassar o limite, deixar cupons de fora, criar dois sorteios para o mesmo grupo ou incluir um cupom em dois grupos.
+- Cupons pendentes, cancelados, estornados ou não confirmados não podem ser tratados como compras válidas para completar o grupo. A definição exata do evento de confirmação deve seguir o fluxo financeiro real do produto.
+- Cada grupo deve preservar uma fotografia imutável dos parâmetros aplicados: loja, sequência local, quantidade de compras, soma dos valores, quantidade de ganhadores, percentual de arrecadação/repasse, regra de divisão financeira, versão da configuração, datas de abertura/fechamento e resultado.
+- Alterações administrativas não modificam grupos já abertos ou concluídos. A nova configuração passa a valer no próximo grupo iniciado de cada loja, conforme regra de vigência registrada no servidor.
+
+### 10.4. Valor médio das compras e referência do prêmio
+
+- Como as compras terão valores diferentes, o prêmio não deve ser calculado a partir do valor de uma compra escolhida isoladamente nem presumir que todos compraram o mesmo valor.
+- No fechamento do grupo, o servidor soma os valores integrais de todas as compras válidas que compõem aquele grupo e calcula a média aritmética:
+  - `totalCompras = soma dos valores integrais de todas as compras válidas do grupo`
+  - `quantidadeCompras = quantidade de compras válidas do grupo`
+  - `valorMedio = totalCompras / quantidadeCompras`
+- O valor médio será a referência econômica do prêmio individual. A intenção discutida é que cada ganhador receba um prêmio correspondente ao valor médio de uma compra daquele grupo, mesmo que os valores individuais tenham sido diferentes.
+- Se houver mais de um ganhador, cada ganhador terá como referência o mesmo valor médio calculado para o grupo; portanto, o total de prêmios será o valor médio multiplicado pela quantidade de ganhadores. A quantidade de ganhadores ainda será definida pelo administrador geral e não está fixada nesta decisão.
+- O cálculo monetário deve usar centavos inteiros. Se a divisão produzir fração de centavo, o sistema deverá aplicar uma regra de arredondamento documentada e consistente, registrando o total original, o valor médio arredondado e eventual diferença de arredondamento.
+- O valor da compra, a média do grupo e o prêmio calculado devem permanecer auditáveis. O resultado não pode mudar por causa de compras posteriores, alterações de parâmetros ou reprocessamentos.
+- **A média é do grupo daquela loja**, nunca uma média combinada com compras de outras lojas.
+- O prêmio não deve ser confundido com o percentual de repasse/comissão devido pela loja. São valores e finalidades distintos.
+
+### 10.5. Parâmetros sob controle do administrador geral
+
+A área do administrador geral deverá permitir configurar e acompanhar, no mínimo, os seguintes parâmetros para a regra de sorteio por loja:
+
+1. Quantidade de compras/cupons válidos que formam cada grupo.
+2. Quantidade de ganhadores por grupo.
+3. Percentual de arrecadação/repasse aplicado sobre a soma das compras da loja, conforme política comercial aprovada.
+4. Percentual ou critério de divisão do repasse entre verba de premiação e receita da plataforma, caso seja mantida a divisão econômica discutida.
+5. Regra de arredondamento monetário para o cálculo da média e dos prêmios.
+
+- Esses parâmetros ainda não estão definidos em definitivo. **Não codificar números de referência da conversa como valores finais ou constantes de produção.**
+- O administrador geral deverá poder aplicar uma configuração geral como padrão e, se a política comercial permitir, atribuir parâmetros específicos a uma loja. A configuração efetivamente aplicada a cada grupo deve ser explícita, versionada e registrada.
+- O administrador geral controla os parâmetros; o administrador da loja não pode alterar tamanho de grupo, quantidade de ganhadores, percentuais de repasse ou regras de premiação.
+- Toda configuração deve ser validada no servidor, ter histórico de alterações e registrar quem alterou, quando, valores anteriores/novos e a partir de qual grupo passa a valer.
+- A tela de produção não deve servir como ambiente de experimentação. Combinações econômicas precisam ser simuladas e aprovadas antes da ativação, incluindo cenários de compras baixas/altas, média, quantidade de ganhadores, custos, tarifas e margem.
+- O sistema não deve iniciar grupo com parâmetros incompletos, inválidos ou não aprovados.
+
+### 10.6. Separação entre sorteio, comissão e cobrança da loja
+
+- O sorteio independente por loja não elimina o controle financeiro individual de cada estabelecimento.
+- O valor devido pela loja à plataforma continua sendo apurado por compra e associado à loja emissora, com cópia histórica do percentual aplicado no momento da emissão.
+- O controle de cobrança/Pix da loja permanece separado da fila e dos grupos de sorteio. Pagar uma cobrança não cria, fecha, altera nem sorteia um grupo.
+- A inadimplência ou bloqueio de novas emissões de uma loja não pode alterar resultados já concluídos, mudar a composição de grupos fechados ou afetar os sorteios das demais lojas.
+- A regra de quando uma compra entra no grupo deve ser baseada no estado válido/confirmado definido pelo domínio, e não no simples recebimento de uma requisição de emissão.
+- Relatórios do administrador geral devem permitir consultar resultados e valores por loja e também totais consolidados da plataforma, sem misturar a composição dos grupos.
+
+### 10.7. Impacto técnico identificado na branch
+
+Na branch `work/nova-plataforma-beneficios`, o schema atual ainda representa o modelo antigo de fila global:
+- `CouponQueueState` mantém um único estado de fila, sem chave de loja.
+- `CouponBatch.sequenceNumber` é globalmente único e o lote não possui `storeId`.
+- `CouponDrawConfig` representa uma configuração única.
+- `Coupon` já possui `storeId`, `issuedById` e `batchId`, mas não há vínculo explícito de equipamento/maquininha no registro do cupom.
+
+A implementação futura deverá revisar esse desenho para suportar:
+- estado/contador de fila por loja, com unicidade por `storeId`;
+- lotes/grupos pertencentes a uma única loja, com sequência local e restrição que impeça membros de outra loja;
+- configuração geral e/ou configuração individual por loja, com versionamento e snapshot no grupo;
+- múltiplos ganhadores relacionados ao mesmo grupo, com unicidade por grupo e por cupom;
+- identificação auditável da maquininha/equipamento ou sessão operacional que emitiu cada cupom;
+- transações e bloqueios no banco que serializem corretamente emissões concorrentes da mesma loja, sem serializar desnecessariamente lojas diferentes;
+- migração compatível que preserve cupons, lotes e resultados antigos. O histórico global existente não pode ser silenciosamente repartido, refeito ou sorteado novamente; deve permanecer consultável como histórico legado.
+- testes de integração e concorrência para várias maquininhas da mesma loja, lojas diferentes ao mesmo tempo, fechamento simultâneo, idempotência, falhas/retentativas, configuração alterada com grupo aberto e preservação do histórico.
+
+**Status:** decisão de produto registrada para orientar a próxima etapa de análise e implementação. Esta atualização é documentação; não altera ainda o schema, as rotas, o APK nem o comportamento em produção.
