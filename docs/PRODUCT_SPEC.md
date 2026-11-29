@@ -1,6 +1,6 @@
-# Especificação funcional — Super Sena
+# Especificação funcional — módulo numérico legado
 
-Status: regras vigentes do produto. Esta especificação descreve exclusivamente o Super Sena.
+Status: regras vigentes do produto. Esta especificação descreve exclusivamente o módulo numérico legado.
 
 ## 1. Produto
 - Jogo exclusivamente numérico.
