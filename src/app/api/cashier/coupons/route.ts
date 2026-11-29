@@ -71,8 +71,8 @@ export async function POST(request: NextRequest) {
     if (code === "COUPON_ISSUE_INPUT_INVALID") return NextResponse.json({ error: "Informe uma compra de pelo menos R$ 1,00." }, { status: 400, headers });
     if (code === "COUPON_ISSUER_FORBIDDEN") return NextResponse.json({ error: "Acesso operacional não autorizado." }, { status: 403, headers });
     if (code === "COUPON_STORE_INACTIVE") return NextResponse.json({ error: "A loja está inativa." }, { status: 403, headers });
-    if (code === "COUPON_PURCHASE_BELOW_PLATFORM_MINIMUM") return NextResponse.json({ error: "O valor mínimo para participar é R$ 1,00." }, { status: 422, headers });
-    if (code === "COUPON_PLATFORM_COMMISSION_NOT_CONFIGURED") return NextResponse.json({ error: "A tabela geral de percentuais ainda não foi configurada pelo administrador." }, { status: 503, headers });
+    if (code === "COUPON_PURCHASE_BELOW_MINIMUM") return NextResponse.json({ error: "O valor mínimo para participar é R$ 1,00." }, { status: 422, headers });
+    if (code === "COUPON_STORE_COMMISSION_NOT_CONFIGURED") return NextResponse.json({ error: "A comissão desta loja ainda não foi configurada pelo Administrador Geral." }, { status: 503, headers });
     if (code === "COUPON_STORE_BILLING_LIMIT_REACHED") return NextResponse.json({ error: "A loja atingiu o limite de cupons ainda não quitados. Gere e pague a cobrança Pix para liberar novas emissões." }, { status: 409, headers });
     if (code === "COUPON_IDEMPOTENCY_KEY_CONFLICT") return NextResponse.json({ error: "Esta chave de operação já foi usada em outra emissão." }, { status: 409, headers });
     if (code === "COUPON_PLATFORM_FEE_OUT_OF_RANGE") return NextResponse.json({ error: "O valor calculado excede o limite financeiro suportado." }, { status: 422, headers });
