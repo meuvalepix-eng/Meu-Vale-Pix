@@ -417,7 +417,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
           <p>Grupo da loja: <strong>#{result.coupon.batchNumber}</strong></p>
           {result.coupon.drawnAt && <p>Sorteado em: {new Date(result.coupon.drawnAt).toLocaleString("pt-BR")}</p>}
           {result.coupon.redemptionDeadline && <p>Prazo do consumidor: <strong>{new Date(result.coupon.redemptionDeadline).toLocaleString("pt-BR")}</strong></p>}
-          {result.redemption.payout && <p>Resgate: <strong>{result.redemption.payout.method === "GOODS" ? "Mercadoria / pagamento à loja" : "Pix direto ao cliente"}</strong> · Situação: <strong>{result.redemption.payout.status === "PAID" ? "Pago" : result.redemption.payout.status === "FAILED" ? "Falha confirmada" : "Em processamento"}</strong>{result.redemption.payout.destinationMasked ? " · Destino " + result.redemption.payout.destinationMasked : ""}</p>}
+          {result.redemption.payout && <p>Resgate: <strong>{result.redemption.payout.method === "GOODS" ? "Saque para a loja" : "Saque para o cliente"}</strong> · Situação: <strong>{result.redemption.payout.status === "PAID" ? "Pago" : result.redemption.payout.status === "FAILED" ? "Falha confirmada" : "Em processamento"}</strong>{result.redemption.payout.destinationMasked ? " · Destino " + result.redemption.payout.destinationMasked : ""}</p>}
           {result.redemption.payout && result.redemption.payout.status !== "PAID" && <button type="button" disabled={loading} onClick={() => void refreshCoupon()}>{loading ? "Atualizando…" : "Atualizar situação do pagamento"}</button>}
           {result.redemption.payout?.status === "PAID" && result.redemption.payout.receipt && <>
             <div className="round-option" aria-label="Comprovante de pagamento confirmado">
