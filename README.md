@@ -1,27 +1,38 @@
 # Meu Vale Pix — Plataforma de Benefícios
 
-Plataforma promocional para estabelecimentos comerciais. A loja registra o valor integral da compra e emite um cupom individual com QR Code para o consumidor.
+Plataforma promocional para estabelecimentos comerciais. A loja informa o valor integral da compra e emite um cupom individual com QR Code. O consumidor consulta o cupom publicamente, sem criar conta.
 
-O valor da compra fica associado ao cupom e serve de referência para o prêmio. O percentual configurado para a loja calcula separadamente o valor devido à plataforma. Não há apostas por dezenas, centenas ou outras faixas numéricas.
+## Produto atual
 
-## Documento funcional de referência
+O sistema atual é a **Plataforma de Benefícios**. Não há apostas numéricas, carteira de jogador, rodadas numéricas ou área de cambista no produto ativo.
 
-O documento de referência deste desenvolvimento é [docs/IDEIAS_PLATAFORMA_BENEFICIOS.md](docs/IDEIAS_PLATAFORMA_BENEFICIOS.md).
+### Áreas e perfis
 
-A documentação e os fluxos antigos de jogos permanecem isolados como legado e não devem orientar novas funcionalidades da Plataforma de Benefícios. Não misturar regras de apostas, rodadas ou resultados numéricos com cupons. Os grupos de sorteio promocional são independentes por loja; várias maquininhas do mesmo estabelecimento alimentam o mesmo grupo.
+- **Administrador Geral (ADMIN)**: cadastra, ativa, bloqueia e configura lojas; define comissão de 0,01% a 100%, compra mínima, tamanho do lote, ganhadores e limite de cupons; consulta os cupons e indicadores globais.
+- **Administrador da Loja (STORE_ADMIN)**: administra somente sua loja, acessos operacionais, maquininhas, chave Pix, cobranças e histórico.
+- **Maquininha (CASHIER)**: interface operacional em tela cheia. Registra valor com teclado numérico grande, emite/imprime cupom, lê QR Code e apresenta duas opções de saque para prêmios: para a loja ou para o cliente.
+- **Consumidor**: consulta o cupom e o resultado pelo QR Code, sem cadastro ou coleta de contato.
 
-O documento registra decisões e pendências; funcionalidades descritas como não aprovadas, não validadas ou ainda pendentes não devem ser consideradas prontas para produção.
+## Regras fundamentais
 
-## Áreas do produto
+- Lotes e filas são independentes por loja. Todas as maquininhas da mesma loja compartilham a fila daquela loja.
+- Comissão, valor mínimo e limite de cobrança são individuais por loja.
+- Comissão entre 0,01% e 100%, com validação no servidor e auditoria. Não existe aprovação prévia obrigatória de combinações econômicas.
+- Alterações de lote e ganhadores valem para o próximo lote; lotes abertos preservam seu snapshot.
+- Cobrança da loja e pagamento de prêmio são fluxos financeiros separados.
+- A emissão e os pagamentos devem manter idempotência, isolamento transacional e conciliação com o provedor.
 
-- Administração geral: lojas, parâmetros econômicos, regras de lotes e indicadores globais.
-- Loja: acompanhamento do estabelecimento, acessos operacionais, cobranças e chave Pix.
-- Maquininha: registro do valor da compra, emissão e resgate de cupons.
-- Consumidor: consulta do cupom e do resultado por QR Code.
+## Documentação de referência
+
+- [Caderno funcional da Plataforma de Benefícios](docs/IDEIAS_PLATAFORMA_BENEFICIOS.md) — decisões atuais e histórico de evolução.
+- [Arquitetura atual](ARCHITECTURE.md) — áreas, serviços e limites do legado.
+- [Auditoria de adaptação do sistema legado](docs/AUDIT_LEGACY_REVIEW.md) — achados, correções e pendências.
+
+Documentos do produto numérico anterior foram mantidos para rastreabilidade histórica. Eles não são especificações operacionais e não autorizam reativar o sistema numérico.
 
 ## Desenvolvimento e operação
 
-- Nunca publique credenciais reais ou dados de consumidores.
-- Valide o schema Prisma e as migrações antes de qualquer deploy.
-- Testes unitários não substituem testes de integração PostgreSQL, concorrência ou carga.
-- Não declare capacidade de produção ou de grande escala sem evidências reproduzíveis.
+- Não remover migrations nem registros históricos sem análise de compatibilidade e autorização.
+- Não publicar, fazer deploy, alterar dados de produção ou executar migrações em produção sem autorização expressa.
+- Não gerar APK antes da conclusão da plataforma e da validação do fluxo de impressão.
+- Validar Prisma, TypeScript, testes, lint, migrações PostgreSQL descartáveis e build antes de integrar alterações.
