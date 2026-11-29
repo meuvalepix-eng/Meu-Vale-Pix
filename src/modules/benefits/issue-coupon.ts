@@ -48,7 +48,7 @@ export const PLATFORM_COMMISSION_BANDS = [
 export type PlatformCommissionConfig = { version: 1; ratesBasisPoints: number[] };
 
 export function resolvePlatformCommissionRate(amountCents: number, config: PlatformCommissionConfig) {
-  if (!Number.isSafeInteger(amountCents) || amountCents < 100 || !Array.isArray(config.ratesBasisPoints)
+  if (!Number.isSafeInteger(amountCents) || amountCents < 100 || config.version !== 1 || !Array.isArray(config.ratesBasisPoints)
     || config.ratesBasisPoints.length !== PLATFORM_COMMISSION_BANDS.length
     || config.ratesBasisPoints.some((rate) => !Number.isSafeInteger(rate) || rate < 1 || rate > 10000)) {
     throw new Error("COUPON_PLATFORM_COMMISSION_NOT_CONFIGURED");
