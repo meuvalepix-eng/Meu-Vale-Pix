@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
 
 type CouponLookup = {
@@ -176,7 +176,7 @@ export function CashierCouponLookup() {
     } finally { setLoading(false); }
   }
 
-  function printConfirmedReceipt() {
+  const printConfirmedReceipt = useCallback(() => {
     const receipt = result?.redemption.payout?.receipt;
     if (!receipt || result?.redemption.payout?.status !== "PAID") return;
     const bridge = (window as Window & {
@@ -204,7 +204,7 @@ export function CashierCouponLookup() {
       printContextRef.current = null;
       setPrintNotice("Não foi possível iniciar a impressão. Confira a impressora e tente novamente.");
     }
-  }
+  }, [result]);
 
   async function refreshCoupon() {
     if (!code) return;
@@ -258,7 +258,7 @@ export function CashierCouponLookup() {
     }
     setPendingAutoPrintCoupon(null);
     printConfirmedReceipt();
-  }, [result, pendingAutoPrintCoupon]);
+  }, [result, pendingAutoPrintCoupon, printConfirmedReceipt]);
 
   async function confirmRedemption() {
     if (!result || !selectedMethod) return;
