@@ -224,7 +224,7 @@ export function AdminStoreManager() {
           <button type="button" disabled={saving} onClick={() => { setEditingStoreId(null); setEditingPercent(""); setEditingMinimum(""); setEditingBatchSize("100"); setEditingWinners("1"); setEditingCouponLimit("100"); setEditingPixKey(""); }}>Cancelar</button>
         </div> : <div className="round-actions"><button type="button" onClick={() => { setEditingStoreId(store.id); setEditingPercent((store.commissionRateBasisPoints / 100).toFixed(2)); setEditingMinimum((store.minimumPurchaseAmountCents / 100).toFixed(2)); setEditingBatchSize(String(store.couponBatchSize)); setEditingWinners(String(store.couponWinnersPerBatch)); setEditingCouponLimit(String(store.couponLimit)); setEditingPixKey(""); setEditingPixKeyType(store.storePixKey?.keyType ?? "CPF"); setEditingPixKeyOwnershipConfirmed(false); }}>Alterar regras</button></div> }
         <p>Status da loja: {store.status === "ACTIVE" ? "Ativa" : store.status === "BLOCKED" ? "Bloqueada" : "Pendente"} · Acessos vinculados: {store._count.users}</p>
-         <button type="button" disabled={saving || store.status === "PENDING"} onClick={() => void changeStoreStatus(store.id, store.status === "ACTIVE" ? "BLOCKED" : "ACTIVE")}>{store.status === "ACTIVE" ? "Bloquear loja" : "Ativar loja"}</button>
+         <button type="button" disabled={saving} onClick={() => void changeStoreStatus(store.id, store.status === "ACTIVE" ? "BLOCKED" : "ACTIVE")}>{store.status === "ACTIVE" ? "Bloquear loja" : "Ativar loja"}</button>
       </article>)}
     </div>}
   </section>;
