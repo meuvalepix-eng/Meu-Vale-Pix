@@ -23,7 +23,7 @@ A plataforma terá áreas separadas, com funções e permissões distintas.
 - **O administrador geral não cadastra nem cria maquininhas ou acessos operacionais.** Essa responsabilidade pertence exclusivamente ao administrador de cada loja.
 - O administrador geral acompanha centralmente o movimento de toda a plataforma, com indicadores globais de cupons emitidos, cupons premiados, prêmios pendentes, prêmios resgatados e expirados, lojas e valores financeiros.
 - Os principais indicadores devem ficar destacados no topo do painel, fora dos menus, sempre visíveis ao entrar na área administrativa.
-- O painel geral deve aproveitar como referência visual e estrutural o painel administrativo atual da Super Sena, mantendo sua organização familiar e substituindo os indicadores antigos de jogos pelos indicadores correspondentes de cupons/vales. O conteúdo e os fluxos devem refletir a nova plataforma, sem manter funções antigas de jogo.
+- O painel geral deve aproveitar como referência visual e estrutural o painel administrativo atual da módulo numérico legado, mantendo sua organização familiar e substituindo os indicadores antigos de jogos pelos indicadores correspondentes de cupons/vales. O conteúdo e os fluxos devem refletir a nova plataforma, sem manter funções antigas de jogo.
 - O administrador geral pode consultar os cupons ganhadores e seus estados, inclusive os que estão próximos de atingir 20 dias sem resgate e os que expiraram aos 30 dias.
 - A plataforma não coleta nem mantém dados de contato dos consumidores/ganhadores. O administrador geral consulta os registros e estados dos cupons, sem contato ativo com ganhadores.
 - O administrador geral não precisa visualizar senhas de administradores ou de maquininhas. Deve poder administrar contas por procedimentos seguros de redefinição de acesso.
@@ -228,7 +228,7 @@ O administrador da loja deve conseguir consultar:
 
 ## 9. Painel do administrador geral
 
-O painel do administrador geral deve manter como referência o painel administrativo atual da Super Sena, com organização visual familiar e bem acabada. A adaptação deve substituir os indicadores de jogos pelos indicadores da nova plataforma: cupons/vales emitidos, cupons premiados e demais situações relevantes. Não deve conservar telas ou funções de acompanhamento de rodadas e números sorteados, pois o novo produto funciona por cupons premiados.
+O painel do administrador geral deve manter como referência o painel administrativo atual da módulo numérico legado, com organização visual familiar e bem acabada. A adaptação deve substituir os indicadores de jogos pelos indicadores da nova plataforma: cupons/vales emitidos, cupons premiados e demais situações relevantes. Não deve conservar telas ou funções de acompanhamento de rodadas e números sorteados, pois o novo produto funciona por cupons premiados.
 
 ### 9.1 Indicadores principais no topo
 
@@ -554,7 +554,7 @@ Esta seção registra o que já foi codificado na branch de desenvolvimento. Ela
 - A cobrança congela seu conjunto de cupons com bloqueio de linha exclusivo da loja, compartilhado com a reserva do contador na emissão. Lojas diferentes não disputam esse bloqueio financeiro.
 - A alocação global dos lotes deixou de executar consultas de busca/contagem sob um advisory lock amplo. Agora uma única atualização atômica de `CouponQueueState` atribui a posição; a inserção, o fechamento do lote e a rotação para o próximo lote são confirmados na mesma transação. A ordem global continua sendo um ponto de serialização intencional para preservar lotes globais exatos de 100 cupons.
 - Adicionados testes unitários para a baixa exata do contador e para a proteção contra divergência/underflow. Esses testes ainda precisam ser executados.
-- Adicionado teste de integração PostgreSQL opt-in que dispara 1.000 emissões concorrentes distribuídas entre 20 lojas, verifica unicidade, contadores, lotes completos e repetição idempotente. Ele exige banco local `superquina_test` e `RUN_POSTGRES_INTEGRATION=1`; ainda não foi executado.
+- Adicionado teste de integração PostgreSQL opt-in que dispara 1.000 emissões concorrentes distribuídas entre 20 lojas, verifica unicidade, contadores, lotes completos e repetição idempotente. Ele exige banco local `meuvalepix_test` e `RUN_POSTGRES_INTEGRATION=1`; ainda não foi executado.
 - Nenhuma credencial real do Asaas foi configurada ou utilizada nesta etapa.
 
 **Status:** otimização de emissão e contagem financeira codificada na branch; ainda não validada por execução, testes PostgreSQL ou teste de carga, e não liberada para produção.
