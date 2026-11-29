@@ -1,0 +1,134 @@
+# Auditoria de adaptação — legado numérico para Plataforma de Benefícios
+
+Data: 29/11/2026  
+Branch de trabalho: work/benefits-platform-cleanup  
+Escopo: autenticação, rotas, scheduler, páginas, administração, maquininha, impressão, domínio de cupons, documentação e preservação do banco.
+
+## Contexto
+
+A plataforma atual nasceu de uma estrutura anterior de jogo numérico. O reaproveitamento técnico é aceitável quando existe função real no produto novo; reaproveitar telas, permissões e rotas numéricas apenas por conveniência não é. A auditoria separa o que deve ser mantido como histórico do que deve ser retirado da operação.
+
+## Mapeamento de áreas aprovado
+
+| Área atual | Perfil | Destino |
+|---|---|---|
+| Administrador geral | ADMIN | Administração global, lojas, parâmetros econômicos e consulta global de cupons |
+| Administrador da loja | STORE_ADMIN | Administração isolada do estabelecimento e dos acessos operacionais |
+| Maquininha | CASHIER | Tela operacional de emissão, impressão, leitura de QR Code e saque |
+| Consumidor | Público | Consulta de cupom por QR Code, sem cadastro |
+
+Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso operacional das maquininhas; STORE_ADMIN já é o perfil correto para o administrador da loja. PLAYER é legado do produto numérico e não deve ser reaproveitado como administrador de loja.
+
+## Vestígios antigos encontrados e tratamento
+
+### 1. Área do jogador e cadastro público
+
+**Achado:** /player ainda apresentava aposta numérica, carteira, histórico e resultados. /api/auth/register ainda criava usuários PLAYER. O login aceitava esse perfil e sessões antigas podiam continuar sendo usadas.
+
+**Correção aplicada nesta branch:**
+- /player redireciona para /login.
+- cadastro público retorna HTTP 410 e orienta o consumidor a consultar o cupom pelo QR Code.
+- login rejeita o perfil PLAYER.
+- getSessionUser não reconhece sessões de PLAYER como sessão ativa.
+
+**Preservação:** registros User, enum PLAYER, compras, apostas, resultados e migrations antigas não foram apagados.
+
+### 2. APIs do jogo numérico
+
+**Achado:** APIs de jogador, compras numéricas, prêmios de cambista, rodadas, saques, impressão antiga e operações administrativas do jogo continuavam no repositório.
+
+**Correção aplicada nesta branch:**
+- src/proxy.ts bloqueia os prefixos legados identificados com HTTP 410, incluindo APIs de player, cashier/purchases, cashier/prizes, cashier/rounds, admin/rounds, admin/prizes, wallet/withdrawals numéricos, print-jobs e ticket-check antigo.
+- a API antiga de configuração global de sorteio também é bloqueada.
+
+**Preservação:** os handlers e testes ainda existentes não foram removidos neste primeiro corte, para evitar apagar dependências sem uma auditoria completa de importações. O bloqueio de acesso é a barreira de segurança imediata; a remoção física do código morto será feita depois de confirmar que nenhum fluxo atual depende dele.
+
+### 3. Scheduler numérico
+
+**Achado:** o worker de manutenção criava, abria, fechava e sorteava rodadas numéricas, alocava compras antigas e liquidava prêmios numéricos, apesar de o produto atual usar grupos independentes por loja.
+
+**Correção aplicada nesta branch:**
+- o endpoint interno foi simplificado para manter somente a expiração dos cupons promocionais após 30 dias, transferindo o direito de resgate à loja emissora quando não existe pagamento reservado.
+- a rotina preserva transação serializável e evento de auditoria.
+
+**Preservação:** rodadas, compras e prêmios históricos permanecem no banco.
+
+### 4. Regras econômicas e lotes
+
+**Achado:** a tela de parâmetros globais apresentava aprovação econômica obrigatória e a documentação antiga citava comissão mínima de 2% e fila global. Isso contradizia a regra por loja já implementada.
+
+**Decisão confirmada pelo responsável do produto:**
+- comissão por loja de 0,01% a 100%;
+- edição direta pelo administrador geral;
+- lote e quantidade de ganhadores editáveis por loja;
+- validação de servidor e auditoria obrigatórias;
+- sem aprovação prévia obrigatória de combinações.
+
+**Correções aplicadas nesta branch:**
+- painel antigo de aprovação global removido da página do administrador geral;
+- endpoint global antigo bloqueado;
+- documentação atualizada para marcar fila global, aprovação obrigatória e piso de 2% como regras superadas;
+- edição do limite de cupons por ciclo incluída no formulário e API de atualização da loja;
+- ação auditada para ativar/bloquear loja, revogando sessões dos membros quando bloqueada.
+
+### 5. Contagem de cupons com comissão arredondada para zero
+
+**Achado:** a emissão incrementava o contador de cupons pendentes de cobrança somente quando a taxa arredondada era maior que zero. Em compras pequenas e comissão de 0,01%, a taxa poderia arredondar para zero e o cupom não consumir limite.
+
+**Correção aplicada nesta branch:**
+- todo cupom emitido incrementa o contador de limite, independentemente do valor arredondado da taxa;
+- o caminho de compensação por idempotência também libera o contador sem condicionar ao valor da taxa;
+- adicionados testes de integração para taxa zero e para várias maquininhas concorrendo pelas últimas vagas do mesmo estabelecimento.
+
+### 6. Consulta global de cupons
+
+**Achado:** o painel mostrava indicadores agregados, mas não oferecia pesquisa individual completa por cupom e estado.
+
+**Correção aplicada nesta branch:**
+- criada API administrativa paginada para consultar cupons por código e situação;
+- criado monitor global com loja, grupo, valor de compra, referência do prêmio, prazo, estado do pagamento e indicação de pagamentos com falha;
+- prêmios com pagamento FAILED passam a compor a métrica de pendências.
+
+**Pendente:** a operação administrativa de recuperação/reprocessamento de pagamentos definitivamente falhos ainda precisa de desenho e testes específicos; não se deve disparar outra transferência sem conciliar o estado canônico no provedor.
+
+### 7. Interface da maquininha e impressão
+
+**Achado:** a tela da maquininha tinha formulários e explicações longas, e o botão de impressão do cupom chamava window.print(). A ponte Android existente imprimia comprovantes de pagamento, não o cupom QR recém-emitido.
+
+**Correção aplicada nesta branch:**
+- criada área de trabalho de tela cheia para CASHIER, sem menu administrativo;
+- teclado numérico de botões grandes, valor em destaque, OK para emitir e botão de leitura do QR Code;
+- depois da leitura, as duas opções são apresentadas como “Saque para a loja” e “Saque para o cliente”;
+- após confirmação do pagamento, a interface retorna à tela inicial;
+- criada rotina Kotlin para renderizar o QR Code do cupom em bitmap térmico e método AndroidPrinter.imprimirCupomJson, separado da impressão dos comprovantes de pagamento;
+- após impressão bem-sucedida do cupom no APK, a tela volta ao teclado de valor.
+
+**Pendente:** compilação Android e teste físico com impressora térmica 58 mm. Nenhum APK foi gerado nesta etapa.
+
+### 8. Documentação antiga
+
+**Achado:** README, ARCHITECTURE.md e BRANCH-STATUS.md descreviam o sistema numérico ou estavam desatualizados; o caderno funcional misturava regras globais antigas e regras atuais por loja.
+
+**Correção aplicada nesta branch:**
+- README e ARCHITECTURE.md reescritos para descrever as áreas atuais;
+- BRANCH-STATUS.md atualizado;
+- caderno funcional recebeu decisões consolidadas e marcação explícita de regras globais/aprovação de 2% como obsoletas.
+
+**Pendente:** classificar individualmente todos os documentos restantes em current, historical ou obsolete e atualizar os links/avisos do índice. Os documentos técnicos antigos não devem ser apagados enquanto servirem de rastreabilidade das migrations e do comportamento histórico.
+
+## Pontos que chamaram atenção e continuam exigindo correção
+
+1. **Cobrança Pix da loja presa em PROCESSING ou QR Code vencido:** o caminho de criação e conciliação de cobranças precisa de recuperação para falha antes de salvar providerQrCodeId e para QR Code expirado. Uma nova tentativa não pode gerar cobrança duplicada.
+2. **Transferência de prêmio FAILED:** existe conciliação para transferências incertas, mas falta procedimento administrativo seguro para falhas definitivas e inclusão operacional clara dessas falhas.
+3. **Histórico da loja:** a tela atual ainda não oferece uma consulta histórica completa de cupons, grupos, resultados, pagamentos e resgates.
+4. **Identificação física da maquininha:** a emissão registra usuário operacional e loja, mas a identidade persistente do equipamento ainda precisa ser definida sem prender o APK a uma loja.
+5. **Cobertura concorrente:** foram adicionados testes específicos de várias maquininhas da mesma loja disputando as últimas vagas. A execução PostgreSQL e os resultados de CI desta branch ainda precisam ser confirmados.
+6. **Remoção física de código morto:** APIs e componentes antigos estão bloqueados, mas ainda há módulos, testes e dependências do produto numérico no repositório. Remoção só deve ocorrer depois do grafo de dependências e do CI confirmarem que não há uso no produto atual.
+
+## Limites desta etapa
+
+- Nenhuma migration foi apagada ou executada em produção.
+- Nenhum dado histórico foi removido.
+- Nenhum deploy ou alteração de infraestrutura foi feito.
+- Nenhum APK foi gerado.
+- A branch ainda não foi integrada à main.
