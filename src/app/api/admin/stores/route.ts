@@ -15,6 +15,7 @@ const createSchema = z.object({
   password: z.string().min(8).max(1024),
   whatsapp: z.string().trim().min(10).max(24),
   commissionRateBasisPoints: z.number().int().min(200).max(2147483647),
+  minimumPurchaseAmountCents: z.number().int().min(1).max(2147483647),
   couponLimit: z.number().int().min(1).max(100000).default(100),
 }).strict();
 
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
   try {
     const stores = await authPrisma.store.findMany({
       select: {
-        id: true, name: true, status: true, commissionRateBasisPoints: true, couponLimit: true, createdAt: true,
+        id: true, name: true, status: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponLimit: true, createdAt: true,
         adminUser: { select: { id: true, username: true, fullName: true, whatsapp: true, status: true } },
         _count: { select: { users: true } },
       },
@@ -86,6 +87,7 @@ export async function POST(request: NextRequest) {
         data: {
           name: parsed.data.name,
           commissionRateBasisPoints: parsed.data.commissionRateBasisPoints,
+          minimumPurchaseAmountCents: parsed.data.minimumPurchaseAmountCents,
           couponLimit: parsed.data.couponLimit,
           adminUserId: adminUser.id,
           users: { connect: { id: adminUser.id } },
@@ -97,7 +99,7 @@ export async function POST(request: NextRequest) {
           actorId: auth.user.id, action: "STORE_CREATED", entityType: "Store", entityId: createdStore.id,
           metadata: {
             name: createdStore.name, adminUserId: adminUser.id, adminUsername: adminUser.username,
-            commissionRateBasisPoints: createdStore.commissionRateBasisPoints, couponLimit: createdStore.couponLimit,
+            commissionRateBasisPoints: createdStore.commissionRateBasisPoints, minimumPurchaseAmountCents: createdStore.minimumPurchaseAmountCents, couponLimit: createdStore.couponLimit,
           },
         },
       });
