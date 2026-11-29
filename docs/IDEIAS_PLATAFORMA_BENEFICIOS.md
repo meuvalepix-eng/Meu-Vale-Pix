@@ -802,3 +802,12 @@ Esta seção registra alterações feitas na branch de desenvolvimento após a r
 - As alterações feitas nesta branch não foram mescladas na branch principal nem liberadas em produção.
 
 **Status:** primeira interface operacional de emissão de cupons conectada ao endpoint existente; identidade básica da aplicação alinhada ao novo produto; validação automatizada e ciclo de resgate ainda pendentes.
+
+### 20.5 Consulta operacional do QR Code e preparação do resgate
+
+- Foi criado `GET /api/cashier/coupons/[publicCode]` para a maquininha consultar um cupom após a leitura do QR Code.
+- A consulta exige sessão operacional ativa e restringe a busca à loja vinculada ao operador. Um cupom de outro estabelecimento não é revelado por esse endpoint.
+- A resposta informa situação, lote, prazo de resgate e eventual operação de pagamento já registrada, sem retornar a chave Pix completa.
+- A resposta informa se a chave Pix da loja emissora já possui validação de titularidade; enquanto não validada, a opção de transferência para a loja não pode ser iniciada.
+- Foi corrigida a marcação JSX do prazo de resgate no comprovante e a classe de impressão para ocultar os controles de tela na via impressa.
+- **Limite desta etapa:** o endpoint é somente de consulta. A confirmação das duas modalidades, a reserva transacional do prêmio, a integração de transferência e a conciliação antes da baixa definitiva ainda precisam ser implementadas e testadas. A chave Pix da loja continua sem validação automática de titularidade; não se deve habilitar a modalidade de mercadoria/transferência para a loja até existir essa validação.
