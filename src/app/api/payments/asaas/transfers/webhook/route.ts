@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
       select: {
         id: true, couponId: true, storeId: true, requestedById: true, kind: true, method: true, status: true,
         amountCents: true, providerTransferId: true, pixKeyCiphertext: true,
-        pixKeyType: true, pixKeyMasked: true, method: true,
+        pixKeyType: true, pixKeyMasked: true,
         store: { select: { name: true } },
         coupon: { select: { status: true, publicCode: true, batch: { select: { sequenceNumber: true } } } },
       },
