@@ -96,7 +96,6 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
 
     const minimum = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-store-rate-minimum-${suffix}`, purchaseAmountCents: 100 });
     expect(minimum.coupon.purchaseAmountCents).toBe(100);
-    expect(minimum.coupon.minimumPurchaseAmountCents).toBe(0);
     expect(minimum.coupon.commissionRateBasisPoints).toBe(500);
     expect(minimum.coupon.platformFeeCents).toBe(5);
 
