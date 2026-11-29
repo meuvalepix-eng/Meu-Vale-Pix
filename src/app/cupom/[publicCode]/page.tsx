@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 type PublicCoupon = {
@@ -79,7 +80,7 @@ export default function PublicCouponPage({ params }: { params: Promise<{ publicC
 
   return (
     <main className="page-shell site-page-shell">
-      <header className="site-header"><a href="/">MEU VALE PIX</a></header>
+      <header className="site-header"><Link href="/">MEU VALE PIX</Link></header>
       <section className="feature-card" aria-labelledby="coupon-lookup-heading">
         <span className="feature-label">Consulta pública · Somente leitura</span>
         <h1 id="coupon-lookup-heading">Consulta do cupom</h1>
