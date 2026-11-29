@@ -167,6 +167,47 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
     expect(new Set(providerMocks.createAsaasPixTransfer.mock.calls.map(([input]) => input.externalReference)).size).toBe(LOAD * 2);
   }, 180_000);
 
+  it("routes a customer goods redemption to the validated issuing-store Pix key", async () => {
+    const store = await authPrisma.store.findFirstOrThrow({
+      where: { id: { in: storeIds } },
+      select: { id: true, users: { where: { role: "CASHIER" }, select: { id: true }, take: 1 } },
+    });
+    const coupon = await authPrisma.coupon.create({
+      data: {
+        publicCode: `it-coupon-goods-${suffix}`,
+        idempotencyKey: `it-coupon-goods-idem-${suffix}`,
+        storeId: store.id,
+        issuedById: store.users[0]!.id,
+        batchId,
+        purchaseAmountCents: 4321,
+        commissionRateBasisPoints: 1000,
+        platformFeeCents: 432,
+        status: "WINNER",
+        customerRedemptionDeadline: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      },
+      select: { id: true },
+    });
+    couponIds.push(coupon.id);
+
+    const payout = await startCouponPixPayout({
+      couponId: coupon.id,
+      storeId: store.id,
+      actorId: store.users[0]!.id,
+      kind: "CUSTOMER_REDEMPTION",
+      method: "GOODS",
+    });
+
+    expect(payout.kind).toBe("CUSTOMER_REDEMPTION");
+    expect(payout.method).toBe("GOODS");
+    expect(payout.amountCents).toBe(4321);
+    expect(payout.pixKeyMasked).toBe("p***@example.test");
+    expect(providerMocks.createAsaasPixTransfer).toHaveBeenLastCalledWith(expect.objectContaining({
+      amountCents: 4321,
+      pixKey: `payout-store-${suffix}@example.test`,
+      pixKeyType: "EMAIL",
+    }));
+  });
+
   it("creates 300 independent store batch charges concurrently without mixing store balances", async () => {
     const storeBatch = await authPrisma.couponBatch.create({
       data: { sequenceNumber: 950_000 + Math.floor(Math.random() * 40_000), batchSize: 100_000, winnersPerBatch: 1, ruleVersion: 1 },
