@@ -96,7 +96,6 @@ export async function POST(request: NextRequest) {
         data: {
           name: parsed.data.name,
           commissionRateBasisPoints: parsed.data.commissionRateBasisPoints,
-          minimumPurchaseAmountCents: 0,
           couponBatchSize: parsed.data.couponBatchSize,
           couponWinnersPerBatch: parsed.data.couponWinnersPerBatch,
           couponLimit: parsed.data.couponLimit,
