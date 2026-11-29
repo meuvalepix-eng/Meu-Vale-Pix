@@ -16,8 +16,8 @@ O sistema atual é a **Plataforma de Benefícios**. Não há apostas numéricas,
 ## Regras fundamentais
 
 - Lotes e filas são independentes por loja. Todas as maquininhas da mesma loja compartilham a fila daquela loja.
-- A comissão é global, configurada pelo Administrador Geral por sete faixas de valor e compartilhada por todas as lojas. Não existe percentual individual nem valor mínimo por loja.
-- Percentuais globais entre 0,01% e 100%, com validação no servidor e auditoria. Não existe aprovação prévia obrigatória de combinações econômicas.
+- A comissão é global, configurada pelo Administrador Geral por nove faixas de valor, com percentuais de 10% a 2%, e compartilhada por todas as lojas. Não existe percentual individual nem valor mínimo por loja.
+- Os percentuais globais são fixos e progressivos: 10%, 9%, 8%, 7%, 6%, 5%, 4%, 3% e 2%. Não existe aprovação prévia obrigatória de combinações econômicas.
 - Alterações de lote e ganhadores valem para o próximo lote; lotes abertos preservam seu snapshot.
 - Cobrança da loja e pagamento de prêmio são fluxos financeiros separados.
 - A emissão e os pagamentos devem manter idempotência, isolamento transacional e conciliação com o provedor.
