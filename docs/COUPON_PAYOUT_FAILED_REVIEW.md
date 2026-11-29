@@ -1,0 +1,85 @@
+# Revisão e reprocessamento seguro de prêmios Pix com falha
+
+Status: desenho técnico pendente de implementação  
+Branch: work/benefits-platform-cleanup  
+Escopo: transferências Pix de prêmios de cupons pela integração Asaas.
+
+## 1. Comportamento existente confirmado na branch
+
+- A solicitação de prêmio é criada antes da chamada ao Asaas, com estado `PROCESSING`, referência externa e chave de idempotência.
+- O webhook não confia no estado informado no corpo da notificação: consulta a transferência diretamente no Asaas.
+- Antes de confirmar `PAID`, valida identificador, referência externa, modalidade Pix, valor e chave de destino.
+- O estado `DONE` confirma o pagamento; `FAILED` ou `CANCELLED` registra falha e o motivo informado pelo provedor.
+- A conciliação automática procura somente solicitações `PROCESSING` e `UNKNOWN`. Ela recupera transferências incertas por referência externa e não cria novas transferências.
+- A consulta administrativa de cupons já exibe estado, valor, motivo de falha e datas da solicitação/pagamento.
+- O modelo atual `CouponPayout` possui unicidade por cupom (`couponId`), por chave de idempotência e por referência externa. Não existe fluxo administrativo de reprocessamento.
+
+## 2. Regra de segurança
+
+**Nunca iniciar uma segunda transferência apenas porque a interface mostra `FAILED`, porque houve timeout, ou porque o usuário não recebeu o Pix.**
+
+Uma nova tentativa só poderá ser autorizada quando:
+1. A transferência anterior tiver sido localizada no Asaas pela referência exata ou pelo ID já persistido.
+2. A consulta canônica do Asaas confirmar estado terminal `FAILED` ou `CANCELLED`.
+3. Não houver outra transferência correspondente, resultado ambíguo, ou solicitação ainda em processamento.
+4. O ADMIN conferir o cupom, valor, destino Pix mascarado e motivo da falha.
+5. O ADMIN confirmar explicitamente a nova tentativa. A confirmação não poderá alterar a transferência antiga nem apagar seu histórico.
+
+Estados incertos, ausência de resultado na busca, múltiplas correspondências ou indisponibilidade do Asaas devem permanecer bloqueados para reenvio e seguir para revisão manual.
+
+## 3. Modelo técnico recomendado antes de implementar
+
+Não reutilizar o mesmo ID de transferência nem sobrescrever os dados da tentativa anterior.
+
+Criar histórico de tentativas associado a `CouponPayout` (por exemplo, `CouponPayoutTransferAttempt`) com:
+- número sequencial por solicitação;
+- chave de idempotência e referência externa exclusivas por tentativa;
+- provedor, ID da transferência, estado canônico e motivo de falha;
+- valor e snapshot do destino Pix (chave cifrada e máscara, seguindo o padrão atual);
+- datas de criação, envio, última conciliação e conclusão;
+- ADMIN que autorizou a nova tentativa e data/hora;
+- referência de auditoria para a tentativa anterior e para a decisão administrativa.
+
+A solicitação `CouponPayout` permanece como registro agregado do prêmio. A tentativa original e todas as seguintes permanecem imutáveis como histórico operacional, exceto atualizações de conciliação do próprio estado daquela tentativa. Somente uma tentativa pode estar em estado não terminal por solicitação.
+
+A chave de idempotência e a referência externa devem ser derivadas do ID da solicitação e do número da tentativa, e nunca reutilizadas entre tentativas. A restrição de uma única solicitação por cupom permanece.
+
+## 4. Fluxo administrativo proposto
+
+1. O ADMIN abre o prêmio com falha e vê o histórico completo das tentativas.
+2. O sistema consulta o Asaas e apresenta o estado canônico mais recente; a interface não pode aceitar um estado digitado pelo operador.
+3. Se a tentativa anterior não estiver comprovadamente terminal, a ação de reenvio fica indisponível.
+4. Se houver falha terminal confirmada, o ADMIN pode solicitar uma nova tentativa após conferir valor e destino.
+5. O servidor revalida permissões, bloqueia a solicitação em transação, verifica a tentativa anterior e registra ator, motivo e nova tentativa.
+6. O envio ao Asaas usa uma nova chave de idempotência e uma nova referência externa.
+7. Webhook e conciliação atualizam somente a tentativa correspondente; o prêmio agregado só passa a `PAID` após confirmação canônica `DONE` e validação do destino.
+8. Se duas ações administrativas concorrerem, somente uma poderá criar a próxima tentativa.
+
+A tela deve distinguir claramente:
+- `Falha confirmada pelo Asaas`;
+- `Aguardando conciliação`;
+- `Resultado inconclusivo — não reenviar`;
+- `Nova tentativa autorizada`;
+- `Prêmio pago`.
+
+## 5. Testes obrigatórios antes de liberar o recurso
+
+- `FAILED` canônico permite preparar uma nova tentativa somente após autorização ADMIN.
+- `CANCELLED` canônico segue a mesma revisão explícita.
+- `PENDING`, `IN_BANK_PROCESSING`, `UNKNOWN`, timeout e falha de consulta nunca permitem nova tentativa.
+- Busca com zero ou múltiplas correspondências nunca libera reenvio automaticamente.
+- Referências externas e chaves de idempotência são distintas em tentativas diferentes.
+- Webhook atrasado da tentativa anterior não altera a tentativa nova nem rebaixa prêmio já pago.
+- Apenas o ADMIN autorizado pode solicitar reprocessamento; CASHIER e STORE_ADMIN não podem.
+- Duas requisições administrativas simultâneas criam no máximo uma tentativa seguinte.
+- Valor e destino da nova tentativa correspondem ao snapshot aprovado; nenhuma chave Pix é trocada silenciosamente.
+- A confirmação `DONE` exige correspondência de valor e destino e gera um único recibo.
+- Histórico e auditoria preservam todas as tentativas, falhas e autorizações.
+- Testes de integração PostgreSQL cobrem locks, unicidade e concorrência.
+
+## 6. Limites e pendências
+
+- Este documento registra o desenho de segurança; não implementa reprocessamento.
+- Nenhuma transferência Pix é disparada por esta revisão.
+- Não se deve liberar uma nova tentativa até implementar o histórico de tentativas, a autorização ADMIN, a conciliação por tentativa e os testes acima.
+- Não executar deploy, migration em produção, nem alterar secrets sem autorização explícita.
