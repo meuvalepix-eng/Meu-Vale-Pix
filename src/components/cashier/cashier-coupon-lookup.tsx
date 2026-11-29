@@ -18,7 +18,7 @@ type CouponLookup = {
   redemption: {
     available: boolean;
     storePix: { available: boolean; destinationMasked: string | null; pixKeyType: string | null };
-    customerPix: { available: boolean };
+    customerPix: { available: boolean };\n    storeClaim: { available: boolean; destinationMasked: string | null };
     payout: null | {
       kind: string;
       method: string | null;
@@ -156,6 +156,44 @@ export function CashierCouponLookup() {
     }
   }
 
+  async function confirmExpiredStoreClaim() {
+    if (!result) return;
+    setSubmittingPayout(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/cashier/coupons/" + encodeURIComponent(result.coupon.code) + "/payout", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ kind: "STORE_EXPIRED_CLAIM" }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error ?? "Não foi possível iniciar o repasse à loja.");
+      setResult((current) => current ? {
+        ...current,
+        redemption: {
+          ...current.redemption,
+          storeClaim: { ...current.redemption.storeClaim, available: false },
+          payout: {
+            kind: "STORE_EXPIRED_CLAIM",
+            method: "PIX",
+            status: body.payout.status,
+            amountCents: body.payout.amountCents,
+            destinationMasked: body.payout.destinationMasked,
+            providerStatus: body.payout.providerStatus,
+            requestedAt: body.payout.requestedAt,
+            paidAt: null,
+          },
+        },
+      } : current);
+      setNotice(body.message ?? "Repasse à loja solicitado. Aguarde a confirmação da Asaas.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Falha ao iniciar o repasse à loja.");
+    } finally {
+      setSubmittingPayout(false);
+    }
+  }
+
   async function startScanner() {
     setError("");
     setNotice("");
@@ -251,6 +289,13 @@ export function CashierCouponLookup() {
           {result.coupon.drawnAt && <p>Sorteado em: {new Date(result.coupon.drawnAt).toLocaleString("pt-BR")}</p>}
           {result.coupon.redemptionDeadline && <p>Prazo do consumidor: <strong>{new Date(result.coupon.redemptionDeadline).toLocaleString("pt-BR")}</strong></p>}
           {result.redemption.payout && <p>Resgate: <strong>{result.redemption.payout.method === "GOODS" ? "Mercadoria / saque para a loja" : "Pix direto ao cliente"}</strong> · Situação: <strong>{result.redemption.payout.status === "PAID" ? "Pago" : result.redemption.payout.status === "FAILED" ? "Falha confirmada" : "Em processamento"}</strong>{result.redemption.payout.destinationMasked ? " · Destino " + result.redemption.payout.destinationMasked : ""}</p>}
+          {result.coupon.status === "STORE_CLAIMABLE" && !result.redemption.payout && <>
+            <p>O prazo de 30 dias para retirada pelo consumidor terminou. O prêmio pode ser repassado à chave Pix cadastrada da loja.</p>
+            <p>Destino: <strong>{result.redemption.storeClaim.destinationMasked ?? "Chave da loja não validada"}</strong></p>
+            {result.redemption.storeClaim.available
+              ? <button type="button" disabled={submittingPayout} onClick={() => void confirmExpiredStoreClaim()}>{submittingPayout ? "Solicitando…" : "Transferir prêmio para o Pix da loja"}</button>
+              : <p role="alert" className="note-inline form-feedback-error">A transferência fica indisponível até a chave Pix da loja ser cadastrada e sua titularidade confirmada pelo Administrador Geral.</p>}
+          </>}
           {result.coupon.status === "WINNER" && result.redemption.available && <>
             <p>Prêmio válido para resgate presencial nesta loja. Escolha exatamente uma modalidade:</p>
             <div className="round-actions cashier-coupon-redemption-options">
