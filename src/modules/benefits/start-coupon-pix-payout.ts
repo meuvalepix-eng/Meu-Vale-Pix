@@ -6,6 +6,7 @@ import { maskPixKey, parsePixKeyInput } from "@/lib/wallet/pix-key";
 import { createAsaasPixTransfer } from "@/modules/payments/asaas";
 
 type PayoutKind = "CUSTOMER_REDEMPTION" | "STORE_EXPIRED_CLAIM";
+type PayoutMethod = "GOODS" | "PIX";
 type PixKeyType = "CPF" | "CNPJ" | "EMAIL" | "PHONE" | "EVP";
 
 function payoutReference(couponId: string) {
@@ -14,17 +15,34 @@ function payoutReference(couponId: string) {
 }
 
 /**
- * Atomically reserves one payout against the winning coupon before calling Asaas.
- * If the provider request has an uncertain result, the record stays PROCESSING and
- * the reconciliation worker searches by externalReference; this function never retries it.
+ * Reserves exactly one payout for a coupon before calling Asaas.
+ * CUSTOMER_REDEMPTION/GOODS transfers to the validated issuing-store key;
+ * CUSTOMER_REDEMPTION/PIX transfers to the customer's supplied key;
+ * STORE_EXPIRED_CLAIM transfers to the validated issuing-store key after 30 days.
+ * Ambiguous provider outcomes remain PROCESSING for the independent reconciler.
  */
 export async function startCouponPixPayout(input: {
   couponId: string;
   storeId: string;
   actorId: string;
   kind: PayoutKind;
+  method?: PayoutMethod;
   customerPix?: { pixKey: string; pixKeyType: string };
 }) {
+  const method: PayoutMethod = input.kind === "STORE_EXPIRED_CLAIM"
+    ? "PIX"
+    : input.method ?? (input.customerPix ? "PIX" : "GOODS");
+
+  if (input.kind === "STORE_EXPIRED_CLAIM" && (input.customerPix || input.method === "GOODS")) {
+    throw new Error("COUPON_PAYOUT_METHOD_INVALID");
+  }
+  if (input.kind === "CUSTOMER_REDEMPTION" && method === "PIX" && !input.customerPix) {
+    throw new Error("COUPON_CUSTOMER_PIX_KEY_INVALID");
+  }
+  if (input.kind === "CUSTOMER_REDEMPTION" && method === "GOODS" && input.customerPix) {
+    throw new Error("COUPON_PAYOUT_METHOD_INVALID");
+  }
+
   const reserved = await authPrisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "Coupon" WHERE "id" = ${input.couponId} FOR UPDATE`;
 
@@ -34,7 +52,7 @@ export async function startCouponPixPayout(input: {
     });
     const roleAllowed = input.kind === "STORE_EXPIRED_CLAIM"
       ? actor?.role === "STORE_ADMIN"
-      : actor?.role === "STORE_ADMIN" || actor?.role === "CASHIER";
+      : actor?.role === "CASHIER";
     if (!actor || actor.status !== "ACTIVE"
       || !roleAllowed
       || (actor.storeId !== input.storeId && actor.administeredStore?.id !== input.storeId)) {
@@ -62,16 +80,20 @@ export async function startCouponPixPayout(input: {
 
     let pixKey: string;
     let pixKeyType: PixKeyType;
-    if (input.kind === "CUSTOMER_REDEMPTION") {
-      const parsed = parsePixKeyInput(input.customerPix);
-      if (!parsed) throw new Error("COUPON_CUSTOMER_PIX_KEY_INVALID");
-      pixKey = parsed.pixKey;
-      pixKeyType = parsed.pixKeyType;
-    } else {
+    let destinationMasked: string;
+    if (input.kind === "STORE_EXPIRED_CLAIM"
+      || (input.kind === "CUSTOMER_REDEMPTION" && method === "GOODS")) {
       const saved = await tx.storePixKey.findUnique({ where: { storeId: input.storeId } });
       if (!saved || !saved.validatedAt) throw new Error("STORE_PIX_KEY_NOT_VALIDATED");
       pixKey = decryptStorePixKey(saved.keyCiphertext);
       pixKeyType = saved.keyType as PixKeyType;
+      destinationMasked = saved.keyMasked;
+    } else {
+      const parsed = parsePixKeyInput(input.customerPix);
+      if (!parsed) throw new Error("COUPON_CUSTOMER_PIX_KEY_INVALID");
+      pixKey = parsed.pixKey;
+      pixKeyType = parsed.pixKeyType;
+      destinationMasked = maskPixKey(pixKey);
     }
 
     const externalReference = payoutReference(coupon.id);
@@ -81,16 +103,34 @@ export async function startCouponPixPayout(input: {
         storeId: coupon.storeId,
         requestedById: actor.id,
         kind: input.kind,
-        method: "PIX",
+        method,
         status: "PROCESSING",
         amountCents: coupon.purchaseAmountCents,
         idempotencyKey: "coupon-payout:" + coupon.id,
         externalReference,
         provider: "ASAAS",
         pixKeyCiphertext: encryptStorePixKey(pixKey),
-        pixKeyMasked: maskPixKey(pixKey),
+        pixKeyMasked: destinationMasked,
         pixKeyType,
         requestedAt: now,
+      },
+    });
+
+    await tx.auditEvent.create({
+      data: {
+        actorId: actor.id,
+        action: "COUPON_PAYOUT_REQUESTED",
+        entityType: "CouponPayout",
+        entityId: payout.id,
+        metadata: {
+          couponId: coupon.id,
+          storeId: coupon.storeId,
+          kind: input.kind,
+          method,
+          amountCents: coupon.purchaseAmountCents,
+          destinationMasked,
+          provider: "ASAAS",
+        },
       },
     });
     return { payout, pixKey, pixKeyType };
