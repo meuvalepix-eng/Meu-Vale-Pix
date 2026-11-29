@@ -28,6 +28,26 @@ type CouponLookup = {
       providerStatus: string | null;
       requestedAt: string | null;
       paidAt: string | null;
+      receipt: null | {
+        receiptCode: string;
+        version: number;
+        createdAt: string;
+        snapshot: {
+          receiptCode?: string;
+          status?: string;
+          storeName?: string;
+          couponCode?: string;
+          batchNumber?: number;
+          amountCents?: number;
+          operationKind?: string;
+          method?: string;
+          description?: string;
+          destinationMasked?: string | null;
+          providerTransferId?: string;
+          confirmedAt?: string;
+          digitalOnly?: boolean;
+        };
+      };
     };
   };
 };
@@ -67,6 +87,9 @@ export function CashierCouponLookup() {
   const [customerPixKey, setCustomerPixKey] = useState("");
   const [customerPixKeyType, setCustomerPixKeyType] = useState<"CPF" | "CNPJ" | "EMAIL" | "PHONE" | "EVP">("CPF");
   const [submittingPayout, setSubmittingPayout] = useState(false);
+  const [printingReceipt, setPrintingReceipt] = useState(false);
+  const [printNotice, setPrintNotice] = useState("");
+  const [printRequestId, setPrintRequestId] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const frameRef = useRef<number | null>(null);
@@ -85,6 +108,20 @@ export function CashierCouponLookup() {
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
     streamRef.current?.getTracks().forEach((track) => track.stop());
   }, []);
+
+  useEffect(() => {
+    function onPrintResult(event: Event) {
+      const detail = (event as CustomEvent<{ requestId: string; success: boolean; error?: string }>).detail;
+      if (!detail || detail.requestId !== printRequestId) return;
+      setPrintingReceipt(false);
+      setPrintRequestId(null);
+      setPrintNotice(detail.success
+        ? "Duas vias do comprovante foram enviadas à impressora."
+        : (detail.error ?? "Falha na impressão. Confira a impressora e tente reimprimir."));
+    }
+    window.addEventListener("mvp:receipt-print-result", onPrintResult);
+    return () => window.removeEventListener("mvp:receipt-print-result", onPrintResult);
+  }, [printRequestId]);
 
   async function lookup(rawCode: string) {
     const normalized = rawCode.trim();
@@ -108,6 +145,39 @@ export function CashierCouponLookup() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao consultar o cupom.");
     } finally { setLoading(false); }
+  }
+
+  function printConfirmedReceipt() {
+    const receipt = result?.redemption.payout?.receipt;
+    if (!receipt || result?.redemption.payout?.status !== "PAID") return;
+    const bridge = (window as Window & {
+      AndroidPrinter?: { imprimirReciboJson: (json: string, requestId: string) => void };
+    }).AndroidPrinter;
+    if (!bridge) {
+      setPrintNotice("A impressão física está disponível somente no APK Meu Vale Pix com impressora térmica configurada.");
+      return;
+    }
+    const requestId = crypto.randomUUID();
+    setPrintingReceipt(true);
+    setPrintNotice("");
+    setPrintRequestId(requestId);
+    try {
+      bridge.imprimirReciboJson(JSON.stringify({
+        ...receipt.snapshot,
+        receiptCode: receipt.receiptCode,
+        status: receipt.snapshot.status ?? "PAID",
+        version: receipt.version,
+      }), requestId);
+    } catch {
+      setPrintingReceipt(false);
+      setPrintRequestId(null);
+      setPrintNotice("Não foi possível iniciar a impressão. Confira a impressora e tente novamente.");
+    }
+  }
+
+  async function refreshCoupon() {
+    if (!code) return;
+    await lookup(code);
   }
 
   async function confirmRedemption() {
@@ -143,6 +213,7 @@ export function CashierCouponLookup() {
             providerStatus: body.payout.providerStatus,
             requestedAt: body.payout.requestedAt,
             paidAt: null,
+            receipt: null,
           },
         },
       } : current);
@@ -251,6 +322,17 @@ export function CashierCouponLookup() {
           {result.coupon.drawnAt && <p>Sorteado em: {new Date(result.coupon.drawnAt).toLocaleString("pt-BR")}</p>}
           {result.coupon.redemptionDeadline && <p>Prazo do consumidor: <strong>{new Date(result.coupon.redemptionDeadline).toLocaleString("pt-BR")}</strong></p>}
           {result.redemption.payout && <p>Resgate: <strong>{result.redemption.payout.method === "GOODS" ? "Mercadoria / pagamento à loja" : "Pix direto ao cliente"}</strong> · Situação: <strong>{result.redemption.payout.status === "PAID" ? "Pago" : result.redemption.payout.status === "FAILED" ? "Falha confirmada" : "Em processamento"}</strong>{result.redemption.payout.destinationMasked ? " · Destino " + result.redemption.payout.destinationMasked : ""}</p>}
+          {result.redemption.payout && result.redemption.payout.status !== "PAID" && <button type="button" disabled={loading} onClick={() => void refreshCoupon()}>{loading ? "Atualizando…" : "Atualizar situação do pagamento"}</button>}
+          {result.redemption.payout?.status === "PAID" && result.redemption.payout.receipt && <>
+            <div className="round-option" aria-label="Comprovante de pagamento confirmado">
+              <strong>Comprovante {result.redemption.payout.receipt.receiptCode}</strong>
+              <p>Pagamento confirmado em {new Date(result.redemption.payout.receipt.snapshot.confirmedAt ?? result.redemption.payout.paidAt ?? result.redemption.payout.receipt.createdAt).toLocaleString("pt-BR")}.</p>
+              <p>O recibo contém duas vias: cliente e loja.</p>
+            </div>
+            <button type="button" disabled={printingReceipt} onClick={printConfirmedReceipt}>{printingReceipt ? "Imprimindo duas vias…" : "Imprimir / reimprimir duas vias"}</button>
+          </>}
+          {result.redemption.payout?.status === "PAID" && !result.redemption.payout.receipt && <p className="note-inline">Pagamento confirmado. Este resgate é anterior ao registro de comprovantes digitais e não possui recibo persistido para impressão.</p>}
+          {printNotice && <p role="status" className="note-inline">{printNotice}</p>}
           {result.coupon.status === "WINNER" && result.redemption.available && <>
             <p>Prêmio válido para resgate presencial nesta loja. Escolha exatamente uma modalidade:</p>
             <div className="round-actions cashier-coupon-redemption-options">
