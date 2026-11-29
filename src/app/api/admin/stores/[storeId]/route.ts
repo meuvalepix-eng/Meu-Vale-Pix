@@ -15,6 +15,7 @@ const updateSchema = z.object({
   minimumPurchaseAmountCents: z.number().int().min(1).max(2147483647),
   couponBatchSize: z.number().int().min(1).max(100000),
   couponWinnersPerBatch: z.number().int().min(1).max(100000),
+  couponLimit: z.number().int().min(1).max(100000),
   storePixKey: z.string().trim().min(3).max(200).optional(),
   storePixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]).optional(),
   storePixKeyOwnershipConfirmed: z.boolean().optional(),
@@ -60,7 +61,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const updated = await authPrisma.$transaction(async (tx) => {
       const previous = await tx.store.findUnique({
         where: { id: storeId },
-        select: { id: true, name: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true },
+        select: { id: true, name: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true },
       });
       if (!previous) throw new Error("NOT_FOUND");
       const store = await tx.store.update({
@@ -70,10 +71,11 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           minimumPurchaseAmountCents: parsed.data.minimumPurchaseAmountCents,
           couponBatchSize: parsed.data.couponBatchSize,
           couponWinnersPerBatch: parsed.data.couponWinnersPerBatch,
+          couponLimit: parsed.data.couponLimit,
           ...(previous.couponBatchSize !== parsed.data.couponBatchSize || previous.couponWinnersPerBatch !== parsed.data.couponWinnersPerBatch
             ? { couponDrawRuleVersion: { increment: 1 } } : {}),
         },
-        select: { id: true, name: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true },
+        select: { id: true, name: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true },
       });
       let pixKeyAudit: { before: string | null; after: string | null; type: string | null; ownershipVerified: boolean } | null = null;
       if (parsedPixKey) {
@@ -101,6 +103,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
           couponBatchSizeAfter: store.couponBatchSize,
           couponWinnersPerBatchBefore: previous.couponWinnersPerBatch,
           couponWinnersPerBatchAfter: store.couponWinnersPerBatch,
+          couponLimitBefore: previous.couponLimit,
+          couponLimitAfter: store.couponLimit,
           couponDrawRuleVersion: store.couponDrawRuleVersion,
           storePixKey: pixKeyAudit,
         },
