@@ -179,7 +179,7 @@ export function ThermalReceipt({
         </section>
 
         <div className="thermal-receipt-divider" />
-        {cashierLabel && <p className="thermal-receipt-customer thermal-receipt-cashier"><strong>CAMBISTA: {cashierLabel}</strong></p>}
+        {cashierLabel && <p className="thermal-receipt-customer thermal-receipt-cashier"><strong>OPERADOR: {cashierLabel}</strong></p>}
         <section className="thermal-receipt-items">
           <strong className="thermal-receipt-section-title">APOSTAS</strong>
           {entries.map((entry, index) => (
