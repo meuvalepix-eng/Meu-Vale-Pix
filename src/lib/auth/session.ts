@@ -41,7 +41,9 @@ export async function getSessionUser(token: string | undefined) {
     where: { tokenHash: hashSessionToken(token), revokedAt: null, expiresAt: { gt: new Date() } },
     select: { user: { select: { id: true, username: true, role: true, status: true, mustChangePassword: true, storeId: true } } },
   });
-  if (!session || session.user.status !== "ACTIVE") return null;
+  // PLAYER belongs to the retired numeric-game product. Keep historical rows,
+  // but do not issue or honor interactive sessions for that legacy role.
+  if (!session || session.user.status !== "ACTIVE" || session.user.role === "PLAYER") return null;
   return session.user;
 }
 
