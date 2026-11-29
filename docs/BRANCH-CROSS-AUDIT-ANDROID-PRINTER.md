@@ -1,27 +1,27 @@
-# Cruzamento técnico — APK anterior x APK integrado Super Quina
+# Cruzamento técnico — APK anterior x APK integrado aplicativo legado de impressão
 
 Data: 09/11/2026
 
 ## Branches comparadas
-- APK anterior: `feature/superquina-bluetooth-printer`
-- Projeto integrado atual: `feature/superquina-rawbt-rebuild`
+- APK anterior: `feature/meuvalepix-bluetooth-printer`
+- Projeto integrado atual: `feature/meuvalepix-rawbt-rebuild`
 
 As branches divergiram: a integrada está 149 commits à frente e 54 atrás da anterior no comparativo consultado. Não fazer merge integral. Transportar seletivamente componentes e comportamentos para não regredir o site.
 
 ## Arquitetura do APK anterior
-O diretório `superquina-print-bridge/` contém um app Android Kotlin independente com duas entradas:
+O diretório `meuvalepix-print-bridge/` contém um app Android Kotlin independente com duas entradas:
 1. Compartilhamento Android ACTION_SEND/text/plain: recebe JSON/texto, seleciona dispositivo pareado, conecta por Bluetooth Classic RFCOMM/SPP e gera ESC/POS com QR Code.
 2. Android Print Framework: recebe PDF do diálogo nativo, rasteriza cada página para monocromático e transmite raster ESC/POS por Bluetooth.
 
-O app persiste o endereço selecionado em SharedPreferences e solicita BLUETOOTH_CONNECT no Android 12+. Para o fluxo PDF, o usuário precisa ativar manualmente o serviço Super Quina nas configurações Android de impressão. O workflow usava Java 17, Gradle 8.9 e Android SDK 35; o artefato `superquina-print-bridge-debug` foi gerado.
+O app persiste o endereço selecionado em SharedPreferences e solicita BLUETOOTH_CONNECT no Android 12+. Para o fluxo PDF, o usuário precisa ativar manualmente o serviço aplicativo legado de impressão nas configurações Android de impressão. O workflow usava Java 17, Gradle 8.9 e Android SDK 35; o artefato `meuvalepix-print-bridge-debug` foi gerado.
 
 ## Arquitetura integrada atual
-A branch atual usa Capacitor 7 e carrega o site hospedado em `https://superquina.com`. A interface `ThermalBluetoothPrinter` lista impressoras pareadas, permite conectar, desconectar, testar e selecionar perfis 58/80 mm. O fluxo de impressão busca o recibo oficial autenticado, gera bytes ESC/POS no TypeScript, reserva um trabalho no backend e envia Base64 ao plugin Android `SuperQuinaPrinterPlugin`. O plugin implementa RFCOMM/SPP, fila serial, timeout, fallback de socket e envio em blocos.
+A branch atual usa Capacitor 7 e carrega o site hospedado em `https://meuvalepix.com.br`. A interface `ThermalBluetoothPrinter` lista impressoras pareadas, permite conectar, desconectar, testar e selecionar perfis 58/80 mm. O fluxo de impressão busca o recibo oficial autenticado, gera bytes ESC/POS no TypeScript, reserva um trabalho no backend e envia Base64 ao plugin Android `PrinterBridgeLegadoPrinterPlugin`. O plugin implementa RFCOMM/SPP, fila serial, timeout, fallback de socket e envio em blocos.
 
 ## Falha concreta identificada e corrigida
 O arquivo `src/modules/printing/client/print-official-purchase-receipt.ts` ainda importava `getRawBtPrinter` de `rawbt-printer-bridge`, embora a pasta antiga tivesse sido removida. Isso deixava o fluxo apontando para um módulo inexistente e podia bloquear typecheck/build.
 
-Correção já aplicada nesta branch: import e chamada migrados para `getSuperQuinaPrinter` de `superquina-printer-bridge`.
+Correção já aplicada nesta branch: import e chamada migrados para `getPrinterBridgeLegadoPrinter` de `meuvalepix-printer-bridge`.
 
 ## Outras causas prováveis da falha de integração
 
@@ -53,7 +53,7 @@ Pendência: gerar e versionar o lockfile em ambiente Node real, sem edição man
 ### F. Gatilho do build
 O workflow atual dispara em push para main, PR para main ou execução manual. Ele não dispara automaticamente em push na branch de trabalho.
 
-Melhoria recomendada: incluir `feature/superquina-rawbt-rebuild` no gatilho push durante o desenvolvimento.
+Melhoria recomendada: incluir `feature/meuvalepix-rawbt-rebuild` no gatilho push durante o desenvolvimento.
 
 ### G. Jogador e cambista
 O componente Bluetooth está visivelmente montado em `PlayerPurchaseReceipt`. Confirmar se o fluxo de recibo do cambista também passa pelo mesmo componente/rota antes de declarar integração completa do site.
@@ -123,7 +123,7 @@ O produto Android não é um aplicativo público e não terá fluxo de impressã
 
 ### Alterações aplicadas nesta etapa
 
-- `capacitor.config.ts`: URL inicial do WebView alterada para `https://superquina.com/cashier-app-login`; nome do app ajustado para “Super Quina Cambista”.
+- `capacitor.config.ts`: URL inicial do WebView alterada para `https://meuvalepix.com.br/cashier-app-login`; nome do app ajustado para “aplicativo legado de impressão Cambista”.
 - `src/app/cashier/page.tsx`: painel recolhível de configuração Bluetooth inserido em `footerContent`, antes do botão Sair.
 - `src/components/receipts/thermal-bluetooth-printer.tsx`: componente permite uso sem compra ativa para configurar, conectar e testar; a ação “Imprimir recibo” só aparece quando há um `purchaseId`, dentro do recibo oficial.
 
