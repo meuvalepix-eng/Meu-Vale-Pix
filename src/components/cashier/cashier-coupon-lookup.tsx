@@ -203,6 +203,31 @@ export function CashierCouponLookup() {
   }
 
   useEffect(() => {
+    if (!pendingAutoPrintCoupon) return;
+    let active = true;
+    const refreshStatus = async () => {
+      try {
+        const response = await fetch("/api/cashier/coupons/" + encodeURIComponent(pendingAutoPrintCoupon), { cache: "no-store" });
+        if (!response.ok) return;
+        const body = await response.json() as CouponLookup;
+        if (!active || body.coupon.code !== pendingAutoPrintCoupon) return;
+        setResult(body);
+        if (body.redemption.payout?.status === "FAILED" ||
+            (body.redemption.payout?.status === "PAID" && !body.redemption.payout.receipt)) {
+          setPendingAutoPrintCoupon(null);
+        }
+      } catch {
+        // Keep polling; a transient network error must not change the payment state.
+      }
+    };
+    const interval = window.setInterval(() => void refreshStatus(), 4_000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [pendingAutoPrintCoupon]);
+
+  useEffect(() => {
     const payout = result?.redemption.payout;
     const receipt = payout?.receipt;
     if (!result || pendingAutoPrintCoupon !== result.coupon.code || payout?.status !== "PAID" || !receipt) return;
