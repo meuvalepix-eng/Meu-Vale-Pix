@@ -43,7 +43,7 @@ export function StorePixKeyManager() {
     <section className="feature-card" aria-labelledby="store-pix-key-heading">
       <span className="feature-label">Dados para recebimento</span>
       <h2 id="store-pix-key-heading">Chave Pix da loja</h2>
-      <p>Cadastre a chave Pix que será usada somente para o acerto de prêmios expirados, após o prazo de resgate do consumidor.</p>
+      <p>Esta é a chave de destino dos repasses à loja: quando o prêmio for entregue em mercadoria e quando o consumidor não retirar o prêmio em até 30 dias.</p>
       {loading ? <p>Consultando chave cadastrada…</p> : saved ? (
         <div className="round-option">
           <strong>{saved.keyMasked}</strong>
