@@ -98,6 +98,55 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     expect(issued.coupon.platformFeeCents).toBe(250);
   });
 
+  it("keeps an open batch unchanged and applies edited store rules to the next batch", async () => {
+    const adminId = `it-rules-admin-${suffix}`;
+    const cashierId = `it-rules-cashier-${suffix}`;
+    userIds.push(adminId, cashierId);
+    await authPrisma.user.create({ data: { id: adminId, username: adminId, passwordHash: "integration-test", role: "STORE_ADMIN" } });
+    const store = await authPrisma.store.create({
+      data: {
+        name: "Per Store Draw Rules Integration Store",
+        adminUserId: adminId,
+        commissionRateBasisPoints: 400,
+        minimumPurchaseAmountCents: 100,
+        couponBatchSize: 2,
+        couponWinnersPerBatch: 1,
+      },
+    });
+    storeIds.push(store.id);
+    await authPrisma.user.create({ data: { id: cashierId, username: cashierId, passwordHash: "integration-test", role: "CASHIER", storeId: store.id } });
+
+    const first = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-rules-first-${suffix}`, purchaseAmountCents: 1000 });
+    expect(first.batch?.batchSize).toBe(2);
+    expect(first.batch?.winnersPerBatch).toBe(1);
+
+    await authPrisma.store.update({
+      where: { id: store.id },
+      data: { couponBatchSize: 3, couponWinnersPerBatch: 2, couponDrawRuleVersion: { increment: 1 } },
+    });
+
+    const second = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-rules-second-${suffix}`, purchaseAmountCents: 2000 });
+    expect(second.batch?.status).toBe("DRAWN");
+    expect(second.batch?.batchSize).toBe(2);
+    expect(second.batch?.winnersPerBatch).toBe(1);
+    expect(await authPrisma.coupon.count({ where: { batchId: first.batch!.id, status: "WINNER" } })).toBe(1);
+
+    const nextQueue = await authPrisma.couponQueueState.findUniqueOrThrow({ where: { id: store.id } });
+    const nextBatch = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: nextQueue.currentBatchId! } });
+    expect(nextBatch.batchSize).toBe(3);
+    expect(nextBatch.winnersPerBatch).toBe(2);
+    expect(nextBatch.ruleVersion).toBe(2);
+
+    for (let index = 0; index < 3; index += 1) {
+      await issueCoupon({
+        issuedById: cashierId,
+        idempotencyKey: `it-rules-next-${suffix}-${index}`,
+        purchaseAmountCents: 3000 + index,
+      });
+    }
+    expect(await authPrisma.coupon.count({ where: { batchId: nextBatch.id, status: "WINNER" } })).toBe(2);
+  });
+
   it("issues 1,000 coupons concurrently across 20 independent stores without duplicates or lost slots", async () => {
     const cashiers: Array<{ id: string; storeId: string }> = [];
 
