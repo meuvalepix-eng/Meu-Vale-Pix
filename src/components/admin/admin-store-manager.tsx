@@ -154,7 +154,13 @@ export function AdminStoreManager() {
       <label>Percentual devido à plataforma (%)
         <input type="number" inputMode="decimal" min="0.01" max="100" step="0.01" value={form.commissionPercent} onChange={(event) => setForm({ ...form, commissionPercent: event.target.value })} required />
       </label>
-      <label>Quantidade de compras por lote\n        <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={form.couponBatchSize} onChange={(event) => setForm({ ...form, couponBatchSize: event.target.value })} required />\n      </label>\n      <label>Quantidade de prêmios/ganhadores por lote\n        <input type="number" inputMode="numeric" min="1" max={form.couponBatchSize || "1"} step="1" value={form.couponWinnersPerBatch} onChange={(event) => setForm({ ...form, couponWinnersPerBatch: event.target.value })} required />\n      </label>\n      <label>Compra mínima para gerar cupom (R$)
+      <label>Quantidade de compras por lote
+        <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={form.couponBatchSize} onChange={(event) => setForm({ ...form, couponBatchSize: event.target.value })} required />
+      </label>
+      <label>Quantidade de prêmios/ganhadores por lote
+        <input type="number" inputMode="numeric" min="1" max={form.couponBatchSize || "1"} step="1" value={form.couponWinnersPerBatch} onChange={(event) => setForm({ ...form, couponWinnersPerBatch: event.target.value })} required />
+      </label>
+      <label>Compra mínima para gerar cupom (R$)
         <input type="number" inputMode="decimal" min="0.01" step="0.01" value={form.minimumPurchaseAmount} onChange={(event) => setForm({ ...form, minimumPurchaseAmount: event.target.value })} required />
       </label>
       <label>Tipo da chave Pix da loja
