@@ -1,3 +1,5 @@
+> **DOCUMENTO HISTÓRICO — NÃO É A ESPECIFICAÇÃO OPERACIONAL ATUAL.** Este arquivo descreve partes do sistema numérico anterior e foi preservado para rastreabilidade. Para a Plataforma de Benefícios, consulte README.md, ARCHITECTURE.md e docs/IDEIAS_PLATAFORMA_BENEFICIOS.md. Não reative fluxos, perfis ou endpoints descritos aqui sem nova decisão de produto.
+
 # Regras históricas — módulo numérico legado
 
 **Arquivo histórico do módulo numérico legado.** Não utilizar estas regras para desenvolver o Meu Vale Pix. A referência funcional vigente é `docs/IDEIAS_PLATAFORMA_BENEFICIOS.md`.
