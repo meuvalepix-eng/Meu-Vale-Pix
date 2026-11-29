@@ -35,6 +35,31 @@ export function calculateAveragePurchaseCents(amounts: number[]) {
   return { totalPurchaseAmountCents: total, averagePurchaseAmountCents: average };
 }
 
+export const PLATFORM_COMMISSION_BANDS = [
+  { key: "1_20", minCents: 100, maxCents: 2000 },
+  { key: "20_50", minCents: 2001, maxCents: 5000 },
+  { key: "50_100", minCents: 5001, maxCents: 10000 },
+  { key: "100_200", minCents: 10001, maxCents: 20000 },
+  { key: "200_500", minCents: 20001, maxCents: 50000 },
+  { key: "500_1000", minCents: 50001, maxCents: 100000 },
+  { key: "over_1000", minCents: 100001, maxCents: null },
+] as const;
+
+export type PlatformCommissionConfig = { version: 1; ratesBasisPoints: number[] };
+
+export function resolvePlatformCommissionRate(amountCents: number, config: PlatformCommissionConfig) {
+  if (!Number.isSafeInteger(amountCents) || amountCents < 100 || !Array.isArray(config.ratesBasisPoints)
+    || config.ratesBasisPoints.length !== PLATFORM_COMMISSION_BANDS.length
+    || config.ratesBasisPoints.some((rate) => !Number.isSafeInteger(rate) || rate < 1 || rate > 10000)) {
+    throw new Error("COUPON_PLATFORM_COMMISSION_NOT_CONFIGURED");
+  }
+  const index = PLATFORM_COMMISSION_BANDS.findIndex((band) =>
+    amountCents >= band.minCents && (band.maxCents === null || amountCents <= band.maxCents)
+  );
+  if (index < 0) throw new Error("COUPON_PLATFORM_COMMISSION_NOT_CONFIGURED");
+  return config.ratesBasisPoints[index]!;
+}
+
 export function calculatePlatformFeeCents(amountCents: number, rateBasisPoints: number) {
   const numerator = BigInt(amountCents) * BigInt(rateBasisPoints);
   const fee = (numerator + 5_000n) / 10_000n;
@@ -55,7 +80,7 @@ export async function issueCoupon(input: {
     || input.idempotencyKey.length < 16
     || input.idempotencyKey.length > 200
     || !Number.isSafeInteger(input.purchaseAmountCents)
-    || input.purchaseAmountCents <= 0
+    || input.purchaseAmountCents < 100
     || input.purchaseAmountCents > MAX_INT) {
     throw new Error("COUPON_ISSUE_INPUT_INVALID");
   }
@@ -77,8 +102,7 @@ export async function issueCoupon(input: {
         select: {
           id: true,
           status: true,
-          commissionRateBasisPoints: true,
-          minimumPurchaseAmountCents: true,
+
           couponLimit: true,
           couponBatchSize: true,
           couponWinnersPerBatch: true,
@@ -95,14 +119,16 @@ export async function issueCoupon(input: {
         return { coupon: existing, batch, replayed: true };
       }
 
-      if (input.purchaseAmountCents < store.minimumPurchaseAmountCents) {
-        throw new Error("COUPON_PURCHASE_BELOW_STORE_MINIMUM");
+      const commissionSetting = await tx.setting.findUnique({ where: { key: "coupon.platform.commission.bands.v1" } });
+      let commissionConfig: PlatformCommissionConfig | null = null;
+      try {
+        commissionConfig = commissionSetting ? JSON.parse(commissionSetting.value) as PlatformCommissionConfig : null;
+      } catch {
+        commissionConfig = null;
       }
-
-      const platformFeeCents = calculatePlatformFeeCents(
-        input.purchaseAmountCents,
-        store.commissionRateBasisPoints,
-      );
+      if (!commissionConfig) throw new Error("COUPON_PLATFORM_COMMISSION_NOT_CONFIGURED");
+      const commissionRateBasisPoints = resolvePlatformCommissionRate(input.purchaseAmountCents, commissionConfig);
+      const platformFeeCents = calculatePlatformFeeCents(input.purchaseAmountCents, commissionRateBasisPoints);
       if (platformFeeCents > 0) {
         const reserved = await tx.store.updateMany({
           where: {
@@ -195,8 +221,8 @@ export async function issueCoupon(input: {
           issuedById: actor.id,
           batchId: slot.currentBatchId,
           purchaseAmountCents: input.purchaseAmountCents,
-          minimumPurchaseAmountCents: store.minimumPurchaseAmountCents,
-          commissionRateBasisPoints: store.commissionRateBasisPoints,
+          minimumPurchaseAmountCents: 0,
+          commissionRateBasisPoints,
           platformFeeCents,
         },
       });
