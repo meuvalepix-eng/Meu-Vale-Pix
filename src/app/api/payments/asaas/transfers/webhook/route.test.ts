@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   payoutUpdate: vi.fn(),
   payoutFindInTx: vi.fn(),
   auditCreate: vi.fn(),
+  receiptUpsert: vi.fn(),
   transaction: vi.fn(),
 }));
 vi.mock("@/lib/auth/session", () => ({
@@ -33,7 +34,9 @@ describe("Asaas coupon transfer webhook", () => {
       id: "payout-1", couponId: "coupon-1", storeId: "store-1", requestedById: "cashier-1",
       kind: "CUSTOMER_REDEMPTION", status: "PROCESSING", amountCents: 2500,
       providerTransferId: "transfer-1", pixKeyCiphertext: "ciphertext", pixKeyType: "EMAIL",
-      coupon: { status: "WINNER" },
+      pixKeyMasked: "cu***@example.test", method: "PIX",
+      store: { name: "Loja Teste" },
+      coupon: { status: "WINNER", publicCode: "CUPOM-TESTE", batch: { sequenceNumber: 3 } },
     });
     mocks.eventFind.mockResolvedValue(null);
     mocks.eventUpsert.mockResolvedValue({});
@@ -47,6 +50,7 @@ describe("Asaas coupon transfer webhook", () => {
       asaasWebhookEvent: { findUnique: mocks.eventFind, upsert: mocks.eventUpsert, update: mocks.eventUpdate },
       coupon: { updateMany: mocks.couponUpdateMany, findUnique: mocks.couponFind },
       couponPayout: { update: mocks.payoutUpdate, findUnique: mocks.payoutFindInTx },
+      couponPayoutReceipt: { upsert: mocks.receiptUpsert },
       auditEvent: { create: mocks.auditCreate },
     };
     mocks.transaction.mockImplementation(async (callback: (value: typeof tx) => unknown) => callback(tx));
@@ -86,6 +90,20 @@ describe("Asaas coupon transfer webhook", () => {
     }));
     expect(mocks.payoutUpdate).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ status: "PAID", providerStatus: "DONE", providerTransferId: "transfer-1" }),
+    }));
+    expect(mocks.receiptUpsert).toHaveBeenCalledWith(expect.objectContaining({
+      where: { payoutId: "payout-1" },
+      create: expect.objectContaining({
+        storeId: "store-1",
+        snapshot: expect.objectContaining({
+          status: "PAID",
+          storeName: "Loja Teste",
+          couponCode: "CUPOM-TESTE",
+          amountCents: 2500,
+          description: "Valor integral do prêmio transferido ao consumidor por Pix.",
+        }),
+      }),
+      update: {},
     }));
   });
 
