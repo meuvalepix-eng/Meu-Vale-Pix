@@ -103,6 +103,19 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     const secondBand = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-store-rate-second-${suffix}`, purchaseAmountCents: 5000 });
     expect(secondBand.coupon.commissionRateBasisPoints).toBe(500);
     expect(secondBand.coupon.platformFeeCents).toBe(250);
+
+    await authPrisma.store.update({
+      where: { id: store.id },
+      data: { commissionRateBasisPoints: 800 },
+    });
+    const afterRateChange = await issueCoupon({
+      issuedById: cashierId,
+      idempotencyKey: `it-store-rate-updated-${suffix}`,
+      purchaseAmountCents: 5000,
+    });
+    expect(secondBand.coupon.commissionRateBasisPoints).toBe(500);
+    expect(afterRateChange.coupon.commissionRateBasisPoints).toBe(800);
+    expect(afterRateChange.coupon.platformFeeCents).toBe(400);
   });
 
   it("does not reserve billing slots for a 0.01% fee rounded to zero cents", async () => {
