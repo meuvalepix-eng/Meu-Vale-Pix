@@ -31,7 +31,7 @@ O app anterior recebia intents Android e trabalhos PDF do Android Print Framewor
 Decisão: o botão de impressão do APK integrado deve usar diretamente o plugin Capacitor SPP. Não depender de `window.print()` para Bluetooth.
 
 ### B. Transporte duplicado no APK anterior
-O app anterior implementa RFCOMM tanto em `MainActivity` quanto em `SuperquinaPrintService`. São dois caminhos independentes. Não copiar ambos para o app integrado.
+O app anterior implementa RFCOMM tanto em `MainActivity` quanto em `PrinterBridgeLegadoPrintService`. São dois caminhos independentes. Não copiar ambos para o app integrado.
 
 Decisão: um único transporte SPP no plugin nativo.
 
