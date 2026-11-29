@@ -4,7 +4,6 @@ import { Prisma } from "@/generated/prisma/client";
 import { authPrisma } from "@/lib/auth/session";
 
 const MAX_INT = 2_147_483_647;
-const GLOBAL_DRAW_CONFIG_ID = "global";
 
 function makePublicCode() {
   return randomBytes(18).toString("base64url");
@@ -71,6 +70,8 @@ export async function issueCoupon(input: {
         throw new Error("COUPON_ISSUER_FORBIDDEN");
       }
 
+      // Serialize this store only before reading its mutable rules. Other stores remain independent.
+      await tx.$queryRaw`SELECT "id" FROM "Store" WHERE "id" = ${actor.storeId} FOR UPDATE`;
       const store = await tx.store.findUnique({
         where: { id: actor.storeId },
         select: {
@@ -79,12 +80,12 @@ export async function issueCoupon(input: {
           commissionRateBasisPoints: true,
           minimumPurchaseAmountCents: true,
           couponLimit: true,
+          couponBatchSize: true,
+          couponWinnersPerBatch: true,
+          couponDrawRuleVersion: true,
         },
       });
       if (!store || store.status !== "ACTIVE") throw new Error("COUPON_STORE_INACTIVE");
-
-      // Serialize this store only; other stores can issue coupons concurrently.
-      await tx.$queryRaw`SELECT "id" FROM "Store" WHERE "id" = ${store.id} FOR UPDATE`;
       const existing = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
       if (existing) {
         if (existing.storeId !== store.id || existing.issuedById !== actor.id) {
@@ -133,15 +134,13 @@ export async function issueCoupon(input: {
       let queue = await tx.couponQueueState.findUnique({ where: { id: store.id } });
       if (!queue) {
         // First issuance initializes this store's independent sequence.
-        const configs = await tx.$queryRaw<Array<{
-          batchSize: number;
-          winnersPerBatch: number;
-          version: number;
-        }>>`SELECT "batchSize", "winnersPerBatch", "version"
-             FROM "CouponDrawConfig" WHERE "id" = ${GLOBAL_DRAW_CONFIG_ID} FOR SHARE`;
-        const rule = configs[0];
-        if (!rule || rule.batchSize < 1 || rule.winnersPerBatch < 1 || rule.winnersPerBatch > rule.batchSize) {
-          throw new Error("COUPON_DRAW_CONFIG_UNAVAILABLE");
+        const rule = {
+          batchSize: store.couponBatchSize,
+          winnersPerBatch: store.couponWinnersPerBatch,
+          version: store.couponDrawRuleVersion,
+        };
+        if (rule.batchSize < 1 || rule.winnersPerBatch < 1 || rule.winnersPerBatch > rule.batchSize) {
+          throw new Error("COUPON_STORE_DRAW_CONFIG_INVALID");
         }
         const firstBatch = await tx.couponBatch.create({
           data: {
@@ -247,19 +246,16 @@ export async function issueCoupon(input: {
           },
         });
 
-        // Lock the singleton config while taking the next batch's immutable snapshot.
-        const configs = await tx.$queryRaw<Array<{
-          batchSize: number;
-          winnersPerBatch: number;
-          version: number;
-        }>>`
-          SELECT "batchSize", "winnersPerBatch", "version"
-          FROM "CouponDrawConfig"
-          WHERE "id" = ${GLOBAL_DRAW_CONFIG_ID}
-          FOR SHARE
-        `;
-        const nextRule = configs[0];
-        if (!nextRule) throw new Error("COUPON_DRAW_CONFIG_UNAVAILABLE");
+        // The store row remains locked for this transaction, so the next group
+        // snapshots the latest individually configured rules atomically.
+        const nextRule = {
+          batchSize: store.couponBatchSize,
+          winnersPerBatch: store.couponWinnersPerBatch,
+          version: store.couponDrawRuleVersion,
+        };
+        if (nextRule.batchSize < 1 || nextRule.winnersPerBatch < 1 || nextRule.winnersPerBatch > nextRule.batchSize) {
+          throw new Error("COUPON_STORE_DRAW_CONFIG_INVALID");
+        }
         const nextBatch = await tx.couponBatch.create({
           data: {
             storeId: store.id,
