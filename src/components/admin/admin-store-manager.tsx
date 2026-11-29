@@ -157,7 +157,10 @@ export function AdminStoreManager() {
       <label>WhatsApp do administrador
         <input type="tel" value={form.whatsapp} onChange={(event) => setForm({ ...form, whatsapp: event.target.value })} minLength={10} maxLength={24} required />
       </label>
-      <label>Comissão do aplicativo (%)\n        <input type="number" inputMode="decimal" min="0.01" max="100" step="0.01" placeholder="Ex.: 5,00" value={form.commissionPercent} onChange={(event) => setForm({ ...form, commissionPercent: event.target.value })} required />\n      </label>\n      <label>Quantidade de compras por lote
+      <label>Comissão do aplicativo (%)
+        <input type="number" inputMode="decimal" min="0.01" max="100" step="0.01" placeholder="Ex.: 5,00" value={form.commissionPercent} onChange={(event) => setForm({ ...form, commissionPercent: event.target.value })} required />
+      </label>
+      <label>Quantidade de compras por lote
         <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={form.couponBatchSize} onChange={(event) => setForm({ ...form, couponBatchSize: event.target.value })} required />
       </label>
       <label>Quantidade de prêmios/ganhadores por lote
@@ -191,7 +194,8 @@ export function AdminStoreManager() {
         <p>Chave Pix da loja: <strong>{store.storePixKey?.keyMasked ?? "Não cadastrada"}</strong> · {store.storePixKey?.keyType ?? "—"} · {store.storePixKey?.validated ? "Titularidade validada" : "Aguardando validação"}</p>
         <p>Comissão do aplicativo: <strong>{(store.commissionRateBasisPoints / 100).toFixed(2).replace(".", ",")}%</strong> em todas as compras a partir de R$ 1,00 · Lote: <strong>{store.couponBatchSize} compras</strong> · Prêmios: <strong>{store.couponWinnersPerBatch}</strong> · Regra v{store.couponDrawRuleVersion} · Limite por ciclo: <strong>{store.couponLimit} cupons</strong></p>
         {editingStoreId === store.id ? <div className="round-actions">
-          <label>Comissão do aplicativo (%) <input type="number" inputMode="decimal" min="0.01" max="100" step="0.01" value={editingCommissionPercent} onChange={(event) => setEditingCommissionPercent(event.target.value)} /></label>\n          <label>Quantidade de compras por lote <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={editingBatchSize} onChange={(event) => setEditingBatchSize(event.target.value)} /></label>
+          <label>Comissão do aplicativo (%) <input type="number" inputMode="decimal" min="0.01" max="100" step="0.01" value={editingCommissionPercent} onChange={(event) => setEditingCommissionPercent(event.target.value)} /></label>
+          <label>Quantidade de compras por lote <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={editingBatchSize} onChange={(event) => setEditingBatchSize(event.target.value)} /></label>
           <label>Quantidade de prêmios/ganhadores por lote <input type="number" inputMode="numeric" min="1" max={editingBatchSize || "1"} step="1" value={editingWinners} onChange={(event) => setEditingWinners(event.target.value)} /></label>
           <label>Limite de cupons por ciclo de cobrança <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={editingCouponLimit} onChange={(event) => setEditingCouponLimit(event.target.value)} /></label>
           <p className="note-inline">A regra nova será usada no próximo lote desta loja. O lote que já está em andamento mantém a configuração com que começou.</p>
