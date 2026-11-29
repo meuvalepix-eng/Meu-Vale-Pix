@@ -1,5 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { calculateAveragePurchaseCents, calculatePlatformFeeCents, chooseDistinct } from "./issue-coupon";
+import { calculateAveragePurchaseCents, calculatePlatformFeeCents, chooseDistinct, resolvePlatformCommissionRate } from "./issue-coupon";
+
+
+describe("resolvePlatformCommissionRate", () => {
+  const config = { version: 1 as const, ratesBasisPoints: [500, 400, 300, 200, 100, 50, 25] };
+
+  it("selects the correct global rate at every band boundary", () => {
+    expect(resolvePlatformCommissionRate(100, config)).toBe(500);
+    expect(resolvePlatformCommissionRate(2000, config)).toBe(500);
+    expect(resolvePlatformCommissionRate(2001, config)).toBe(400);
+    expect(resolvePlatformCommissionRate(5000, config)).toBe(400);
+    expect(resolvePlatformCommissionRate(5001, config)).toBe(300);
+    expect(resolvePlatformCommissionRate(10000, config)).toBe(300);
+    expect(resolvePlatformCommissionRate(10001, config)).toBe(200);
+    expect(resolvePlatformCommissionRate(20000, config)).toBe(200);
+    expect(resolvePlatformCommissionRate(20001, config)).toBe(100);
+    expect(resolvePlatformCommissionRate(50000, config)).toBe(100);
+    expect(resolvePlatformCommissionRate(50001, config)).toBe(50);
+    expect(resolvePlatformCommissionRate(100000, config)).toBe(50);
+    expect(resolvePlatformCommissionRate(100001, config)).toBe(25);
+    expect(resolvePlatformCommissionRate(2_147_483_647, config)).toBe(25);
+  });
+
+  it("rejects purchases below R$1 and incomplete or invalid global tables", () => {
+    expect(() => resolvePlatformCommissionRate(99, config)).toThrow("COUPON_PLATFORM_COMMISSION_NOT_CONFIGURED");
+    expect(() => resolvePlatformCommissionRate(100, { version: 1, ratesBasisPoints: [500] })).toThrow("COUPON_PLATFORM_COMMISSION_NOT_CONFIGURED");
+    expect(() => resolvePlatformCommissionRate(100, { version: 1, ratesBasisPoints: [0, 400, 300, 200, 100, 50, 25] })).toThrow("COUPON_PLATFORM_COMMISSION_NOT_CONFIGURED");
+  });
+});
 
 describe("calculatePlatformFeeCents", () => {
   it("calculates the configured percentage in cents", () => {
