@@ -56,33 +56,18 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     if (storeIds.length && initialQueue && initialBatch) {
       const testCoupons = await authPrisma.coupon.findMany({
         where: { storeId: { in: storeIds } },
-        select: { id: true, batchId: true },
-      });
-      const batchesCreatedDuringTest = await authPrisma.couponBatch.findMany({
-        where: { sequenceNumber: { gte: initialQueue.nextBatchSequence } },
         select: { id: true },
       });
-      const touchedBatchIds = [...new Set([
-        ...testCoupons.map((coupon) => coupon.batchId),
-        ...batchesCreatedDuringTest.map((batch) => batch.id),
-      ])];
-      if (touchedBatchIds.length) {
-        await authPrisma.couponBatch.updateMany({
-          where: { id: { in: touchedBatchIds } },
-          data: { status: "OPEN", completedAt: null },
-        });
-      }
       await authPrisma.coupon.deleteMany({ where: { storeId: { in: storeIds } } });
-      const createdBatchIds = touchedBatchIds.filter((id) => id !== initialBatch!.id);
-      if (createdBatchIds.length) {
-        await authPrisma.couponBatch.deleteMany({ where: { id: { in: createdBatchIds } } });
-      }
+      await authPrisma.couponBatch.deleteMany({ where: { storeId: { in: storeIds } } });
+      await authPrisma.couponQueueState.deleteMany({ where: { storeId: { in: storeIds } } });
+      await authPrisma.couponQueueState.update({
+        where: { id: "global" },
+        data: initialQueue,
+      });
       await authPrisma.couponBatch.update({
         where: { id: initialBatch.id },
-        data: {
-          status: initialBatch.status,
-          completedAt: initialBatch.completedAt,
-        },
+        data: { status: initialBatch.status, completedAt: initialBatch.completedAt },
       });
       for (const member of initialMembers) {
         await authPrisma.coupon.update({
@@ -94,10 +79,6 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
           },
         });
       }
-      await authPrisma.couponQueueState.update({
-        where: { id: "global" },
-        data: initialQueue,
-      });
       await authPrisma.store.deleteMany({ where: { id: { in: storeIds } } });
     }
     if (userIds.length) await authPrisma.user.deleteMany({ where: { id: { in: userIds } } });
@@ -193,20 +174,35 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
       where: { coupons: { some: { storeId: { in: storeIds } } } },
       select: {
         id: true,
+        storeId: true,
         status: true,
         batchSize: true,
         winnersPerBatch: true,
+        totalPurchaseAmountCents: true,
+        averagePurchaseAmountCents: true,
         _count: { select: { coupons: true } },
       },
     });
-    expect(testBatches.length).toBeGreaterThanOrEqual(10);
+    expect(testBatches.length).toBeGreaterThanOrEqual(20);
     for (const batch of testBatches) {
+      expect(batch.storeId).not.toBeNull();
+      const batchCoupons = await authPrisma.coupon.findMany({
+        where: { batchId: batch.id },
+        select: { storeId: true, purchaseAmountCents: true },
+      });
+      expect(new Set(batchCoupons.map((coupon) => coupon.storeId)).size).toBe(1);
+      expect(batchCoupons.every((coupon) => coupon.storeId === batch.storeId)).toBe(true);
       if (batch.status === "DRAWN") {
         expect(batch._count.coupons).toBe(batch.batchSize);
         expect(await authPrisma.coupon.count({ where: { batchId: batch.id, status: "WINNER" } })).toBe(batch.winnersPerBatch);
+        const sum = batchCoupons.reduce((total, coupon) => total + BigInt(coupon.purchaseAmountCents), 0n);
+        const avg = Number((sum + BigInt(Math.floor(batchCoupons.length / 2))) / BigInt(batchCoupons.length));
+        expect(batch.totalPurchaseAmountCents).toBe(sum);
+        expect(batch.averagePurchaseAmountCents).toBe(avg);
       } else {
         expect(batch._count.coupons).toBeLessThan(batch.batchSize);
         expect(await authPrisma.coupon.count({ where: { batchId: batch.id, status: "WINNER" } })).toBe(0);
+        expect(batch.averagePurchaseAmountCents).toBeNull();
       }
     }
 
