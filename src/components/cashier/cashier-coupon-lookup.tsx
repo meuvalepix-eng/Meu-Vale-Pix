@@ -34,6 +34,18 @@ type CouponLookup = {
 
 const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 
+function maskCustomerPixKey(value: string, type: string) {
+  const key = value.trim();
+  if (!key) return "Aguardando chave Pix";
+  if (type === "EMAIL") {
+    const [local, domain] = key.split("@");
+    if (!local || !domain) return "Formato de e-mail inválido";
+    return (local.length <= 2 ? local[0] ?? "*" : local.slice(0, 2)) + "***@" + domain;
+  }
+  const compact = key.replace(/[^a-zA-Z0-9]/g, "");
+  return "••••••" + compact.slice(-4);
+}
+
 function couponCodeFromQr(value: string): string | null {
   const direct = value.trim().match(/^[A-Za-z0-9_-]{24}$/)?.[0];
   if (direct) return direct;
@@ -272,7 +284,7 @@ export function CashierCouponLookup() {
               <label>Chave Pix do consumidor
                 <input value={customerPixKey} onChange={(event) => setCustomerPixKey(event.target.value)} maxLength={200} autoComplete="off" required />
               </label>
-              <p>Valor: <strong>{money(result.coupon.purchaseAmountCents)}</strong>. Confira cuidadosamente a chave antes de confirmar.</p>
+              <p>Valor: <strong>{money(result.coupon.purchaseAmountCents)}</strong></p>\n              <p>Destino Pix para conferência: <strong>{maskCustomerPixKey(customerPixKey, customerPixKeyType)}</strong></p>\n              <p>Confira o valor e o destino mascarado antes de confirmar a transferência.</p>
               <div className="round-actions">
                 <button type="submit" disabled={submittingPayout || !customerPixKey.trim()}>{submittingPayout ? "Solicitando…" : "Confirmar transferência Pix"}</button>
                 <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod(null); setCustomerPixKey(""); }}>Cancelar</button>
