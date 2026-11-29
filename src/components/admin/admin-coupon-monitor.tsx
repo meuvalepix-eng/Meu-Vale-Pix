@@ -31,19 +31,21 @@ export function AdminCouponMonitor() {
   const [coupons, setCoupons] = useState<CouponRow[]>([]);
   const [status, setStatus] = useState("");
   const [code, setCode] = useState("");
+  const [appliedStatus, setAppliedStatus] = useState("");
+  const [appliedCode, setAppliedCode] = useState("");
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const load = useCallback(async (nextPage = page) => {
+  const load = useCallback(async (nextPage = 1) => {
     setLoading(true);
     setError("");
     try {
       const params = new URLSearchParams({ page: String(nextPage), limit: "30" });
-      if (status) params.set("status", status);
-      if (code.trim()) params.set("code", code.trim());
+      if (appliedStatus) params.set("status", appliedStatus);
+      if (appliedCode.trim()) params.set("code", appliedCode.trim());
       const response = await fetch(`/api/admin/coupons?${params}`, { cache: "no-store" });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Não foi possível consultar os cupons.");
@@ -56,15 +58,15 @@ export function AdminCouponMonitor() {
     } finally {
       setLoading(false);
     }
-  }, [page, status, code]);
+  }, [appliedStatus, appliedCode]);
 
-  useEffect(() => { void load(1); }, [status, load]);
+  useEffect(() => { void load(1); }, [load]);
 
   return (
     <section className="feature-card admin-coupon-monitor" aria-labelledby="admin-coupon-monitor-heading">
       <span className="feature-label">Consulta global</span>
       <h2 id="admin-coupon-monitor-heading">Cupons e premiações</h2>
-      <form className="admin-round-create" onSubmit={(event) => { event.preventDefault(); void load(1); }}>
+      <form className="admin-round-create" onSubmit={(event) => { event.preventDefault(); setAppliedStatus(status); setAppliedCode(code); setPage(1); }}>
         <label>Código do cupom
           <input value={code} onChange={(event) => setCode(event.target.value)} maxLength={24} />
         </label>
