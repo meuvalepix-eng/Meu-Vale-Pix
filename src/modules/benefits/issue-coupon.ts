@@ -204,7 +204,6 @@ export async function issueCoupon(input: {
           issuedById: actor.id,
           batchId: slot.currentBatchId,
           purchaseAmountCents: input.purchaseAmountCents,
-          minimumPurchaseAmountCents: 0,
           commissionRateBasisPoints,
           platformFeeCents,
         },
