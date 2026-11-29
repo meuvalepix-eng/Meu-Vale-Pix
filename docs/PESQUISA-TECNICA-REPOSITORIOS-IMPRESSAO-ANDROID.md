@@ -329,7 +329,7 @@ Payload conceitual (ainda não implementado):
   "printerId": "mac-ou-id-persistido",
   "paperWidthMm": 58,
   "items": [
-    { "type": "text", "value": "SUPER QUINA", "align": "center", "bold": true, "scale": 2 },
+    { "type": "text", "value": "MEU VALE PIX", "align": "center", "bold": true, "scale": 2 },
     { "type": "line" },
     { "type": "text", "value": "Recibo: 000123" },
     { "type": "qr", "value": "conteudo-ou-url-de-validacao" },
