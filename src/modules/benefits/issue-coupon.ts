@@ -103,7 +103,7 @@ export async function issueCoupon(input: {
         input.purchaseAmountCents,
         store.commissionRateBasisPoints,
       );
-      {
+      if (platformFeeCents > 0) {
         const reserved = await tx.store.updateMany({
           where: {
             id: store.id,
@@ -120,7 +120,7 @@ export async function issueCoupon(input: {
         if (raced.storeId !== store.id || raced.issuedById !== actor.id) {
           throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
         }
-        {
+        if (platformFeeCents > 0) {
           const released = await tx.store.updateMany({
             where: { id: store.id, outstandingCouponCount: { gte: 1 } },
             data: { outstandingCouponCount: { decrement: 1 } },
