@@ -19,6 +19,7 @@ const createSchema = z.object({
   couponBatchSize: z.number().int().min(1).max(100000).default(100),
   couponWinnersPerBatch: z.number().int().min(1).max(100000).default(1),
   couponLimit: z.number().int().min(1).max(100000).default(100),
+  commissionRateBasisPoints: z.number().int().min(1).max(10000),
   storePixKey: z.string().trim().min(3).max(200),
   storePixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]),
   storePixKeyOwnershipConfirmed: z.boolean().default(false),
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
   try {
     const stores = await authPrisma.store.findMany({
       select: {
-        id: true, name: true, status: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, createdAt: true,
+        id: true, name: true, status: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, commissionRateBasisPoints: true, createdAt: true,
         adminUser: { select: { id: true, username: true, fullName: true, whatsapp: true, status: true } },
         pixKey: { select: { keyMasked: true, keyType: true, validatedAt: true } },
         _count: { select: { users: true } },
@@ -94,7 +95,7 @@ export async function POST(request: NextRequest) {
       const createdStore = await tx.store.create({
         data: {
           name: parsed.data.name,
-          commissionRateBasisPoints: 0,
+          commissionRateBasisPoints: parsed.data.commissionRateBasisPoints,
           minimumPurchaseAmountCents: 0,
           couponBatchSize: parsed.data.couponBatchSize,
           couponWinnersPerBatch: parsed.data.couponWinnersPerBatch,
@@ -115,6 +116,7 @@ export async function POST(request: NextRequest) {
             name: createdStore.name, adminUserId: adminUser.id, adminUsername: adminUser.username,
             adminFullName: adminUser.fullName, adminWhatsapp: adminUser.whatsapp,
             couponBatchSize: createdStore.couponBatchSize, couponWinnersPerBatch: createdStore.couponWinnersPerBatch, couponLimit: createdStore.couponLimit,
+            commissionRateBasisPoints: createdStore.commissionRateBasisPoints,
             storePixKeyMasked: pixKey.keyMasked, storePixKeyType: pixKey.keyType, storePixKeyOwnershipVerified: Boolean(parsed.data.storePixKeyOwnershipConfirmed),
           },
         },
