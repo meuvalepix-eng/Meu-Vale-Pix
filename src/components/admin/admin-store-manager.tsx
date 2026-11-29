@@ -153,7 +153,7 @@ export function AdminStoreManager() {
         <p>Percentual: <strong>{moneyPercent(store.commissionRateBasisPoints)}</strong> · Compra mínima: <strong>{(store.minimumPurchaseAmountCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</strong> · Limite por ciclo: <strong>{store.couponLimit} cupons</strong></p>
         {editingStoreId === store.id ? <div className="round-actions">
           <label>Novo percentual (%) <input type="number" inputMode="decimal" min="2" step="0.01" value={editingPercent} onChange={(event) => setEditingPercent(event.target.value)} /></label>\n          <label>Compra mínima (R$) <input type="number" inputMode="decimal" min="0.01" step="0.01" value={editingMinimum} onChange={(event) => setEditingMinimum(event.target.value)} /></label>
-          <button type="button" disabled={saving} onClick={() => void saveStorePercent(store.id)}>{saving ? "Salvando…" : "Salvar percentual"}</button>
+          <button type="button" disabled={saving} onClick={() => void saveStorePercent(store.id)}>{saving ? "Salvando…" : "Salvar regras"}</button>
           <button type="button" disabled={saving} onClick={() => { setEditingStoreId(null); setEditingPercent(""); setEditingMinimum(""); }}>Cancelar</button>
         </div> : <div className="round-actions"><button type="button" onClick={() => { setEditingStoreId(store.id); setEditingPercent((store.commissionRateBasisPoints / 100).toFixed(2)); setEditingMinimum((store.minimumPurchaseAmountCents / 100).toFixed(2)); }}>Alterar regras</button></div> }
         <p>Status da loja: {store.status === "ACTIVE" ? "Ativa" : store.status === "BLOCKED" ? "Bloqueada" : "Pendente"} · Acessos vinculados: {store._count.users}</p>
