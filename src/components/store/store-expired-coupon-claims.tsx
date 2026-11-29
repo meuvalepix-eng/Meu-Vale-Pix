@@ -98,11 +98,11 @@ export function StoreExpiredCouponClaims() {
                 {coupon.payout.paidAt && <p>Pago em: {new Date(coupon.payout.paidAt).toLocaleString("pt-BR")}</p>}
               </> : <>
                 <p>Situação: <strong>Disponível para saque da loja</strong></p>
-                <button type="button" disabled={!data.storePix.validated || submitting} onClick={() => setSelectedCode(selectedCode === coupon.code ? null : coupon.code)}>
+                <button type="button" disabled={!data?.storePix.validated || submitting} onClick={() => setSelectedCode(selectedCode === coupon.code ? null : coupon.code)}>
                   Solicitar saque
                 </button>
                 {selectedCode === coupon.code && <div className="round-option">
-                  <p>Confirmar transferência de <strong>{money(coupon.amountCents)}</strong> para <strong>{data.storePix.destinationMasked}</strong>?</p>
+                  <p>Confirmar transferência de <strong>{money(coupon.amountCents)}</strong> para <strong>{data?.storePix.destinationMasked}</strong>?</p>
                   <div className="round-actions">
                     <button type="button" disabled={submitting} onClick={() => void requestClaim()}>{submitting ? "Solicitando…" : "Confirmar saque Pix"}</button>
                     <button type="button" disabled={submitting} onClick={() => setSelectedCode(null)}>Cancelar</button>
