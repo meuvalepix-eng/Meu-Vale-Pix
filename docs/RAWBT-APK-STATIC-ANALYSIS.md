@@ -48,7 +48,7 @@ Arquivos conferidos diretamente no ambiente de análise em 08/11/2026:
 ### O que foi confirmado no APK aplicativo legado de impressão enviado
 
 - Também declara um recurso Android PrintService em `res/xml/print_service.xml`.
-- O serviço se chama `br.com.meuvalepix.printbridge.SuperquinaPrintService`.
+- O serviço se chama `br.com.meuvalepix.printbridge.PrinterBridgeLegadoPrintService`.
 - Implementa métodos correspondentes de descoberta, validação, acompanhamento e fila de trabalhos: `onCreatePrinterDiscoverySession`, `onStartPrinterDiscovery`, `onValidatePrinters`, `onPrintJobQueued` e cancelamento.
 - Declara perfil de impressora com largura, resolução e margens; os símbolos encontrados incluem `PAPER_DOTS`, `Thermal 203 dpi` e `NO_MARGINS`.
 - Em paralelo, a Activity implementa `connectAndPrintIfReady`, com conexão RFCOMM/SPP direta. Portanto, o APK enviado mantém dois caminhos: serviço Android de impressão e impressão direta pela Activity.
