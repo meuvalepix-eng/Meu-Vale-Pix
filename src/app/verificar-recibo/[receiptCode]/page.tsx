@@ -5,8 +5,8 @@ import { SiteHeader } from "@/components/site-header";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Consulta do recibo | Super Sena",
-  description: "Consulte o resultado oficial do recibo na Super Sena.",
+  title: "Consulta do recibo | Meu Vale Pix",
+  description: "Consulte o resultado oficial do recibo na Meu Vale Pix.",
   robots: { index: false, follow: false },
 };
 
