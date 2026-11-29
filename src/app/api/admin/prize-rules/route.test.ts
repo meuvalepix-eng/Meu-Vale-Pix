@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   settingChangeCreate: vi.fn(), auditCreate: vi.fn(), transaction: vi.fn(),
 }));
 vi.mock("@/lib/auth/session", () => ({
-  getSessionUser: mocks.getSessionUser, SESSION_COOKIE: "superquina_session",
+  getSessionUser: mocks.getSessionUser, SESSION_COOKIE: "meu_vale_pix_session",
   authPrisma: {
     setting: { findUnique: mocks.settingFindUnique },
     $transaction: mocks.transaction,
@@ -16,7 +16,7 @@ import { GET, PUT } from "./route";
 
 function request(method = "GET", body?: unknown, origin = "https://example.test") {
   return new NextRequest("https://example.test/api/admin/prize-rules", {
-    method, headers: { cookie: "superquina_session=session-token", ...(method === "PUT" ? { origin, host: "example.test", "content-type": "application/json" } : {}) },
+    method, headers: { cookie: "meu_vale_pix_session=session-token", ...(method === "PUT" ? { origin, host: "example.test", "content-type": "application/json" } : {}) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 }
