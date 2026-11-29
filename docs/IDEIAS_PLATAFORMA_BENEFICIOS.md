@@ -51,6 +51,7 @@ A plataforma terá áreas separadas, com funções e permissões distintas.
 - A área **Loja** deve exibir um contador de cupons do ciclo de cobrança atual, com o progresso até o limite liberado (por exemplo, 0/100, 65/100 e 100/100).
 - O administrador da loja pode gerar uma cobrança Pix a qualquer momento, inclusive após emitir apenas um cupom. A cobrança inclui exatamente os cupons pendentes vinculados a ela e soma os valores devidos desses cupons.
 - Ao atingir o limite de cupons ainda não quitados (100 como referência), novas emissões daquela loja ficam bloqueadas até que uma cobrança seja paga e confirmada pelo webhook do provedor Pix. O painel deve mostrar os cupons pendentes, o valor, o QR Code e a situação do pagamento.
+- Cupons cuja comissão calculada arredonde para zero centavo não geram saldo a cobrar e não consomem vagas do limite financeiro. Somente cupons com taxa positiva entram na cobrança e no contador de cupons pendentes.
 - Após a confirmação válida do webhook, somente os cupons vinculados àquela cobrança são considerados quitados. A loja pode gerar uma nova cobrança para os cupons pendentes seguintes; o contador financeiro considera apenas cupons ainda não quitados.
 - O bloqueio é por loja: não impede outras lojas de emitir cupons e não bloqueia leitura ou resgate de cupons já emitidos.
 - A área administrativa da loja não é a interface usada no caixa para registrar compras, emitir cupons ou resgatar prêmios. Essas tarefas pertencem à área operacional da maquininha (APK).
