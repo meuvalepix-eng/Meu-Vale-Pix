@@ -798,7 +798,8 @@ Esta seção registra alterações feitas na branch de desenvolvimento após a r
 - Não foi executado `npm run typecheck`, `npm run lint`, `npm test` ou `npm run build` nesta sessão. A consulta ao GitHub não apresentou execuções de workflow para esta branch.
 - O fluxo da maquininha precisa ser validado em navegador Android e nos equipamentos físicos, inclusive câmera, leitura do QR Code, impressão térmica, repetição após timeout e retomada de sessão.
 - Ainda precisam ser implementados e validados o resgate exclusivo na maquininha, as duas modalidades de liquidação previstas na seção 11.3, o saque da loja após 30 dias, o painel de prêmios e os filtros por loja/período.
-- A visão geral administrativa também apresenta a quantidade de lojas ativas, além do total de lojas cadastradas.\n- A configuração de sorteio permanece somente leitura até que o catálogo de aprovações econômicas, a auditoria versionada e a ativação transacional descritos nas seções 4 e 4.1 estejam implementados.
+- A visão geral administrativa também apresenta a quantidade de lojas ativas, além do total de lojas cadastradas.
+- A configuração de sorteio permanece somente leitura até que o catálogo de aprovações econômicas, a auditoria versionada e a ativação transacional descritos nas seções 4 e 4.1 estejam implementados.
 - As alterações feitas nesta branch não foram mescladas na branch principal nem liberadas em produção.
 
 **Status:** primeira interface operacional de emissão de cupons conectada ao endpoint existente; identidade básica da aplicação alinhada ao novo produto; validação automatizada e ciclo de resgate ainda pendentes.
@@ -806,6 +807,7 @@ Esta seção registra alterações feitas na branch de desenvolvimento após a r
 ### 20.5 Consulta operacional do QR Code e preparação do resgate
 
 - Foi criado `GET /api/cashier/coupons/[publicCode]` para a maquininha consultar um cupom após a leitura do QR Code.
+- A área da maquininha recebeu um leitor de QR Code com alternativa de digitação manual do código. O leitor consulta o endpoint operacional e apresenta situação, valor, lote, prazo e estado de eventual pagamento.
 - A consulta exige sessão operacional ativa e restringe a busca à loja vinculada ao operador. Um cupom de outro estabelecimento não é revelado por esse endpoint.
 - A resposta informa situação, lote, prazo de resgate e eventual operação de pagamento já registrada, sem retornar a chave Pix completa.
 - A resposta informa se a chave Pix da loja emissora já possui validação de titularidade; enquanto não validada, a opção de transferência para a loja não pode ser iniciada.
