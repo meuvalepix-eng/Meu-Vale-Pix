@@ -21,7 +21,7 @@ type Store = {
 
 const emptyForm = {
   name: "", adminFullName: "", username: "", password: "", whatsapp: "",
-  commissionPercent: "5", minimumPurchaseAmount: "50", couponLimit: "100", storePixKey: "", storePixKeyType: "CPF", storePixKeyOwnershipConfirmed: false,
+  commissionPercent: "5", minimumPurchaseAmount: "50", couponBatchSize: "100", couponWinnersPerBatch: "1", couponLimit: "100", storePixKey: "", storePixKeyType: "CPF", storePixKeyOwnershipConfirmed: false,
 };
 
 const moneyPercent = (value: number) => (value / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
@@ -93,13 +93,18 @@ export function AdminStoreManager() {
     setError(""); setNotice("");
     const percent = Number(form.commissionPercent.replace(",", "."));
     const limit = Number(form.couponLimit);
+    const batchSize = Number(form.couponBatchSize);
+    const winners = Number(form.couponWinnersPerBatch);
     const minimumCents = Math.round(Number(form.minimumPurchaseAmount.replace(",", ".")) * 100);
-    if (!Number.isFinite(percent) || percent < 2 || !Number.isSafeInteger(Math.round(percent * 100)) || Math.round(percent * 100) > 2147483647 || Math.abs(percent * 100 - Math.round(percent * 100)) > 0.000001) {
-      setError("O percentual mínimo atual é 2%, com até duas casas decimais."); return;
+    if (!Number.isFinite(percent) || percent < 0.01 || percent > 100 || !Number.isSafeInteger(Math.round(percent * 100)) || Math.abs(percent * 100 - Math.round(percent * 100)) > 0.000001) {
+      setError("Informe um percentual entre 0,01% e 100%, com até duas casas decimais."); return;
     }
     if (!Number.isSafeInteger(minimumCents) || minimumCents < 1 || minimumCents > 2147483647) { setError("Informe um valor mínimo de compra válido."); return; }
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100000) {
       setError("Informe um limite válido de cupons."); return;
+    }
+    if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 100000 || !Number.isSafeInteger(winners) || winners < 1 || winners > batchSize) {
+      setError("O lote deve ter de 1 a 100.000 compras e os ganhadores devem estar entre 1 e o tamanho do lote."); return;
     }
     setSaving(true);
     try {
@@ -109,7 +114,7 @@ export function AdminStoreManager() {
         body: JSON.stringify({
           name: form.name, adminFullName: form.adminFullName, username: form.username,
           password: form.password, whatsapp: form.whatsapp,
-          commissionRateBasisPoints: Math.round(percent * 100), minimumPurchaseAmountCents: minimumCents, couponLimit: limit,
+          commissionRateBasisPoints: Math.round(percent * 100), minimumPurchaseAmountCents: minimumCents, couponBatchSize: batchSize, couponWinnersPerBatch: winners, couponLimit: limit,
           storePixKey: form.storePixKey, storePixKeyType: form.storePixKeyType, storePixKeyOwnershipConfirmed: form.storePixKeyOwnershipConfirmed,
         }),
       });
@@ -149,7 +154,7 @@ export function AdminStoreManager() {
       <label>Percentual devido à plataforma (%)
         <input type="number" inputMode="decimal" min="0.01" max="100" step="0.01" value={form.commissionPercent} onChange={(event) => setForm({ ...form, commissionPercent: event.target.value })} required />
       </label>
-      <label>Compra mínima para gerar cupom (R$)
+      <label>Quantidade de compras por lote\n        <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={form.couponBatchSize} onChange={(event) => setForm({ ...form, couponBatchSize: event.target.value })} required />\n      </label>\n      <label>Quantidade de prêmios/ganhadores por lote\n        <input type="number" inputMode="numeric" min="1" max={form.couponBatchSize || "1"} step="1" value={form.couponWinnersPerBatch} onChange={(event) => setForm({ ...form, couponWinnersPerBatch: event.target.value })} required />\n      </label>\n      <label>Compra mínima para gerar cupom (R$)
         <input type="number" inputMode="decimal" min="0.01" step="0.01" value={form.minimumPurchaseAmount} onChange={(event) => setForm({ ...form, minimumPurchaseAmount: event.target.value })} required />
       </label>
       <label>Tipo da chave Pix da loja
@@ -180,7 +185,7 @@ export function AdminStoreManager() {
         <p>Chave Pix da loja: <strong>{store.storePixKey?.keyMasked ?? "Não cadastrada"}</strong> · {store.storePixKey?.keyType ?? "—"} · {store.storePixKey?.validated ? "Titularidade validada" : "Aguardando validação"}</p>
         <p>Percentual: <strong>{moneyPercent(store.commissionRateBasisPoints)}</strong> · Compra mínima: <strong>{(store.minimumPurchaseAmountCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</strong> · Lote: <strong>{store.couponBatchSize} compras</strong> · Prêmios: <strong>{store.couponWinnersPerBatch}</strong> · Regra v{store.couponDrawRuleVersion} · Limite por ciclo: <strong>{store.couponLimit} cupons</strong></p>
         {editingStoreId === store.id ? <div className="round-actions">
-          <label>Novo percentual (%) <input type="number" inputMode="decimal" min="2" step="0.01" value={editingPercent} onChange={(event) => setEditingPercent(event.target.value)} /></label>
+          <label>Novo percentual (%) <input type="number" inputMode="decimal" min="0.01" max="100" step="0.01" value={editingPercent} onChange={(event) => setEditingPercent(event.target.value)} /></label>
           <label>Compra mínima (R$) <input type="number" inputMode="decimal" min="0.01" step="0.01" value={editingMinimum} onChange={(event) => setEditingMinimum(event.target.value)} /></label>
           <label>Quantidade de compras por lote <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={editingBatchSize} onChange={(event) => setEditingBatchSize(event.target.value)} /></label>
           <label>Quantidade de prêmios/ganhadores por lote <input type="number" inputMode="numeric" min="1" max={editingBatchSize || "1"} step="1" value={editingWinners} onChange={(event) => setEditingWinners(event.target.value)} /></label>
