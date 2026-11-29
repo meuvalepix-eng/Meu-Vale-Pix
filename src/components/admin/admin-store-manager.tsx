@@ -8,6 +8,7 @@ type Store = {
   status: "ACTIVE" | "BLOCKED" | "PENDING";
   commissionRateBasisPoints: number;
   commissionPercent: number;
+  minimumPurchaseAmountCents: number;
   couponLimit: number;
   createdAt: string;
   adminUser: { id: string; username: string; fullName: string | null; whatsapp: string | null; status: string };
@@ -16,7 +17,7 @@ type Store = {
 
 const emptyForm = {
   name: "", adminFullName: "", username: "", password: "", whatsapp: "",
-  commissionPercent: "5", couponLimit: "100",
+  commissionPercent: "5", minimumPurchaseAmount: "50", couponLimit: "100",
 };
 
 const moneyPercent = (value: number) => (value / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
@@ -30,6 +31,7 @@ export function AdminStoreManager() {
   const [notice, setNotice] = useState("");
   const [editingStoreId, setEditingStoreId] = useState<string | null>(null);
   const [editingPercent, setEditingPercent] = useState("");
+  const [editingMinimum, setEditingMinimum] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -51,19 +53,21 @@ export function AdminStoreManager() {
     setError(""); setNotice("");
     const percent = Number(editingPercent.replace(",", "."));
     const basisPoints = Math.round(percent * 100);
+    const minimumCents = Math.round(Number(editingMinimum.replace(",", ".")) * 100);
     if (!Number.isFinite(percent) || percent < 2 || !Number.isSafeInteger(basisPoints) || basisPoints > 2147483647 || Math.abs(percent * 100 - basisPoints) > 0.000001) {
       setError("O percentual mínimo atual é 2%, com até duas casas decimais."); return;
     }
+    if (!Number.isSafeInteger(minimumCents) || minimumCents < 1 || minimumCents > 2147483647) { setError("Informe um valor mínimo de compra válido."); return; }
     setSaving(true);
     try {
       const response = await fetch(`/api/admin/stores/${storeId}`, {
         method: "PATCH", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ commissionRateBasisPoints: basisPoints }),
+        body: JSON.stringify({ commissionRateBasisPoints: basisPoints, minimumPurchaseAmountCents: minimumCents }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Não foi possível atualizar o percentual.");
-      setEditingStoreId(null); setEditingPercent("");
-      setNotice("Percentual atualizado. A nova taxa será aplicada somente aos próximos cupons.");
+      setEditingStoreId(null); setEditingPercent(""); setEditingMinimum("");
+      setNotice("Regras atualizadas. O novo percentual e o valor mínimo serão aplicados somente aos próximos cupons.");
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao atualizar o percentual.");
@@ -75,9 +79,11 @@ export function AdminStoreManager() {
     setError(""); setNotice("");
     const percent = Number(form.commissionPercent.replace(",", "."));
     const limit = Number(form.couponLimit);
+    const minimumCents = Math.round(Number(form.minimumPurchaseAmount.replace(",", ".")) * 100);
     if (!Number.isFinite(percent) || percent < 2 || !Number.isSafeInteger(Math.round(percent * 100)) || Math.round(percent * 100) > 2147483647 || Math.abs(percent * 100 - Math.round(percent * 100)) > 0.000001) {
       setError("O percentual mínimo atual é 2%, com até duas casas decimais."); return;
     }
+    if (!Number.isSafeInteger(minimumCents) || minimumCents < 1 || minimumCents > 2147483647) { setError("Informe um valor mínimo de compra válido."); return; }
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100000) {
       setError("Informe um limite válido de cupons."); return;
     }
@@ -89,7 +95,7 @@ export function AdminStoreManager() {
         body: JSON.stringify({
           name: form.name, adminFullName: form.adminFullName, username: form.username,
           password: form.password, whatsapp: form.whatsapp,
-          commissionRateBasisPoints: Math.round(percent * 100), couponLimit: limit,
+          commissionRateBasisPoints: Math.round(percent * 100), minimumPurchaseAmountCents: minimumCents, couponLimit: limit,
         }),
       });
       const body = await response.json();
@@ -128,7 +134,7 @@ export function AdminStoreManager() {
       <label>Percentual devido à plataforma (%)
         <input type="number" inputMode="decimal" min="2" step="0.01" value={form.commissionPercent} onChange={(event) => setForm({ ...form, commissionPercent: event.target.value })} required />
       </label>
-      <label>Limite de cupons por ciclo de cobrança
+      <label>Compra mínima para gerar cupom (R$)\n        <input type="number" inputMode="decimal" min="0.01" step="0.01" value={form.minimumPurchaseAmount} onChange={(event) => setForm({ ...form, minimumPurchaseAmount: event.target.value })} required />\n      </label>\n      <label>Limite de cupons por ciclo de cobrança
         <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={form.couponLimit} onChange={(event) => setForm({ ...form, couponLimit: event.target.value })} required />
       </label>
       <div className="round-actions">
@@ -144,12 +150,12 @@ export function AdminStoreManager() {
       {stores.map((store) => <article className="round-option" key={store.id}>
         <strong>{store.name}</strong>
         <p>Administrador: {store.adminUser.fullName || store.adminUser.username} · Usuário: {store.adminUser.username}</p>
-        <p>Percentual: <strong>{moneyPercent(store.commissionRateBasisPoints)}</strong> · Limite por ciclo: <strong>{store.couponLimit} cupons</strong></p>
+        <p>Percentual: <strong>{moneyPercent(store.commissionRateBasisPoints)}</strong> · Compra mínima: <strong>{(store.minimumPurchaseAmountCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</strong> · Limite por ciclo: <strong>{store.couponLimit} cupons</strong></p>
         {editingStoreId === store.id ? <div className="round-actions">
-          <label>Novo percentual (%) <input type="number" inputMode="decimal" min="2" step="0.01" value={editingPercent} onChange={(event) => setEditingPercent(event.target.value)} /></label>
+          <label>Novo percentual (%) <input type="number" inputMode="decimal" min="2" step="0.01" value={editingPercent} onChange={(event) => setEditingPercent(event.target.value)} /></label>\n          <label>Compra mínima (R$) <input type="number" inputMode="decimal" min="0.01" step="0.01" value={editingMinimum} onChange={(event) => setEditingMinimum(event.target.value)} /></label>
           <button type="button" disabled={saving} onClick={() => void saveStorePercent(store.id)}>{saving ? "Salvando…" : "Salvar percentual"}</button>
-          <button type="button" disabled={saving} onClick={() => { setEditingStoreId(null); setEditingPercent(""); }}>Cancelar</button>
-        </div> : <div className="round-actions"><button type="button" onClick={() => { setEditingStoreId(store.id); setEditingPercent((store.commissionRateBasisPoints / 100).toFixed(2)); }}>Alterar percentual</button></div> }
+          <button type="button" disabled={saving} onClick={() => { setEditingStoreId(null); setEditingPercent(""); setEditingMinimum(""); }}>Cancelar</button>
+        </div> : <div className="round-actions"><button type="button" onClick={() => { setEditingStoreId(store.id); setEditingPercent((store.commissionRateBasisPoints / 100).toFixed(2)); setEditingMinimum((store.minimumPurchaseAmountCents / 100).toFixed(2)); }}>Alterar regras</button></div> }
         <p>Status da loja: {store.status === "ACTIVE" ? "Ativa" : store.status === "BLOCKED" ? "Bloqueada" : "Pendente"} · Acessos vinculados: {store._count.users}</p>
       </article>)}
     </div>}
