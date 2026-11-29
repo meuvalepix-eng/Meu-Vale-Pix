@@ -1063,3 +1063,27 @@ A primeira etapa da mudança foi implementada na branch `work/nova-plataforma-be
 - Quando o administrador efetivar o recebimento/saque do prêmio expirado, o sistema gera um comprovante digital da operação no próprio painel, com valor, cupom, loja, administrador responsável, data/hora e identificador da transação.
 - Esse comprovante é digital e serve para consulta e auditoria. Não deve criar trabalho de impressão, não deve ser enviado à impressora da maquininha e não depende de impressora física.
 - O procedimento administrativo deve ser idempotente, auditável e separado do fluxo de pagamento ao consumidor. A expiração, por si só, não comprova que o administrador recebeu o valor; a baixa deve seguir a confirmação confiável da operação financeira aplicável.
+
+### 10.9. Configuração econômica e de lotes individual por loja
+
+A administração geral pode editar as regras de cada estabelecimento individualmente, inclusive depois de sua criação e mesmo que já tenha emitido cupons. A configuração não é apenas visual: é persistida no registro da loja, auditada e lida pelo servidor no fluxo real de emissão.
+
+Parâmetros configuráveis por loja:
+
+- Percentual devido à plataforma, aplicado às próximas compras/cuponagens conforme o valor configurado.
+- Valor mínimo de compra que permite emitir cupom.
+- Quantidade de compras/cuponagens que fecha cada lote, por exemplo 50 ou 100.
+- Quantidade de prêmios/ganhadores do lote, limitada a um número igual ou inferior ao tamanho do lote.
+
+Exemplos válidos: lote de 100 compras com 2 ganhadores; lote de 50 compras com 2 ganhadores. Os números são parâmetros por loja, não constantes fixas da lógica de sorteio.
+
+**Aplicação no servidor e imutabilidade dos grupos:**
+
+- O administrador geral altera os parâmetros na edição da loja. A API valida os valores, persiste no banco e grava evento de auditoria com valores anteriores/novos e administrador responsável.
+- O serviço de emissão lê a configuração da própria loja sob bloqueio transacional da linha da loja. Assim, várias maquininhas do mesmo estabelecimento compartilham a mesma regra e o contador, sem misturar lojas diferentes.
+- O lote já aberto mantém o tamanho e a quantidade de ganhadores registrados nele quando foi criado. Uma alteração não muda retroativamente esse grupo nem recalcula cupons já emitidos.
+- Quando o lote atual fecha, o servidor cria o próximo lote usando a configuração mais recente da loja e grava sua versão. O percentual e o valor mínimo novos passam a ser aplicados às próximas emissões; cada cupom conserva o percentual e o mínimo que foram usados quando foi emitido.
+- A validação do valor mínimo ocorre no servidor. Não basta ocultar ou desabilitar campos na interface da maquininha.
+- Os registros históricos e as regras de outras lojas permanecem inalterados. O administrador geral pode configurar uma loja sem alterar as demais.
+
+**Implementação inicial nesta branch:** campos individuais na tabela Store, migration de banco com herança inicial da regra global vigente para lojas existentes, leitura das regras no serviço de emissão, edição pela API administrativa de loja e auditoria da alteração. A tela de administração exibe lote, prêmios e versão por estabelecimento.
