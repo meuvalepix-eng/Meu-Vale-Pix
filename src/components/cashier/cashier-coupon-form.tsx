@@ -59,6 +59,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
   const couponUrl = coupon && typeof window !== "undefined"
     ? `${window.location.origin}/cupom/${encodeURIComponent(coupon.code)}`
     : "";
+  const printRequestIdRef = useRef<string | null>(null);
   const qrDataUrl = useMemo(() => {
     if (!couponUrl) return "";
     const qr = qrcode(0, "M");
@@ -79,7 +80,6 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
     return () => window.removeEventListener("mvp:coupon-print-result", onPrintResult);
   }, []);
 
-  const printRequestIdRef = useRef<string | null>(null);
 
   function printCoupon(ticket: IssuedCoupon) {
     const bridge = window.AndroidPrinter;
