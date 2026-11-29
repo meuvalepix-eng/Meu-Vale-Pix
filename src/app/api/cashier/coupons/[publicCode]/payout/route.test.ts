@@ -3,12 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
   findCoupon: vi.fn(),
+  findStore: vi.fn(),
   startPayout: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
   getSessionUser: mocks.getSessionUser,
-  authPrisma: { coupon: { findFirst: mocks.findCoupon } },
+  authPrisma: { coupon: { findFirst: mocks.findCoupon }, store: { findUnique: mocks.findStore } },
   SESSION_COOKIE: "session",
 }));
 vi.mock("@/modules/benefits/start-coupon-pix-payout", () => ({
@@ -25,6 +26,7 @@ describe("cashier coupon payout route", () => {
       id: "cashier-1", role: "CASHIER", status: "ACTIVE", mustChangePassword: false, storeId: "store-1",
     });
     mocks.findCoupon.mockResolvedValue({ id: "coupon-1" });
+    mocks.findStore.mockResolvedValue({ status: "ACTIVE" });
     mocks.startPayout.mockResolvedValue({
       id: "payout-1", method: "GOODS", status: "PROCESSING", amountCents: 5000,
       pixKeyMasked: "••••••1234", providerStatus: "PENDING", requestedAt: new Date("2026-11-28T12:00:00Z"),
@@ -44,6 +46,7 @@ describe("cashier coupon payout route", () => {
       params: Promise.resolve({ publicCode: "abcdefghijklmnopqrstuvwx" }),
     });
     expect(response.status).toBe(202);
+    expect(mocks.findStore).toHaveBeenCalledWith({ where: { id: "store-1" }, select: { status: true } });
     expect(mocks.findCoupon).toHaveBeenCalledWith({
       where: { publicCode: "abcdefghijklmnopqrstuvwx", storeId: "store-1" },
       select: { id: true },
