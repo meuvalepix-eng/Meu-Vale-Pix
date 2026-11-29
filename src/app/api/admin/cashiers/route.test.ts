@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   transaction: vi.fn(), hashPassword: vi.fn(),
 }));
 vi.mock("@/lib/auth/session", () => ({
-  getSessionUser: mocks.getSessionUser, SESSION_COOKIE: "superquina_session",
+  getSessionUser: mocks.getSessionUser, SESSION_COOKIE: "meu_vale_pix_session",
   authPrisma: { user: { findMany: mocks.findMany, count: mocks.userCount }, $transaction: mocks.transaction },
 }));
 vi.mock("@/lib/auth/password", () => ({ hashPassword: mocks.hashPassword }));
@@ -14,7 +14,7 @@ import { GET, POST } from "./route";
 
 function request(method = "GET", body?: unknown, origin = "https://example.test") {
   return new NextRequest("https://example.test/api/admin/cashiers", {
-    method, headers: { cookie: "superquina_session=session-token", ...(method === "POST" ? { origin, host: "example.test", "content-type": "application/json" } : {}) },
+    method, headers: { cookie: "meu_vale_pix_session=session-token", ...(method === "POST" ? { origin, host: "example.test", "content-type": "application/json" } : {}) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 }
@@ -58,7 +58,7 @@ describe("admin cashiers collection API", () => {
 
   it("returns requested page and stable pagination metadata", async () => {
     mocks.userCount.mockResolvedValue(121);
-    const response = await GET(new NextRequest("https://example.test/api/admin/cashiers?page=3&limit=50", { headers: { cookie: "superquina_session=session-token" } }));
+    const response = await GET(new NextRequest("https://example.test/api/admin/cashiers?page=3&limit=50", { headers: { cookie: "meu_vale_pix_session=session-token" } }));
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ pagination: { page: 3, limit: 50, total: 121, totalPages: 3, hasPreviousPage: true, hasNextPage: false } });
     expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({ skip: 100, take: 50 }));
