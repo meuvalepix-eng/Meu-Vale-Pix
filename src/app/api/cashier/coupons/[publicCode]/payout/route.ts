@@ -94,7 +94,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (code === "COUPON_PAYOUT_NOT_FOUND") return NextResponse.json({ error: "Cupom não encontrado nesta loja." }, { status: 404, headers });
     if (code === "COUPON_STORE_CLAIM_NOT_AVAILABLE") return NextResponse.json({ error: "O prazo de 30 dias ainda não terminou ou este prêmio já foi processado." }, { status: 409, headers });
     if (code === "COUPON_CUSTOMER_REDEMPTION_NOT_AVAILABLE") return NextResponse.json({ error: "Este prêmio não está mais disponível para resgate pelo consumidor." }, { status: 409, headers });
-    if (code === "STORE_PIX_KEY_NOT_VALIDATED") return NextResponse.json({ error: "A chave Pix da loja ainda não teve a titularidade validada. O resgate por mercadoria está temporariamente indisponível." }, { status: 409, headers });
+    if (code === "STORE_PIX_KEY_NOT_VALIDATED") return NextResponse.json({ error: "A chave Pix da loja ainda não teve a titularidade confirmada pelo Administrador Geral. O repasse está temporariamente indisponível." }, { status: 409, headers });
     if (code === "COUPON_CUSTOMER_PIX_KEY_INVALID") return NextResponse.json({ error: "A chave Pix do consumidor não corresponde ao tipo informado." }, { status: 400, headers });
     if (code === "COUPON_PAYOUT_METHOD_INVALID") return NextResponse.json({ error: "A modalidade de resgate não corresponde aos dados enviados." }, { status: 400, headers });
     const prismaCode = error && typeof error === "object" && "code" in error ? String(error.code) : "";
