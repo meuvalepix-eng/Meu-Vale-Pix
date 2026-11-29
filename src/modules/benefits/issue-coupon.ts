@@ -80,7 +80,7 @@ export async function issueCoupon(input: {
     || input.idempotencyKey.length < 16
     || input.idempotencyKey.length > 200
     || !Number.isSafeInteger(input.purchaseAmountCents)
-    || input.purchaseAmountCents < 100
+    || input.purchaseAmountCents < 1
     || input.purchaseAmountCents > MAX_INT) {
     throw new Error("COUPON_ISSUE_INPUT_INVALID");
   }
@@ -118,6 +118,8 @@ export async function issueCoupon(input: {
         const batch = await tx.couponBatch.findUnique({ where: { id: existing.batchId } });
         return { coupon: existing, batch, replayed: true };
       }
+
+      if (input.purchaseAmountCents < 100) throw new Error("COUPON_PURCHASE_BELOW_PLATFORM_MINIMUM");
 
       const commissionSetting = await tx.setting.findUnique({ where: { key: "coupon.platform.commission.bands.v1" } });
       let commissionConfig: PlatformCommissionConfig | null = null;
