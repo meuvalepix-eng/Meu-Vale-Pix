@@ -12,8 +12,8 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     if (!databaseUrl) throw new Error("DATABASE_URL is required for coupon load integration tests");
     const parsed = new URL(databaseUrl);
     if (!["localhost", "127.0.0.1", "::1", "postgres"].includes(parsed.hostname)
-      || parsed.pathname.replace(/^\//, "").split("?")[0] !== "superquina_test") {
-      throw new Error("Refusing to run coupon load tests outside local superquina_test");
+      || parsed.pathname.replace(/^\//, "").split("?")[0] !== "meuvalepix_test") {
+      throw new Error("Refusing to run coupon load tests outside local meuvalepix_test");
     }
   }
 
