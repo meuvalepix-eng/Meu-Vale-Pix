@@ -1031,3 +1031,18 @@ A implementação futura deverá revisar esse desenho para suportar:
 - testes de integração e concorrência para várias maquininhas da mesma loja, lojas diferentes ao mesmo tempo, fechamento simultâneo, idempotência, falhas/retentativas, configuração alterada com grupo aberto e preservação do histórico.
 
 **Status:** decisão de produto registrada para orientar a próxima etapa de análise e implementação. Esta atualização é documentação; não altera ainda o schema, as rotas, o APK nem o comportamento em produção.
+
+
+### 10.8. Implementação inicial na branch de desenvolvimento
+
+A primeira etapa da mudança foi implementada na branch `work/nova-plataforma-beneficios`:
+
+- O schema agora permite estado de fila identificado por loja, lotes com sequência local por estabelecimento e snapshot da soma/média de compras.
+- A emissão bloqueia concorrência por linha da própria loja, não por uma linha global compartilhada. Assim, várias maquininhas da mesma loja disputam o mesmo contador, enquanto lojas diferentes podem avançar em paralelo.
+- A primeira emissão válida de uma loja cria seu primeiro grupo usando a configuração geral vigente. Os grupos seguintes dessa loja preservam a regra recebida quando foram criados.
+- O fechamento verifica que o grupo contém exatamente a quantidade configurada de cupons daquela loja, escolhe ganhadores distintos e grava soma e média em centavos.
+- O serviço de pagamento do prêmio usa a média gravada no grupo para novos grupos por loja. Cupons históricos de lotes globais, sem média registrada, mantêm o valor histórico individual como fallback.
+- A API administrativa e o painel geral passaram a mostrar o progresso do grupo aberto de cada loja.
+- A migração mantém os lotes e a fila globais antigos com `storeId = NULL`; eles não são repartidos nem sorteados novamente. Novas emissões passam a usar filas por loja.
+
+**Limites desta etapa:** os parâmetros ainda usam a configuração geral já existente como padrão e a tela continua somente de consulta, pois o catálogo de aprovações econômicas ainda não foi construído. Os valores atuais não devem ser tratados como decisão comercial definitiva. Também não foi feito deploy nem aplicado qualquer migration em banco de produção. Antes de liberar, é obrigatório validar o schema, aplicar a migration em ambiente de teste, executar testes unitários e de integração PostgreSQL, revisar as telas que exibem o valor do prêmio e validar concorrência com várias maquininhas por loja.
