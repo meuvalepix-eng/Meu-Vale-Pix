@@ -57,24 +57,18 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 
 ### 4. Regras econômicas e lotes
 
-**Achado:** a tela e a documentação herdadas misturavam comissão individual por loja, uma tabela global e aprovação econômica obrigatória. Essas regras não correspondiam à decisão atual do produto.
-
-**Decisões confirmadas pelo responsável do produto:**
-- a comissão da plataforma é global e compartilhada por todas as lojas;
-- existem nove faixas fixas de valor de compra: R$ 1,00–R$ 20,00 (10%); acima de R$ 20,00–R$ 50,00 (9%); acima de R$ 50,00–R$ 100,00 (8%); acima de R$ 100,00–R$ 200,00 (7%); acima de R$ 200,00–R$ 400,00 (6%); acima de R$ 400,00–R$ 600,00 (5%); acima de R$ 600,00–R$ 800,00 (4%); acima de R$ 800,00–R$ 1.000,00 (3%); e acima de R$ 1.000,00 sem teto (2%);
-- os percentuais progressivos de 10% até 2% foram definidos pelo responsável do produto nesta etapa;
-- cadastro e configuração de loja não incluem percentual de comissão nem valor mínimo de compra;
-- a emissão aceita compra a partir de R$ 1,00 e fica bloqueada enquanto a tabela global não estiver integralmente configurada;
-- lote e quantidade de ganhadores são parâmetros operacionais por loja, independentes da comissão global.
+**Decisão vigente:** cada loja possui um único percentual de comissão, configurado individualmente pelo Administrador Geral. A taxa fica entre 0,01% e 100%, com até duas casas decimais, e vale para todas as compras a partir de R$ 1,00, sem limite máximo e sem faixas progressivas.
 
 **Correções aplicadas nesta branch:**
-- a tela e a API do Administrador Geral apresentam as nove faixas globais progressivas, de 10% a 2%, e exigem o preenchimento integral antes de salvar;
-- os percentuais começam vazios quando ainda não existe configuração global;
-- a emissão valida a configuração global e bloqueia cupons reais enquanto ela estiver ausente ou inválida;
-- cada cupom grava o percentual e o valor calculados no momento da emissão;
-- os antigos campos de comissão e compra mínima por loja não participam do cálculo de emissão;
-- os testes de integração usam taxas fictícias no banco de testes e restauram a configuração anterior ao final;
-- não existe aprovação prévia obrigatória de combinações econômicas.
+- a emissão consulta somente `Store.commissionRateBasisPoints`; não existe configuração global de faixas;
+- o cadastro e a edição de lojas exigem e validam o percentual individual;
+- a taxa e o valor calculado são gravados no cupom no momento da emissão;
+- cupons existentes preservam seu snapshot quando a taxa da loja muda;
+- a tela e a API globais da antiga tabela progressiva foram removidas;
+- testes unitários e de integração usam taxas específicas por loja;
+- o cálculo não lê nem aplica valor mínimo configurável por loja; compras abaixo de R$ 1,00 são rejeitadas.
+
+**Histórico:** a implementação intermediária de nove faixas foi retirada. Documentos e arquivos históricos arquivados permanecem apenas como registro de decisões anteriores e não devem orientar o código ativo.
 
 ### 5. Contagem de cupons com comissão arredondada para zero
 
@@ -121,7 +115,7 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 **Correção aplicada nesta branch:**
 - README e ARCHITECTURE.md reescritos para descrever as áreas atuais;
 - BRANCH-STATUS.md atualizado;
-- caderno funcional recebeu decisões consolidadas e marcação explícita de regras globais/aprovação de 2% como obsoletas.
+- caderno funcional atualizado para refletir a comissão individual por loja; documentos arquivados permanecem identificados como histórico.
 
 **Pendente:** classificar individualmente todos os documentos restantes em current, historical ou obsolete e atualizar os links/avisos do índice. Os documentos técnicos antigos não devem ser apagados enquanto servirem de rastreabilidade das migrations e do comportamento histórico.
 
