@@ -920,4 +920,11 @@ Esta regra complementa as seções 20.6, 20.7 e 20.8. Todo pagamento/saque de pr
 - Mercadoria: operação feita na maquininha/APK; comprova que a loja recebeu o Pix correspondente e que o cliente recebeu a mercadoria do prêmio; gera recibo físico na impressora térmica, com via para o cliente e registro para a loja.
 - Prêmio abandonado: operação feita exclusivamente no painel mobile do administrador da loja; comprova que a loja sacou o valor após o prazo de 30 dias; é comprovante exclusivamente digital, salvo no painel para consulta e histórico, sem opção de impressão física. Não é recibo de entrega de mercadoria nem recibo de pagamento ao consumidor.
 
-**Status:** decisão funcional registrada. A geração persistente dos comprovantes, a impressão automática dos recibos das operações da maquininha e a disponibilização exclusivamente digital do comprovante de saque abandonado ainda precisam ser implementadas e cobertas por testes de webhook duplicado, confirmação atrasada, falha de impressão, reimpressão, isolamento entre lojas e reversão/estorno. Não considerar a funcionalidade concluída nem liberada em produção até essa validação.
+**Status da implementação na branch de desenvolvimento:**
+- Foi criado o modelo `CouponPayoutReceipt`, com código único, versão e snapshot JSON do comprovante, vinculado de forma única ao pagamento e à loja.
+- O webhook do Asaas cria o snapshot do recibo na mesma transação que confirma o Pix como pago; a chave única por operação e o `upsert` protegem contra duplicidade de notificações.
+- O painel do Administrador da Loja passou a consultar também cupons `STORE_REDEEMED`, preservando o histórico dos saques concluídos, e exibe o comprovante digital quando disponível. O painel não oferece impressão física.
+- Saques antigos que foram concluídos antes da criação desse modelo podem não possuir comprovante persistido; a interface identifica esse caso sem inventar um recibo retroativo.
+- **Ainda pendente:** impressão térmica automática e reimpressão na maquininha para Pix ao consumidor e resgate em mercadoria; disponibilização/consulta do recibo dessas operações no APK; auditoria de falha de impressão; testes específicos de duplicidade, concorrência, isolamento por loja e reversão/estorno.
+
+Essas alterações estão em validação automatizada na branch de desenvolvimento. Não considerar a funcionalidade concluída nem liberada em produção até a aprovação de todos os testes e da integração/sandbox do provedor Pix.
