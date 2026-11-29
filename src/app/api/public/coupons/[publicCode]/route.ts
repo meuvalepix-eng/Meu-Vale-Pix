@@ -25,7 +25,7 @@ export async function GET(_request: NextRequest, context: RouteContext) {
         customerRedemptionDeadline: true,
         redeemedAt: true,
         store: { select: { name: true } },
-        batch: { select: { sequenceNumber: true, status: true, completedAt: true } },
+        batch: { select: { sequenceNumber: true, status: true, completedAt: true, storeId: true, averagePurchaseAmountCents: true } },
       },
     });
     if (!coupon) return NextResponse.json({ error: "Cupom não encontrado." }, { status: 404, headers });
@@ -34,6 +34,8 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       coupon: {
         code: coupon.publicCode,
         purchaseAmountCents: coupon.purchaseAmountCents,
+        prizeAmountCents: coupon.batch.averagePurchaseAmountCents
+          ?? (coupon.batch.storeId === null && coupon.batch.status === "DRAWN" ? coupon.purchaseAmountCents : null),
         status: coupon.status,
         issuedAt: coupon.issuedAt.toISOString(),
         drawnAt: coupon.drawnAt?.toISOString() ?? null,
