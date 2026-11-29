@@ -13,7 +13,7 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
       {appMode && (
         <header className="cashier-workspace-header">
           <strong>MEU VALE PIX</strong>
-          <LogoutButton />
+          <LogoutButton cashierApp />
         </header>
       )}
       {screen === "sale"
