@@ -118,7 +118,10 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
       await authPrisma.storePixKey.deleteMany({ where: { storeId: { in: storeIds } } });
       await authPrisma.store.deleteMany({ where: { id: { in: storeIds } } });
     }
-    if (userIds.length) await authPrisma.user.deleteMany({ where: { id: { in: userIds } } });
+    if (userIds.length) {
+      await authPrisma.auditEvent.deleteMany({ where: { actorId: { in: userIds } } });
+      await authPrisma.user.deleteMany({ where: { id: { in: userIds } } });
+    }
     if (batchId) await authPrisma.couponBatch.deleteMany({ where: { id: batchId } });
     await authPrisma.$disconnect();
     if (previousPixEncryptionKey === undefined) delete process.env.STORE_PIX_KEY_ENCRYPTION_KEY;
@@ -288,6 +291,7 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
       await authPrisma.storeBilling.deleteMany({ where: { storeId: { in: stores.map((store) => store.id) } } });
       await authPrisma.coupon.deleteMany({ where: { id: { in: stores.map((store) => store.couponId) } } });
       await authPrisma.store.deleteMany({ where: { id: { in: stores.map((store) => store.id) } } });
+      await authPrisma.auditEvent.deleteMany({ where: { actorId: { in: stores.map((store) => store.adminId) } } });
       await authPrisma.user.deleteMany({ where: { id: { in: stores.map((store) => store.adminId) } } });
       await authPrisma.couponBatch.deleteMany({ where: { id: storeBatch.id } });
     }
