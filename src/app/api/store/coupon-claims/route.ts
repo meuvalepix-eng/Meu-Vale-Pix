@@ -46,6 +46,7 @@ export async function GET(request: NextRequest) {
         select: {
           id: true,
           publicCode: true,
+          status: true,
           purchaseAmountCents: true,
           customerRedemptionDeadline: true,
           batch: { select: { sequenceNumber: true } },
