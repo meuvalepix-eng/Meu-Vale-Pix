@@ -454,7 +454,9 @@ export function CashierCouponLookup() {
               <label>Chave Pix do consumidor
                 <input value={customerPixKey} onChange={(event) => setCustomerPixKey(event.target.value)} maxLength={200} autoComplete="off" required />
               </label>
-              <p>Valor: <strong>{money(result.coupon.purchaseAmountCents)}</strong></p>\n              <p>Destino Pix para conferência: <strong>{maskCustomerPixKey(customerPixKey, customerPixKeyType)}</strong></p>\n              <p>Confira o valor e o destino mascarado antes de confirmar a transferência.</p>
+              <p>Valor: <strong>{money(result.coupon.prizeAmountCents ?? result.coupon.purchaseAmountCents)}</strong></p>
+              <p>Destino Pix para conferência: <strong>{maskCustomerPixKey(customerPixKey, customerPixKeyType)}</strong></p>
+              <p>Confira o valor e o destino mascarado antes de confirmar a transferência.</p>
               <div className="round-actions">
                 <button type="submit" disabled={submittingPayout || !customerPixKey.trim()}>{submittingPayout ? "Solicitando…" : "Confirmar transferência Pix"}</button>
                 <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod(null); setCustomerPixKey(""); }}>Cancelar</button>
