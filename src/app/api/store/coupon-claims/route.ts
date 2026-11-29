@@ -72,6 +72,7 @@ export async function GET(request: NextRequest) {
       },
       coupons: coupons.map((coupon) => ({
         code: coupon.publicCode,
+        status: coupon.status,
         amountCents: coupon.purchaseAmountCents,
         deadline: coupon.customerRedemptionDeadline?.toISOString() ?? null,
         batchNumber: coupon.batch.sequenceNumber,
