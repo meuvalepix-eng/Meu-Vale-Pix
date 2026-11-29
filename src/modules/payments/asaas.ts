@@ -175,7 +175,8 @@ export async function createAsaasStaticPixQrCode(input: {
         description: input.description.trim() || "MEU VALE PIX",
         value: Number((input.amountCents / 100).toFixed(2)),
         format: "ALL",
-        expirationSeconds: 1800,
+        // Static QR codes without an expiration remain usable until removed.
+        // A fixed 30-minute expiry left open store billings pointing at dead QR codes.
         allowsMultiplePayments: false,
         externalReference: input.externalReference,
       }),
@@ -193,6 +194,36 @@ export async function getAsaasPayment(paymentId: string) {
   );
   if (!body.id) throw new Error("ASAAS_PAYMENT_RESPONSE_WITHOUT_ID");
   return body;
+}
+
+/** Finds payments created from an exact system reference after an uncertain static-QR response. */
+export async function listAsaasPaymentsByExternalReference(externalReference: string) {
+  if (!externalReference.trim()) throw new Error("ASAAS_PAYMENT_REFERENCE_INVALID");
+  const { apiKey, baseUrl } = config();
+  const url = new URL(baseUrl + "/payments");
+  url.searchParams.set("externalReference", externalReference);
+  url.searchParams.set("limit", "100");
+  const matches: AsaasPayment[] = [];
+  let offset = 0;
+  for (let page = 0; page < 10; page++) {
+    url.searchParams.set("offset", String(offset));
+    const response = await fetch(url, {
+      method: "GET",
+      headers: { access_token: apiKey, Accept: "application/json" },
+      cache: "no-store",
+    });
+    const body = await response.json().catch(() => ({})) as {
+      data?: AsaasPayment[];
+      hasMore?: boolean;
+    } & AsaasErrorBody;
+    if (!response.ok) throw new Error("ASAAS_PAYMENT_REFERENCE_LIST_HTTP_" + response.status);
+    const rows = body.data ?? [];
+    matches.push(...rows.filter((payment) => payment.id && payment.externalReference === externalReference));
+    if (!body.hasMore) return matches;
+    if (rows.length === 0) throw new Error("ASAAS_PAYMENT_REFERENCE_PAGINATION_INVALID");
+    offset += rows.length;
+  }
+  throw new Error("ASAAS_PAYMENT_REFERENCE_LIST_TOO_MANY_RESULTS");
 }
 
 export async function listAsaasPaymentsByQrCode(qrCodeId: string) {
