@@ -261,8 +261,10 @@ export function CashierCouponLookup() {
       }, 0);
       return;
     }
-    window.setTimeout(() => setPendingAutoPrintCoupon(null), 0);
-    printConfirmedReceipt();
+    window.setTimeout(() => {
+      setPendingAutoPrintCoupon(null);
+      printConfirmedReceipt();
+    }, 0);
   }, [result, pendingAutoPrintCoupon, printConfirmedReceipt]);
 
   async function confirmRedemption() {
