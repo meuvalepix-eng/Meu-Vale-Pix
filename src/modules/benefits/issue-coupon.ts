@@ -40,8 +40,8 @@ export const PLATFORM_COMMISSION_BANDS = [
   { key: "20_50", minCents: 2001, maxCents: 5000 },
   { key: "50_100", minCents: 5001, maxCents: 10000 },
   { key: "100_200", minCents: 10001, maxCents: 20000 },
-  { key: "200_500", minCents: 20001, maxCents: 50000 },
-  { key: "500_1000", minCents: 50001, maxCents: 100000 },
+  { key: "200_400", minCents: 20001, maxCents: 40000 },
+  { key: "400_1000", minCents: 40001, maxCents: 100000 },
   { key: "over_1000", minCents: 100001, maxCents: null },
 ] as const;
 
