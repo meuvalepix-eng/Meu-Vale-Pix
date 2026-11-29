@@ -11,7 +11,7 @@ const headers = { "Cache-Control": "no-store, private" };
 type RouteContext = { params: Promise<{ storeId: string }> };
 
 const updateSchema = z.object({
-  commissionRateBasisPoints: z.number().int().min(200).max(2147483647),
+  commissionRateBasisPoints: z.number().int().min(1).max(10000),
   minimumPurchaseAmountCents: z.number().int().min(1).max(2147483647),
   couponBatchSize: z.number().int().min(1).max(100000),
   couponWinnersPerBatch: z.number().int().min(1).max(100000),
@@ -50,7 +50,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = updateSchema.safeParse(body);
   if (!parsed.success || parsed.data.couponWinnersPerBatch > parsed.data.couponBatchSize) {
-    return NextResponse.json({ error: "Informe percentual válido, valor mínimo, tamanho do lote e quantidade de ganhadores não superior ao lote." }, { status: 400, headers });
+    return NextResponse.json({ error: "Informe percentual entre 0,01% e 100%, valor mínimo, tamanho do lote e quantidade de ganhadores não superior ao lote." }, { status: 400, headers });
   }
 
   const parsedPixKey = parsed.data.storePixKey === undefined ? null : parsePixKeyInput({ pixKey: parsed.data.storePixKey, pixKeyType: parsed.data.storePixKeyType });
