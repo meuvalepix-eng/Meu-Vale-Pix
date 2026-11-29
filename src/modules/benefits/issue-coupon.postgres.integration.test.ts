@@ -104,6 +104,23 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     await authPrisma.$disconnect();
   });
 
+  it("enforces each store minimum and snapshots it on issued coupons", async () => {
+    const adminId = `it-min-admin-${suffix}`;
+    const cashierId = `it-min-cashier-${suffix}`;
+    userIds.push(adminId, cashierId);
+    await authPrisma.user.create({ data: { id: adminId, username: adminId, passwordHash: "integration-test", role: "STORE_ADMIN" } });
+    const store = await authPrisma.store.create({ data: { name: "Minimum Purchase Integration Store", adminUserId: adminId, commissionRateBasisPoints: 500, minimumPurchaseAmountCents: 5000 } });
+    storeIds.push(store.id);
+    await authPrisma.user.create({ data: { id: cashierId, username: cashierId, passwordHash: "integration-test", role: "CASHIER", storeId: store.id } });
+
+    await expect(issueCoupon({ issuedById: cashierId, idempotencyKey: `it-min-below-${suffix}`, purchaseAmountCents: 4999 }))
+      .rejects.toThrow("COUPON_PURCHASE_BELOW_STORE_MINIMUM");
+    const issued = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-min-exact-${suffix}`, purchaseAmountCents: 5000 });
+    expect(issued.coupon.minimumPurchaseAmountCents).toBe(5000);
+    expect(issued.coupon.purchaseAmountCents).toBe(5000);
+    expect(issued.coupon.platformFeeCents).toBe(250);
+  });
+
   it("issues 1,000 coupons concurrently across 20 independent stores without duplicates or lost slots", async () => {
     const cashiers: Array<{ id: string; storeId: string }> = [];
 
