@@ -50,7 +50,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = updateSchema.safeParse(body);
   if (!parsed.success || parsed.data.couponWinnersPerBatch > parsed.data.couponBatchSize) {
-    return NextResponse.json({ error: "Informe o tamanho do lote e a quantidade de ganhadores, sem superar o tamanho do lote." }, { status: 400, headers });
+    return NextResponse.json({ error: "Informe uma comissão entre 0,01% e 100% e um lote válido, com ganhadores sem superar o tamanho do lote." }, { status: 400, headers });
   }
 
   const parsedPixKey = parsed.data.storePixKey === undefined ? null : parsePixKeyInput({ pixKey: parsed.data.storePixKey, pixKeyType: parsed.data.storePixKeyType });
