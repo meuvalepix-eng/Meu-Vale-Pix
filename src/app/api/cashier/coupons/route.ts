@@ -54,6 +54,7 @@ export async function POST(request: NextRequest) {
       coupon: {
         code: result.coupon.publicCode,
         purchaseAmountCents: result.coupon.purchaseAmountCents,
+        prizeAmountCents: result.batch?.averagePurchaseAmountCents ?? null,
         status: result.coupon.status,
         issuedAt: result.coupon.issuedAt.toISOString(),
         redemptionDeadline: result.coupon.customerRedemptionDeadline?.toISOString() ?? null,
