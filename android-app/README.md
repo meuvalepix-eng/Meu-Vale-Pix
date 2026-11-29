@@ -6,7 +6,7 @@ O APK é exclusivo para a operação das maquininhas. Ao iniciar, abre diretamen
 
 - O WebView não abre a página inicial do site.
 - A navegação de documentos fica limitada à tela de login do operador da maquininha, à área do operador da maquininha em modo aplicativo e à alteração obrigatória de senha nesse mesmo modo.
-- Links para a página inicial, jogadores, administração e outros caminhos são bloqueados dentro do APK.
+- Links para a página inicial, áreas de consumidor, administração e outros caminhos são bloqueados dentro do APK.
 - O bloqueio é somente de navegação de páginas. Requisições Fetch/XHR, APIs de operador da maquininha, autenticação, pagamentos, Pix, imagens e demais recursos do site continuam disponíveis no mesmo domínio.
 - A tela de login e a área do operador da maquininha usam cabeçalho sem link para a página inicial.
 
@@ -43,7 +43,7 @@ Saída: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## GitHub Actions
 
-O workflow `.github/workflows/build-unified-apk.yml` executa na `main` e na branch de limpeza da impressão térmica em texto nativo e QR raster de 240 pontos quando arquivos Android são alterados, ou pode ser iniciado manualmente pela aba **Actions**. O artefato gerado chama-se `Meu-Vale-Pix-Android-APK`.
+O workflow `.github/workflows/build-unified-apk.yml` executa na `main` e em `work/nova-plataforma-beneficios` quando arquivos Android são alterados, ou pode ser iniciado manualmente pela aba **Actions**. O artefato gerado chama-se `Meu-Vale-Pix-Android-APK`.
 
 ## Requisitos
 
