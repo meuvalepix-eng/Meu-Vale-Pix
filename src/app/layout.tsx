@@ -33,6 +33,7 @@ export const metadata: Metadata = {
     description: "Plataforma de Benefícios para estabelecimentos comerciais.",
   },
   manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon.svg" },
 };
 
 export const viewport: Viewport = {
