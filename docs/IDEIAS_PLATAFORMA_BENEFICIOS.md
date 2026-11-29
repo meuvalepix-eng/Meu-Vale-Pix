@@ -23,7 +23,7 @@ A estrutura antiga não possui perfil CAMPER/CAMPISTA. O perfil PLAYER é legado
 
 O Administrador Geral pode configurar livremente cada loja, sempre com validação no servidor e auditoria:
 
-- Comissão da plataforma: **0,01% a 100%**, com até duas casas decimais, definida globalmente pelo Administrador Geral e compartilhada por todas as lojas.
+- Comissão da plataforma: nove faixas progressivas fixas, de **10% a 2%**, definidas globalmente pelo Administrador Geral e compartilhadas por todas as lojas.
 - Não existe valor mínimo configurável por loja; a emissão começa em R$ 1,00.
 - Quantidade de cupons por lote.
 - Quantidade de ganhadores por lote, entre 1 e o tamanho do lote.
@@ -163,7 +163,7 @@ São fluxos financeiros separados.
 - Documentos antigos estão em histórico e não são especificação operacional.
 ## 11.1 Comissão global progressiva por compra
 
-A comissão do aplicativo é uma configuração global no Administrador Geral, compartilhada por todas as lojas. O cadastro e a edição das lojas não possuem percentual individual nem valor mínimo de compra. As faixas são fixas: R$ 1,00–R$ 20,00; acima de R$ 20,00–R$ 50,00; acima de R$ 50,00–R$ 100,00; acima de R$ 100,00–R$ 200,00; acima de R$ 200,00–R$ 400,00; acima de R$ 400,00–R$ 1.000,00; e acima de R$ 1.000,00 sem limite máximo. Cada percentual é editável, e a tabela precisa estar completa antes da emissão. A partir de R$ 1,00, o servidor escolhe a faixa e grava a alíquota e o valor da comissão no cupom. Alterações futuras só valem para novas emissões. A auditoria registra cada mudança. Colunas antigas de comissão por loja e mínimo permanecem apenas para preservar dados e compatibilidade, sem efeito na regra atual.
+A comissão do aplicativo é uma configuração global no Administrador Geral, compartilhada por todas as lojas. O cadastro e a edição das lojas não possuem percentual individual nem valor mínimo de compra. As nove faixas são fixas: R$ 1,00–R$ 20,00 (10%); acima de R$ 20,00–R$ 50,00 (9%); acima de R$ 50,00–R$ 100,00 (8%); acima de R$ 100,00–R$ 200,00 (7%); acima de R$ 200,00–R$ 400,00 (6%); acima de R$ 400,00–R$ 600,00 (5%); acima de R$ 600,00–R$ 800,00 (4%); acima de R$ 800,00–R$ 1.000,00 (3%); e acima de R$ 1.000,00 sem limite máximo (2%). Cada percentual é editável, e a tabela precisa estar completa antes da emissão. A partir de R$ 1,00, o servidor escolhe a faixa e grava a alíquota e o valor da comissão no cupom. Alterações futuras só valem para novas emissões. A auditoria registra cada mudança. Colunas antigas de comissão por loja e mínimo permanecem apenas para preservar dados e compatibilidade, sem efeito na regra atual.
 
 ## 12. Critérios de entrega
 
