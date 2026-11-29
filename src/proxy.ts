@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 
 const retiredNumericPrefixes = [
   "/api/player",
+  "/api/public/receipt-verification",
+  "/api/internal/mercadopago",
+  "/api/payments/mercadopago",
   "/api/cashier/purchases",
   "/api/cashier/prizes",
   "/api/cashier/rounds",
@@ -41,6 +44,9 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/api/player/:path*",
+    "/api/public/receipt-verification/:path*",
+    "/api/internal/mercadopago/:path*",
+    "/api/payments/mercadopago/:path*",
     "/api/cashier/purchases/:path*",
     "/api/cashier/prizes/:path*",
     "/api/cashier/rounds/:path*",
