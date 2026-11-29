@@ -731,7 +731,6 @@ model Coupon {
   batchId                    String
   purchaseAmountCents        Int
   /// Historical snapshot field; new coupons store zero because there is no store minimum.
-  minimumPurchaseAmountCents Int          @default(0)
   /// Actual global progressive rate snapshot applied to this coupon.
   commissionRateBasisPoints  Int
   platformFeeCents           Int
