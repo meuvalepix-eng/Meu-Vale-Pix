@@ -193,7 +193,9 @@ model Store {
   id                       String        @id @default(cuid())
   name                     String
   status                   AccountStatus @default(ACTIVE)
+  /// Legacy per-store commission; retained for historical compatibility and set to zero for new stores.
   commissionRateBasisPoints Int
+  /// Legacy minimum-purchase setting; no longer used by coupon issuance.
   minimumPurchaseAmountCents Int          @default(0)
   couponLimit              Int           @default(100)
   /// Active configuration for future per-store coupon batches.
@@ -730,7 +732,9 @@ model Coupon {
   issuedById                 String
   batchId                    String
   purchaseAmountCents        Int
+  /// Historical snapshot field; new coupons store zero because there is no store minimum.
   minimumPurchaseAmountCents Int          @default(0)
+  /// Actual global progressive rate snapshot applied to this coupon.
   commissionRateBasisPoints  Int
   platformFeeCents           Int
   status                     CouponStatus @default(ACTIVE)
