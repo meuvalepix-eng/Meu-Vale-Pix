@@ -877,3 +877,44 @@ Esta seção registra a decisão mais recente do produto e prevalece sobre qualq
 - A área de prêmios da loja e a rota própria de solicitações são a localização funcional correta para o saque após 30 dias.
 - Essas alterações ainda dependem de validação automatizada e de integração/sandbox do provedor Pix antes de qualquer liberação em produção. A confirmação de titularidade da chave precisa corresponder a uma validação efetiva e confiável, não apenas a uma declaração visual.
 
+### 20.9 Decisão funcional — recibo obrigatório após confirmação de pagamento Pix
+
+Esta regra complementa as seções 20.6, 20.7 e 20.8. Todo pagamento/saque de prêmio deve produzir comprovante, mas **recibo de pagamento concluído só pode ser emitido depois da confirmação de sucesso do Pix pelo provedor e pela conciliação/webhook da plataforma**.
+
+**Operações que exigem recibo**
+- **Pix direto ao consumidor:** depois que o Pix for confirmado como pago para a chave informada pelo consumidor na maquininha, emitir recibo para o consumidor e uma via para a loja, comprovando o pagamento do prêmio.
+- **Resgate em mercadoria:** depois que o Pix para a chave pré-cadastrada da loja for confirmado como pago, emitir recibo para o consumidor e uma via para a loja. O recibo identifica que o prêmio foi resgatado em mercadoria, que a mercadoria foi entregue ao consumidor e que o pagamento correspondente foi transferido à loja.
+- **Saque de prêmio abandonado após 30 dias:** depois que o Pix solicitado pelo administrador da loja para a chave pré-cadastrada da própria loja for confirmado como pago, emitir comprovante para a loja, disponível no painel administrativo. Esse comprovante registra o saque do prêmio abandonado pela loja; não deve afirmar que houve entrega de mercadoria ou recebimento pelo consumidor, pois esse é um fluxo diferente e o prazo do consumidor já terminou.
+
+**Momento e condição de emissão**
+- A emissão do recibo é automática e vinculada ao evento definitivo de pagamento confirmado pelo webhook/reconciliador, nunca ao clique no botão, à criação da solicitação, à reserva financeira ou a um estado apenas "em processamento".
+- Pagamento pendente, recusado, cancelado, expirado ou com falha não gera recibo de pagamento concluído. A interface deve informar o estado real e permitir consultar/emitir comprovante de falha ou de tentativa somente se isso for definido separadamente, sem confundi-lo com recibo de pagamento.
+- O processamento do evento de confirmação e a criação do recibo devem ser idempotentes: notificações repetidas do provedor não podem gerar recibos duplicados nem múltiplas baixas do mesmo prêmio.
+- O recibo deve estar disponível para impressão assim que o pagamento for confirmado. Na maquininha, deve acionar a impressão na impressora térmica compatível e oferecer alternativa de reimpressão/visualização caso a impressão física falhe. No painel da loja, o comprovante do saque abandonado deve poder ser visualizado e impresso pelo administrador.
+- A impressão não pode ser condição para marcar o Pix como pago: se a impressora estiver sem papel, desconectada ou falhar, o pagamento continua registrado como pago e o recibo permanece disponível para reimpressão. A falha de impressão deve ser registrada separadamente.
+- Prever duas vias claramente identificadas — **via do cliente** e **via da loja** — ou um comprovante com cópias equivalentes, para que o consumidor receba sua prova e a loja mantenha seu próprio registro. Para saque de prêmio abandonado, disponibilizar a via/comprovante da loja no painel.
+
+**Conteúdo mínimo do recibo**
+- Identificação e nome da loja, sem expor dados sensíveis desnecessários.
+- Identificador do recibo e código do cupom/prêmio relacionado.
+- Valor integral do prêmio e modalidade: Pix ao consumidor, resgate em mercadoria com Pix à loja, ou saque de prêmio abandonado pela loja.
+- Destino do Pix de forma mascarada, tipo da chave e identificação do favorecido somente quando confirmada pelo provedor e apropriada à exibição.
+- Identificador da transação/referência do provedor, data e hora da confirmação do pagamento e estado final confirmado.
+- No resgate em mercadoria, declaração de recebimento da mercadoria pelo consumidor e identificação da operação como prêmio entregue em mercadoria, sem sugerir que o consumidor recebeu dinheiro.
+- No Pix direto, declaração de que o valor do prêmio foi transferido ao consumidor.
+- No saque de prêmio abandonado, declaração de que a loja realizou o saque do prêmio não resgatado no prazo de 30 dias, sem declaração de entrega de mercadoria ao consumidor.
+- Orientação para guardar o comprovante e um meio de consulta/autenticidade do recibo, quando disponível.
+
+**Integridade, segurança e auditoria**
+- O recibo deve refletir os dados imutáveis da operação confirmada; não pode ser editável pelo operador ou administrador da loja.
+- Guardar registro persistente do recibo, versão do modelo, data de criação, operação de pagamento vinculada e histórico de impressões/reimpressões, sem armazenar a chave Pix completa no papel ou nos logs.
+- A consulta e reimpressão devem respeitar as permissões: maquininha/loja acessam somente operações da própria loja; a via do consumidor é entregue no atendimento; o saque abandonado fica no painel do administrador da loja.
+- Se houver estorno ou reversão posterior reconhecida pelo provedor, preservar o recibo original e emitir registro complementar de estorno/reversão, sem apagar ou reescrever o comprovante histórico.
+- O layout deve ser legível em impressoras térmicas de maquininha e também em visualização/impressão comum no painel web.
+
+**Separação obrigatória dos três comprovantes**
+- Pix ao consumidor: comprova que o cliente recebeu o dinheiro.
+- Mercadoria: comprova que a loja recebeu o Pix correspondente e que o cliente recebeu a mercadoria do prêmio.
+- Prêmio abandonado: comprova que a loja sacou o valor após o prazo de 30 dias; não é recibo de entrega de mercadoria nem recibo de pagamento ao consumidor.
+
+**Status:** decisão funcional registrada. A geração persistente e a impressão automática condicionadas à confirmação efetiva do Pix ainda precisam ser implementadas e cobertas por testes de webhook duplicado, confirmação atrasada, falha de impressão, reimpressão, isolamento entre lojas e reversão/estorno. Não considerar a funcionalidade concluída nem liberada em produção até essa validação.
