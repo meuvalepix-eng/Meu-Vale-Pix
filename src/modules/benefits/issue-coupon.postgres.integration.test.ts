@@ -109,7 +109,7 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
         name: "Same Store Terminal Concurrency Integration Store",
         adminUserId: adminId,
         commissionRateBasisPoints: 500,
-        minimumPurchaseAmountCents: 1,
+
         couponLimit: 10,
         couponBatchSize: 100,
       },
