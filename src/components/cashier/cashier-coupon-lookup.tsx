@@ -131,7 +131,7 @@ export function CashierCouponLookup() {
             headers: { "content-type": "application/json" },
             body: JSON.stringify({
               receiptCode: printContext.receiptCode,
-              outcome: detail.success ? "PRINTED" : "FAILED",
+              outcome: detail.success ? "SENT" : "FAILED",
               detail: detail.success ? undefined : (detail.error ?? "Falha na impressão."),
             }),
           });
