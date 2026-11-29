@@ -205,6 +205,7 @@ model Store {
   coupons                  Coupon[]
   billings                 StoreBilling[]
   payoutOperations         CouponPayout[]
+  payoutReceipts           CouponPayoutReceipt[]
   pixKey                   StorePixKey?
 
   @@index([status, createdAt])
