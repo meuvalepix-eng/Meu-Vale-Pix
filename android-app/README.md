@@ -24,7 +24,7 @@ O APK é exclusivo para cambistas. Ao iniciar, abre diretamente `/cashier-app-lo
 
 - Nome exibido no Android: **Meu Vale Pix**.
 - O ícone do APK é gerado durante o build a partir de `android-app/app/src/main/res/drawable/ic_launcher.xml`; o Gradle cria uma versão quadrada com margem interna para o launcher.
-- Versão Android atual no `app/build.gradle.kts`: `1.7.0` (código 8).
+- Versão Android: `1.8.0` (código 10). O identificador do pacote foi migrado para `br.com.meuvalepix.app`; a instalação anterior é reconhecida como outro aplicativo e requer instalação limpa.
 
 ## Bluetooth
 
