@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
     select: { id: true, passwordHash: true, status: true, role: true, store: { select: { status: true } } },
   });
   const validPassword = await verifyPassword(parsed.data.password, user?.passwordHash ?? "");
-  if (!user || user.status !== "ACTIVE" || user.store?.status !== "ACTIVE" || !validPassword) {
+  if (!user || user.status !== "ACTIVE" || !validPassword) {
     const failure = await recordLoginFailure(authPrisma, parsed.data.username);
     if (failure.blocked) {
       const response = NextResponse.json({ error: "Muitas tentativas. Aguarde antes de tentar novamente." }, { status: 429 });
@@ -59,6 +59,9 @@ export async function POST(request: NextRequest) {
   if (user.role !== "CASHIER") {
     await recordLoginFailure(authPrisma, parsed.data.username);
     return NextResponse.json({ error: "Esta área é exclusiva para operação das maquininhas." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
+  if (user.store?.status !== "ACTIVE") {
+    return NextResponse.json({ error: "Loja inativa. Procure o administrador geral." }, { status: 401, headers: { "Cache-Control": "no-store" } });
   }
 
   await clearLoginFailures(authPrisma, parsed.data.username);
