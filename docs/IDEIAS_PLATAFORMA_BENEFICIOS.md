@@ -161,6 +161,10 @@ São fluxos financeiros separados.
 - O identificador do usuário operacional deve acompanhar cada cupom; a identificação persistente do dispositivo físico deve ser adicionada quando definida sem comprometer a segurança.
 - Código antigo de apostas, jogador, cambista, rodadas, carteira, saques numéricos, recibos SQ e Mercado Pago não faz parte da aplicação ativa.
 - Documentos antigos estão em histórico e não são especificação operacional.
+## 11.1 Comissão global progressiva por compra
+
+A comissão do aplicativo é uma configuração global no Administrador Geral, compartilhada por todas as lojas. O cadastro e a edição das lojas não possuem percentual individual nem valor mínimo de compra. As faixas são fixas: R$ 1,00–R$ 20,00; acima de R$ 20,00–R$ 50,00; acima de R$ 50,00–R$ 100,00; acima de R$ 100,00–R$ 200,00; acima de R$ 200,00–R$ 500,00; acima de R$ 500,00–R$ 1.000,00; e acima de R$ 1.000,00 sem limite máximo. Cada percentual é editável, e a tabela precisa estar completa antes da emissão. A partir de R$ 1,00, o servidor escolhe a faixa e grava a alíquota e o valor da comissão no cupom. Alterações futuras só valem para novas emissões. A auditoria registra cada mudança. Colunas antigas de comissão por loja e mínimo permanecem apenas para preservar dados e compatibilidade, sem efeito na regra atual.
+
 ## 12. Critérios de entrega
 
 Antes da conclusão:
