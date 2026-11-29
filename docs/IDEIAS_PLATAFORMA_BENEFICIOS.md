@@ -1,6 +1,15 @@
 # Caderno de ideias — Plataforma de benefícios
 
-> Documento de registro de decisões e ideias em discussão. Não é, por si só, uma autorização para implementar. As regras registradas devem ser revisadas e aprovadas antes de qualquer alteração no sistema.
+> Documento funcional com histórico de decisões. As decisões consolidadas abaixo e na seção 16.7 prevalecem sobre trechos antigos marcados como históricos/obsoletos. A implementação exige validação técnica, testes e autorização de integração; decisões de produto já confirmadas não devem voltar a ser tratadas como pendentes.
+
+## Decisões consolidadas de produto — atualização 29/11/2026
+
+- Perfis ativos: ADMIN (Administrador Geral), STORE_ADMIN (Administrador da Loja) e CASHIER (Maquininha). PLAYER e funções de cambista pertencem ao produto numérico anterior e não fazem parte do produto ativo.
+- Consumidor não cria conta: consulta o cupom publicamente pelo QR Code.
+- Administrador Geral administra lojas e regras econômicas; Administrador da Loja administra apenas sua própria loja e os acessos operacionais; maquininha executa emissão, impressão, leitura e saque.
+- A maquininha inicia em uma tela de calculadora de valor com teclado e botões grandes. OK emite e imprime o cupom. Um botão separado abre a câmera para ler o QR Code. Depois da leitura, o prêmio disponível apresenta somente “Saque para a loja” ou “Saque para o cliente”. Ao concluir, retorna à tela inicial.
+- Não usar menus extensos nem textos explicativos na tela operacional. O objetivo é operação simples, com alvos de toque grandes e sem navegação administrativa.
+- A impressão do cupom QR promocional é uma função nativa separada da impressão das duas vias do comprovante de pagamento do prêmio.
 
 ## 1. Objetivo geral da plataforma
 
@@ -17,8 +26,8 @@ A plataforma terá áreas separadas, com funções e permissões distintas.
 - O administrador geral possui controle administrativo global da plataforma.
 - É responsabilidade do administrador geral cadastrar as lojas e criar/vincular o usuário administrador de cada estabelecimento. O administrador da loja não cria a própria conta nem cadastra outras lojas.
 - O administrador geral pode ativar, editar, suspender e administrar lojas e seus administradores, além de controlar configurações e parâmetros gerais da plataforma.
-- O administrador geral também terá uma área funcional de **Parâmetros econômicos e regras do sorteio**, na qual poderá administrar o percentual destinado à plataforma por loja e selecionar a quantidade de cupons por lote e a quantidade de ganhadores por lote. Esses controles são instrumentos para ajustar a sustentabilidade econômica da operação, não ferramentas de experimentação em produção. Só poderão ser ativadas combinações previamente simuladas, avaliadas e aprovadas em ambiente externo, com registro da versão aprovada e de seus resultados. A tela deverá aceitar apenas configurações aprovadas, validar os valores no servidor, registrar auditoria/histórico e integrar a regra ao sequenciador global. A regra de sorteio nova só vale a partir do próximo lote iniciado; lotes em andamento e resultados concluídos preservam a regra original.
-- No cadastro de cada loja/administrador, o administrador geral deve definir livremente o percentual que aquela loja pagará à plataforma. Não existe faixa fixa obrigatória de 3% a 5%; essa faixa foi apenas uma referência inicial de desenvolvimento. Cada loja pode ter um percentual diferente, e o administrador geral poderá alterá-lo ao longo do tempo.
+- O administrador geral pode configurar livremente cada loja: comissão de 0,01% a 100%, valor mínimo de compra, quantidade de cupons por lote, quantidade de ganhadores e limite de cupons por ciclo de cobrança. Não há aprovação prévia obrigatória de combinações econômicas. Toda alteração deve passar por validação no servidor e auditoria com valores anteriores e novos. A comissão e o mínimo valem para cupons emitidos depois da alteração; lote e ganhadores valem a partir do próximo lote da loja. Lotes abertos preservam seu snapshot.
+- No cadastro de cada loja/administrador, o administrador geral define o percentual individual da loja entre 0,01% e 100%, com até duas casas decimais. A regra é validada pela API e registrada em auditoria.
 - No mesmo cadastro ou nas configurações da loja, o administrador geral define o limite de cupons por ciclo de cobrança que libera novas emissões. A referência inicial é de **100 cupons por ciclo**, podendo o limite ser controlado pela plataforma.
 - **O administrador geral não cadastra nem cria maquininhas ou acessos operacionais.** Essa responsabilidade pertence exclusivamente ao administrador de cada loja.
 - O administrador geral acompanha centralmente o movimento de toda a plataforma, com indicadores globais de cupons emitidos, cupons premiados, prêmios pendentes, prêmios resgatados e expirados, lojas e valores financeiros.
@@ -101,9 +110,9 @@ A plataforma terá áreas separadas, com funções e permissões distintas.
 - Registros antigos, se existirem antes da ativação da emissão, recebem uma chave técnica de legado durante a migração. Novas emissões devem sempre fornecer uma chave própria.
 - A unicidade no banco é a última barreira contra duplicidade; validações apenas na interface ou na aplicação não são suficientes.
 
-## 4. Regra global de sorteio configurável
+## 4. Regra global de sorteio configurável — HISTÓRICO OBSOLETO
 
-- Haverá uma fila única e geral de cupons, compartilhada por todos os estabelecimentos participantes.
+- REGRA SUPERADA: a fila única/global foi substituída por filas e lotes independentes por loja, conforme as seções 10 e 16.7.
 - A regra do sorteio será configurável pelo administrador geral, em uma área administrativa própria e funcional. A configuração terá, no mínimo, dois parâmetros: **quantidade de cupons por lote** e **quantidade de ganhadores por lote**.
 - Exemplos de configurações permitidas: 1 ganhador a cada 100 cupons; 2 ganhadores a cada 100; 3 ganhadores a cada 100; 1 ganhador a cada 300; ou 1 ganhador a cada 50. Os valores são exemplos, não limites técnicos já aprovados.
 - Ao completar o número de cupons definido para um lote, o servidor fecha o lote automaticamente e seleciona a quantidade configurada de ganhadores distintos, sem repetição do mesmo cupom dentro do lote.
@@ -120,12 +129,12 @@ A plataforma terá áreas separadas, com funções e permissões distintas.
 - A implementação deverá incluir testes de lotes de tamanhos diferentes, um e vários ganhadores, cupons de lojas diferentes, alterações de regra durante lote aberto, concorrência na ativação, falhas/retentativas, idempotência e ausência de ganhadores duplicados. Esses testes técnicos não substituem as simulações econômicas externas: aprovação de código e aprovação de sustentabilidade são etapas distintas, e ambas são obrigatórias antes da ativação.
 - A configuração inicial da plataforma será **100 cupons por lote e 1 ganhador**, até que o administrador geral faça uma alteração válida.
 
-### 4.1. Simulação externa, aprovação econômica e ativação controlada
+### 4.1. Simulação externa e aprovação econômica — HISTÓRICO OBSOLETO
 
 - A configuração de produção não será usada para descobrir se uma regra funciona. É proibido testar sustentabilidade, experimentar percentuais ou validar combinações novas com o sistema real em operação.
 - Antes de qualquer ativação, cada combinação proposta de percentual destinado à plataforma, quantidade de cupons por lote e quantidade de ganhadores deverá passar por simulações externas, em ambiente isolado e sem afetar consumidores, lojas, cupons ou pagamentos reais.
 - As simulações devem avaliar, no mínimo, receita gerada, valor total dos prêmios, frequência e distribuição de ganhadores, tarifas de pagamento/transferência, custos operacionais, cenários de volume, variações de compras médias e margem resultante. Também devem testar cenários desfavoráveis, não apenas a média esperada.
-- O cenário-base atualmente considerado pelo projeto parte de percentual mínimo de 2%. Abaixo de 2%, a configuração é considerada não sustentável segundo as contas discutidas até aqui. Esse piso só poderá ser revisto mediante nova simulação documentada que demonstre a viabilidade; não deve existir um campo livre em produção que permita contornar essa validação.
+- REGRA SUPERADA: o piso de 2% foi substituído pela decisão aprovada de comissão configurável de 0,01% a 100%, sem aprovação prévia obrigatória.
 - A simulação aprovada deve gerar um registro versionado com os parâmetros exatos, premissas, metodologia, resultados, limites de operação, data e responsável pela aprovação. Uma alteração em qualquer um dos três parâmetros exige nova simulação da combinação resultante; não basta aprovar cada parâmetro isoladamente, pois eles afetam conjuntamente a economia do sistema.
 - A produção só poderá ativar uma combinação que conste no catálogo de configurações aprovadas. A interface administrativa deve permitir selecionar/aplicar essas configurações aprovadas, e não editar números arbitrários para testar.
 - A ativação deve ser explícita, auditada e reversível apenas por outra configuração previamente aprovada. A mudança do percentual deve respeitar a cópia histórica gravada em cada cupom: cupons já emitidos e cobranças existentes nunca serão recalculados.
@@ -422,25 +431,25 @@ A maquininha terá uma área operacional própria para registrar compras, emitir
 - O campo de valor deverá aceitar reais e centavos, com formatação monetária correta e validação para impedir valores inválidos ou vazios.
 - A interface deverá ser projetada para a tela comprida da maquininha: valor em destaque na parte superior e teclado numérico grande na parte inferior, com distância e espaçamento suficientes para que o teclado não cubra o valor digitado.
 - A disposição deve facilitar a leitura e reduzir erros de digitação. O valor deverá permanecer claramente visível durante a digitação.
-- Depois de informar o valor, o operador usa o botão **Confirmar**. A tela apresenta o valor da compra em tamanho grande para conferência antes da impressão.
-- Após a conferência, o operador usa o botão **Imprimir**. O sistema gera o QR Code individual, apresenta o cupom/QR Code na tela da própria maquininha e envia o mesmo cupom para a impressora térmica.
+- A tela inicial é uma calculadora operacional em tela cheia: valor em destaque, teclado numérico grande e botões grandes, proporcionais à tela. Não deve exibir menus, painéis administrativos ou textos explicativos longos.
+- Depois de digitar o valor, o operador toca em **OK**. O servidor emite o cupom idempotentemente, apresenta o QR Code e inicia a impressão térmica do cupom automaticamente. Deve existir opção de reimpressão quando necessário.
 - A versão exibida na tela e a versão impressa devem ser espelhos uma da outra, conforme a especificação visual dos dois recibos registrada separadamente no projeto.
 - A emissão deve manter o identificador interno único do cupom, mesmo que esse número não apareça visualmente no recibo.
-- A operação registra somente o valor da compra, loja, maquininha, funcionário e data/hora, e insere o cupom na fila geral de sorteio conforme as regras da seção 4.
+- A operação registra somente o valor da compra, loja, maquininha/usuário operacional e data/hora, e insere o cupom na fila independente da loja.
 
 ### 16.2 Leitura do QR Code e consulta do resultado
 
 - A área operacional terá um botão visível para **Ler QR Code** ou **Escanear QR Code**.
 - O recurso de leitura existente na atual área do cambista deverá ser inspecionado e, se tecnicamente adequado, migrado/adaptado para a área da maquininha, preservando sua capacidade comprovada de leitura.
 - Após a leitura, o APK consulta o servidor e apresenta o resultado do cupom, indicando claramente se está premiado, não premiado, expirado ou já resgatado.
-- Quando o cupom estiver premiado, válido e ainda não pago, a tela apresenta o valor do prêmio e exatamente duas opções: **Saque para a loja** e **Transferência Pix para o cliente**.
+- Quando o cupom estiver premiado, válido e ainda não pago, a tela apresenta o valor do prêmio e exatamente duas opções: **Saque para a loja** e **Saque para o cliente**.
 - Se o cupom não estiver premiado, estiver expirado, já resgatado ou em processamento de pagamento, as opções de pagamento não devem ser exibidas.
 
 ### 16.3 Resgate e baixa do prêmio
 
-- Após a leitura de um cupom premiado e válido, o APK apresenta exatamente duas opções: **Saque para a loja** e **Transferência Pix para o cliente**.
+- Após a leitura de um cupom premiado e válido, o APK apresenta exatamente duas opções: **Saque para a loja** e **Saque para o cliente**.
 - **Saque para a loja:** o destino é a chave Pix da loja emissora, previamente cadastrada e validada. O operador não digita essa chave; confere o valor e o destino mascarado e pressiona **Confirmar**. A transferência Pix para a loja é classificada no sistema como **mercadoria**, representando que o consumidor recebeu mercadorias da loja.
-- **Transferência Pix para o cliente:** o operador informa a chave Pix do consumidor e o tipo da chave (CPF/CNPJ, telefone, e-mail ou aleatória). O APK mostra o valor e o destino mascarado para conferência; após confirmação, a plataforma transfere diretamente ao cliente. Essa modalidade é classificada como **dinheiro**.
+- **Saque para o cliente:** o operador informa a chave Pix do consumidor e o tipo da chave (CPF/CNPJ, telefone, e-mail ou aleatória). O APK mostra o valor e o destino mascarado para conferência; após confirmação, a plataforma transfere diretamente ao cliente. Essa modalidade é classificada como **dinheiro**.
 - As opções são mutuamente exclusivas. Não deve haver opções adicionais de “pagar em mercadoria” ou “pagar em dinheiro”, nem seleção administrativa prévia que substitua a escolha na maquininha.
 - A chave de destino, a titularidade, o valor e as permissões devem ser validados pelo servidor. Não confiar em valores, titularidade ou resultados informados apenas pelo APK.
 - Ambas as opções são transferências Pix de saída. Cada tentativa deve ser persistida antes da chamada ao provedor, usar idempotência estável por prêmio e modalidade e ter conciliação para estados pendentes ou ambíguos. Não repetir uma transferência incerta sem consultar o provedor.
@@ -452,7 +461,7 @@ A maquininha terá uma área operacional própria para registrar compras, emitir
 
 ### 16.4 Reaproveitamento da área atual do cambista
 
-- A área atual do cambista é a principal referência para construir a área operacional da maquininha, pois já contém objetos e recursos usados pelo sistema, incluindo o mecanismo de escaneamento do QR Code.
+- A antiga área do cambista/jogador é somente uma fonte de componentes técnicos reutilizáveis, como o mecanismo de escaneamento. A interface e as permissões devem ser próprias da maquininha; não manter fluxos numéricos ou funções de cambista.
 - Antes de implementar, deve-se mapear quais componentes, telas, serviços e permissões do cambista são realmente reutilizáveis.
 - Os elementos compatíveis devem ser migrados ou refatorados para a nova área operacional, com nomes, responsabilidades e fluxo coerentes com a função de maquininha.
 - Elementos exclusivos do antigo fluxo de cambista que não tenham função na promoção devem ser removidos do novo fluxo e, quando deixarem de ser usados em todo o sistema, eliminados com segurança.
