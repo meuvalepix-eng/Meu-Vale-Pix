@@ -1996,7 +1996,7 @@ body {
   margin-bottom: 48px !important;
 }
 
-/* Cabeçalho Super Quina: uma única regra, no fluxo normal da página. */
+/* Cabeçalho Meu Vale Pix: uma única regra, no fluxo normal da página. */
 :root {
   --site-header-height: 120px;
 }
@@ -4006,7 +4006,7 @@ body:has(.home-page-compact) {
 
 
 
-/* SUPER SENA — FUNDO AZUL UNIFICADO EM TODAS AS ÁREAS */
+/* MEU VALE PIX — FUNDO AZUL UNIFICADO EM TODAS AS ÁREAS */
 :root {
   --ss-royal: #00237f;
   --sena-royal: #00237f;
@@ -4090,7 +4090,7 @@ footer {
 }
 
 
-/* Identidade visual global Super Sena — azul extraído da arte oficial. */
+/* Identidade visual global Meu Vale Pix — azul extraído da arte oficial. */
 :root {
   --background: #00237f;
   --site-blue: #00237f;
