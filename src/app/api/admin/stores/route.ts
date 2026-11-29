@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
   try {
     const stores = await authPrisma.store.findMany({
       select: {
-        id: true, name: true, status: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, createdAt: true,
+        id: true, name: true, status: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, createdAt: true,
         adminUser: { select: { id: true, username: true, fullName: true, whatsapp: true, status: true } },
         pixKey: { select: { keyMasked: true, keyType: true, validatedAt: true } },
         _count: { select: { users: true } },
@@ -46,7 +46,6 @@ export async function GET(request: NextRequest) {
     });
     return NextResponse.json({ stores: stores.map((store) => ({
       ...store,
-      commissionPercent: store.commissionRateBasisPoints / 100,
       storePixKey: store.pixKey ? { keyMasked: store.pixKey.keyMasked, keyType: store.pixKey.keyType, validated: Boolean(store.pixKey.validatedAt) } : null,
       createdAt: store.createdAt.toISOString(),
     })) }, { headers });
@@ -103,7 +102,7 @@ export async function POST(request: NextRequest) {
           adminUserId: adminUser.id,
           users: { connect: { id: adminUser.id } },
         },
-        select: { id: true, name: true, status: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, createdAt: true },
+        select: { id: true, name: true, status: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, createdAt: true },
       });
       const pixKey = await tx.storePixKey.create({
         data: { storeId: createdStore.id, keyCiphertext: encryptStorePixKey(parsedPixKey.pixKey), keyMasked: maskPixKey(parsedPixKey.pixKey), keyType: parsedPixKey.pixKeyType, validatedAt: parsed.data.storePixKeyOwnershipConfirmed ? new Date() : null },
@@ -115,7 +114,7 @@ export async function POST(request: NextRequest) {
           metadata: {
             name: createdStore.name, adminUserId: adminUser.id, adminUsername: adminUser.username,
             adminFullName: adminUser.fullName, adminWhatsapp: adminUser.whatsapp,
-            commissionRateBasisPoints: createdStore.commissionRateBasisPoints, minimumPurchaseAmountCents: createdStore.minimumPurchaseAmountCents, couponBatchSize: createdStore.couponBatchSize, couponWinnersPerBatch: createdStore.couponWinnersPerBatch, couponLimit: createdStore.couponLimit,
+            couponBatchSize: createdStore.couponBatchSize, couponWinnersPerBatch: createdStore.couponWinnersPerBatch, couponLimit: createdStore.couponLimit,
             storePixKeyMasked: pixKey.keyMasked, storePixKeyType: pixKey.keyType, storePixKeyOwnershipVerified: Boolean(parsed.data.storePixKeyOwnershipConfirmed),
           },
         },
@@ -123,7 +122,7 @@ export async function POST(request: NextRequest) {
       return { ...createdStore, adminUser, storePixKey: pixKey };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({
-      store: { ...store, commissionPercent: store.commissionRateBasisPoints / 100, createdAt: store.createdAt.toISOString() },
+      store: { ...store, createdAt: store.createdAt.toISOString() },
     }, { status: 201, headers });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
