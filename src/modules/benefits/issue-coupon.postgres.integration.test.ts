@@ -90,7 +90,7 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     const cashierId = `it-store-rate-cashier-${suffix}`;
     userIds.push(adminId, cashierId);
     await authPrisma.user.create({ data: { id: adminId, username: adminId, passwordHash: "integration-test", role: "STORE_ADMIN" } });
-    const store = await authPrisma.store.create({ data: { name: "Per Store Commission Integration Store", adminUserId: adminId, commissionRateBasisPoints: 500, minimumPurchaseAmountCents: 50000 } });
+    const store = await authPrisma.store.create({ data: { name: "Per Store Commission Integration Store", adminUserId: adminId, commissionRateBasisPoints: 500 } });
     storeIds.push(store.id);
     await authPrisma.user.create({ data: { id: cashierId, username: cashierId, passwordHash: "integration-test", role: "CASHIER", storeId: store.id } });
 
@@ -115,7 +115,6 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
         name: "Zero Fee Billing Counter Integration Store",
         adminUserId: adminId,
         commissionRateBasisPoints: 1,
-        minimumPurchaseAmountCents: 1,
         couponLimit: 1,
         couponBatchSize: 100,
       },
@@ -185,7 +184,6 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
         name: "Per Store Draw Rules Integration Store",
         adminUserId: adminId,
         commissionRateBasisPoints: 400,
-        minimumPurchaseAmountCents: 100,
         couponBatchSize: 2,
         couponWinnersPerBatch: 1,
       },
