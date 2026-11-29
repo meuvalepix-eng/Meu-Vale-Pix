@@ -8,7 +8,7 @@ O sistema atual é a **Plataforma de Benefícios**. Não há apostas numéricas,
 
 ### Áreas e perfis
 
-- **Administrador Geral (ADMIN)**: cadastra, ativa, bloqueia e configura lojas; define comissão de 0,01% a 100%, compra mínima, tamanho do lote, ganhadores e limite de cupons; consulta os cupons e indicadores globais.
+- **Administrador Geral (ADMIN)**: cadastra, ativa, bloqueia e configura lojas; define a comissão global por faixa de compra, tamanho do lote, ganhadores e limite de cupons; consulta os cupons e indicadores globais.
 - **Administrador da Loja (STORE_ADMIN)**: administra somente sua loja, acessos operacionais, maquininhas, chave Pix, cobranças e histórico.
 - **Maquininha (CASHIER)**: interface operacional em tela cheia. Registra valor com teclado numérico grande, emite/imprime cupom, lê QR Code e apresenta duas opções de saque para prêmios: para a loja ou para o cliente.
 - **Consumidor**: consulta o cupom e o resultado pelo QR Code, sem cadastro ou coleta de contato.
@@ -16,8 +16,8 @@ O sistema atual é a **Plataforma de Benefícios**. Não há apostas numéricas,
 ## Regras fundamentais
 
 - Lotes e filas são independentes por loja. Todas as maquininhas da mesma loja compartilham a fila daquela loja.
-- Comissão, valor mínimo e limite de cobrança são individuais por loja.
-- Comissão entre 0,01% e 100%, com validação no servidor e auditoria. Não existe aprovação prévia obrigatória de combinações econômicas.
+- A comissão é global, configurada pelo Administrador Geral por sete faixas de valor e compartilhada por todas as lojas. Não existe percentual individual nem valor mínimo por loja.
+- Percentuais globais entre 0,01% e 100%, com validação no servidor e auditoria. Não existe aprovação prévia obrigatória de combinações econômicas.
 - Alterações de lote e ganhadores valem para o próximo lote; lotes abertos preservam seu snapshot.
 - Cobrança da loja e pagamento de prêmio são fluxos financeiros separados.
 - A emissão e os pagamentos devem manter idempotência, isolamento transacional e conciliação com o provedor.
