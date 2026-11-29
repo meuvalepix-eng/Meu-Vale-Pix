@@ -110,18 +110,39 @@ export function CashierCouponLookup() {
   }, []);
 
   useEffect(() => {
-    function onPrintResult(event: Event) {
+    async function onPrintResult(event: Event) {
       const detail = (event as CustomEvent<{ requestId: string; success: boolean; error?: string }>).detail;
       if (!detail || detail.requestId !== printRequestId) return;
       setPrintingReceipt(false);
       setPrintRequestId(null);
+      const receipt = result?.redemption.payout?.receipt;
+      const couponCode = result?.coupon.code;
+      if (receipt && couponCode) {
+        try {
+          const response = await fetch("/api/cashier/coupons/" + encodeURIComponent(couponCode) + "/payout/receipt-print-event", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              receiptCode: receipt.receiptCode,
+              outcome: detail.success ? "PRINTED" : "FAILED",
+              detail: detail.success ? undefined : (detail.error ?? "Falha na impressão."),
+            }),
+          });
+          if (!response.ok) throw new Error("Não foi possível registrar o evento de impressão.");
+        } catch {
+          setPrintNotice(detail.success
+            ? "As duas vias foram enviadas, mas não foi possível registrar o evento de impressão no servidor."
+            : "A impressão falhou e o registro da falha não foi confirmado pelo servidor. Confira a impressora antes de tentar novamente.");
+          return;
+        }
+      }
       setPrintNotice(detail.success
-        ? "Duas vias do comprovante foram enviadas à impressora."
+        ? "Duas vias enviadas à impressora e evento registrado."
         : (detail.error ?? "Falha na impressão. Confira a impressora e tente reimprimir."));
     }
     window.addEventListener("mvp:receipt-print-result", onPrintResult);
     return () => window.removeEventListener("mvp:receipt-print-result", onPrintResult);
-  }, [printRequestId]);
+  }, [printRequestId, result]);
 
   async function lookup(rawCode: string) {
     const normalized = rawCode.trim();
