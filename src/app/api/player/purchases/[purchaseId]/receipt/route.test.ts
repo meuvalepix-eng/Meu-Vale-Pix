@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 const mocks = vi.hoisted(() => ({ getSessionUser: vi.fn(), purchaseFindFirst: vi.fn() }));
-vi.mock("@/lib/auth/session", () => ({ authPrisma: { purchase: { findFirst: mocks.purchaseFindFirst } }, getSessionUser: mocks.getSessionUser, SESSION_COOKIE: "superquina_session" }));
+vi.mock("@/lib/auth/session", () => ({ authPrisma: { purchase: { findFirst: mocks.purchaseFindFirst } }, getSessionUser: mocks.getSessionUser, SESSION_COOKIE: "meu_vale_pix_session" }));
 import { GET } from "./route";
-function request(token = "session-token") { return new NextRequest("https://example.test/api/player/purchases/purchase-12345678/receipt", { headers: token ? { cookie: "superquina_session=" + token } : {} }); }
+function request(token = "session-token") { return new NextRequest("https://example.test/api/player/purchases/purchase-12345678/receipt", { headers: token ? { cookie: "meu_vale_pix_session=" + token } : {} }); }
 const context = { params: Promise.resolve({ purchaseId: "purchase-12345678" }) };
 const confirmedPurchase = () => ({
   id: "purchase-12345678", createdAt: new Date(), playerId: "player-1", cashierId: "cashier-1",

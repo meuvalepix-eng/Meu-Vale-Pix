@@ -10,8 +10,8 @@ vi.mock("@/lib/auth/session", () => ({
   authPrisma: { user: { findUnique: vi.fn() } },
   createSession: vi.fn(),
   hashSessionToken: vi.fn((token: string) => "hashed-" + token),
-  SESSION_COOKIE: "superquina_session",
-  CASHIER_APP_COOKIE: "super_sena_cashier_app",
+  SESSION_COOKIE: "meu_vale_pix_session",
+  CASHIER_APP_COOKIE: "meu_vale_pix_cashier_app",
 }));
 vi.mock("@/lib/auth/password", () => ({ verifyPassword: vi.fn() }));
 vi.mock("@/lib/auth/login-rate-limit", () => ({

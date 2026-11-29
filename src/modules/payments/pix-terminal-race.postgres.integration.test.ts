@@ -9,12 +9,12 @@ const enabled = process.env.RUN_POSTGRES_INTEGRATION === "1";
 const suite = enabled ? describe : describe.skip;
 
 suite("PostgreSQL Pix confirmation/cancellation race", () => {
-  const databaseUrl = process.env.DATABASE_URL ?? "postgresql://postgres:postgres@localhost:5432/superquina_test?schema=public";
+  const databaseUrl = process.env.DATABASE_URL ?? "postgresql://postgres:postgres@localhost:5432/meuvalepix_test?schema=public";
   if (enabled) {
     const parsed = new URL(databaseUrl);
     if (!["localhost", "127.0.0.1", "::1", "postgres"].includes(parsed.hostname) ||
-        parsed.pathname.replace(/^\//, "").split("?")[0] !== "superquina_test") {
-      throw new Error("Refusing to run Pix integration tests outside the local superquina_test database");
+        parsed.pathname.replace(/^\//, "").split("?")[0] !== "meuvalepix_test") {
+      throw new Error("Refusing to run Pix integration tests outside the local meuvalepix_test database");
     }
   }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getSuperQuinaPrinter, type PairedPrinter } from "@/modules/printing/client/superquina-printer-bridge";
+import { getPrinterBridge, type PairedPrinter } from "@/modules/printing/client/printer-bridge";
 import { printOfficialPurchaseReceipt } from "@/modules/printing/client/print-official-purchase-receipt";
 import type { EscPosProfile } from "@/modules/printing/escpos/encode-thermal-receipt";
 
@@ -12,7 +12,7 @@ const PROFILE_PRESETS: Record<Exclude<PaperPreset, "custom">, EscPosProfile> = {
   "80-a": { paperWidthMm: 80, columns: 48, fontMode: "A", feedLines: 3, unsupportedCharacter: "transliterate" },
   "80-b": { paperWidthMm: 80, columns: 64, fontMode: "B", feedLines: 3, unsupportedCharacter: "transliterate" },
 };
-const PROFILE_STORAGE_KEY = "superquina-printer-profile-v2";
+const PROFILE_STORAGE_KEY = "meu-vale-pix-printer-profile-v3";
 
 export function ThermalBluetoothPrinter({ purchaseId }: { purchaseId?: string }) {
   const [devices, setDevices] = useState<PairedPrinter[]>([]);
@@ -59,7 +59,7 @@ export function ThermalBluetoothPrinter({ purchaseId }: { purchaseId?: string })
     setError("");
     setNotice("");
     try {
-      const printer = getSuperQuinaPrinter();
+      const printer = getPrinterBridge();
       const [result, state] = await Promise.all([
         printer.listPairedDevices(),
         printer.getConnectionState(),
@@ -100,7 +100,7 @@ export function ThermalBluetoothPrinter({ purchaseId }: { purchaseId?: string })
     setError("");
     setNotice("");
     try {
-      await getSuperQuinaPrinter().openBluetoothSettings();
+      await getPrinterBridge().openBluetoothSettings();
       setNotice("Configurações Bluetooth abertas. Emparelhe a impressora e volte aqui para atualizar a lista.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Não foi possível abrir o emparelhamento Bluetooth.");
@@ -113,7 +113,7 @@ export function ThermalBluetoothPrinter({ purchaseId }: { purchaseId?: string })
     setError("");
     setNotice("");
     try {
-      const result = await getSuperQuinaPrinter().connect({ deviceId: selectedId });
+      const result = await getPrinterBridge().connect({ deviceId: selectedId });
       setConnectedId(result.deviceId);
       setConnectedName(result.name);
       setNotice(`Conectado a ${result.name}. A impressora está pronta para receber o recibo.`);
@@ -130,7 +130,7 @@ export function ThermalBluetoothPrinter({ purchaseId }: { purchaseId?: string })
     setLoading(true);
     setError("");
     try {
-      await getSuperQuinaPrinter().disconnect();
+      await getPrinterBridge().disconnect();
       setConnectedId("");
       setConnectedName("");
       setNotice("Impressora desconectada.");
@@ -150,7 +150,7 @@ export function ThermalBluetoothPrinter({ purchaseId }: { purchaseId?: string })
       const testBytes = new Uint8Array([
         0x1b, 0x40, 0x1b, 0x4d, selectedProfile.fontMode === "B" ? 0x01 : 0x00,
         0x1b, 0x61, 0x01, 0x1b, 0x45, 0x01,
-        ...Array.from("SUPER SENA", (char) => char.charCodeAt(0)), 0x0a,
+        ...Array.from("MEU VALE PIX", (char) => char.charCodeAt(0)), 0x0a,
         0x1b, 0x45, 0x00,
         ...Array.from("TESTE DE IMPRESSAO", (char) => char.charCodeAt(0)), 0x0a,
         ...Array.from(`PAPEL ${selectedProfile.paperWidthMm} MM - ${selectedProfile.columns} COLUNAS`, (char) => char.charCodeAt(0)), 0x0a,
@@ -160,7 +160,7 @@ export function ThermalBluetoothPrinter({ purchaseId }: { purchaseId?: string })
       ]);
       let binary = "";
       for (const byte of testBytes) binary += String.fromCharCode(byte);
-      const result = await getSuperQuinaPrinter().send({ dataBase64: btoa(binary) });
+      const result = await getPrinterBridge().send({ dataBase64: btoa(binary) });
       setNotice(`Teste enviado (${result.bytesWritten} bytes). Confira a largura e a legibilidade no papel. O Android não confirma a saída física.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Não foi possível enviar a página de teste.");
@@ -196,8 +196,8 @@ export function ThermalBluetoothPrinter({ purchaseId }: { purchaseId?: string })
       <h3>Impressora térmica Bluetooth</h3>
       <p>1. Toque em Emparelhar impressora e escolha a impressora nas configurações Bluetooth do Android. 2. Volte ao aplicativo e atualize a lista. 3. Selecione e conecte a impressora antes de imprimir.</p>
       <div className="thermal-printer-controls">
-        <label htmlFor="superquina-paper-profile">Largura e perfil do papel</label>
-        <select id="superquina-paper-profile" value={paperPreset} onChange={(event) => savePaperProfile(event.target.value as PaperPreset)}>
+        <label htmlFor="meu-vale-pix-paper-profile">Largura e perfil do papel</label>
+        <select id="meu-vale-pix-paper-profile" value={paperPreset} onChange={(event) => savePaperProfile(event.target.value as PaperPreset)}>
           <option value="58-a">Bobina 58 mm — fonte A (32 colunas)</option>
           <option value="58-b">Bobina 58 mm — fonte B (42 colunas)</option>
           <option value="80-a">Bobina 80 mm — fonte A (48 colunas)</option>
@@ -205,20 +205,20 @@ export function ThermalBluetoothPrinter({ purchaseId }: { purchaseId?: string })
           <option value="custom">Personalizar largura e colunas</option>
         </select>
         {paperPreset === "custom" && <div className="thermal-printer-custom-profile">
-          <label htmlFor="superquina-paper-width">Largura da bobina</label>
-          <select id="superquina-paper-width" value={customWidth} onChange={(event) => { const width = Number(event.target.value) as 58 | 80; setCustomWidth(width); savePaperProfile("custom", width, customColumns); }}>
+          <label htmlFor="meu-vale-pix-paper-width">Largura da bobina</label>
+          <select id="meu-vale-pix-paper-width" value={customWidth} onChange={(event) => { const width = Number(event.target.value) as 58 | 80; setCustomWidth(width); savePaperProfile("custom", width, customColumns); }}>
             <option value={58}>58 mm</option><option value={80}>80 mm</option>
           </select>
-          <label htmlFor="superquina-paper-columns">Colunas de impressão</label>
-          <input id="superquina-paper-columns" type="number" min={16} max={96} value={customColumns} onChange={(event) => { const columns = Math.max(16, Math.min(96, Number(event.target.value) || 16)); setCustomColumns(columns); savePaperProfile("custom", customWidth, columns); }} />
-          <label htmlFor="superquina-paper-font">Fonte ESC/POS</label>
-          <select id="superquina-paper-font" value={customFontMode} onChange={(event) => { const fontMode = event.target.value as "A" | "B"; setCustomFontMode(fontMode); savePaperProfile("custom", customWidth, customColumns, fontMode); }}>
+          <label htmlFor="meu-vale-pix-paper-columns">Colunas de impressão</label>
+          <input id="meu-vale-pix-paper-columns" type="number" min={16} max={96} value={customColumns} onChange={(event) => { const columns = Math.max(16, Math.min(96, Number(event.target.value) || 16)); setCustomColumns(columns); savePaperProfile("custom", customWidth, columns); }} />
+          <label htmlFor="meu-vale-pix-paper-font">Fonte ESC/POS</label>
+          <select id="meu-vale-pix-paper-font" value={customFontMode} onChange={(event) => { const fontMode = event.target.value as "A" | "B"; setCustomFontMode(fontMode); savePaperProfile("custom", customWidth, customColumns, fontMode); }}>
             <option value="A">Fonte A (mais larga)</option><option value="B">Fonte B (mais estreita)</option>
           </select>
         </div>}
-        <label htmlFor="superquina-printer-select">Impressora pareada</label>
+        <label htmlFor="meu-vale-pix-printer-select">Impressora pareada</label>
         <select
-          id="superquina-printer-select"
+          id="meu-vale-pix-printer-select"
           value={selectedId}
           onChange={(event) => {
             const printerId = event.target.value;

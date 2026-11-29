@@ -23,7 +23,7 @@ A plataforma terá áreas separadas, com funções e permissões distintas.
 - **O administrador geral não cadastra nem cria maquininhas ou acessos operacionais.** Essa responsabilidade pertence exclusivamente ao administrador de cada loja.
 - O administrador geral acompanha centralmente o movimento de toda a plataforma, com indicadores globais de cupons emitidos, cupons premiados, prêmios pendentes, prêmios resgatados e expirados, lojas e valores financeiros.
 - Os principais indicadores devem ficar destacados no topo do painel, fora dos menus, sempre visíveis ao entrar na área administrativa.
-- O painel geral deve aproveitar como referência visual e estrutural o painel administrativo atual da Super Sena, mantendo sua organização familiar e substituindo os indicadores antigos de jogos pelos indicadores correspondentes de cupons/vales. O conteúdo e os fluxos devem refletir a nova plataforma, sem manter funções antigas de jogo.
+- O painel geral deve aproveitar como referência visual e estrutural o painel administrativo legado já existente, mantendo sua organização familiar e substituindo os indicadores antigos de jogos pelos indicadores correspondentes de cupons/vales. O conteúdo e os fluxos devem refletir a nova plataforma, sem manter funções antigas de jogo.
 - O administrador geral pode consultar os cupons ganhadores e seus estados, inclusive os que estão próximos de atingir 20 dias sem resgate e os que expiraram aos 30 dias.
 - A plataforma não coleta nem mantém dados de contato dos consumidores/ganhadores. O administrador geral consulta os registros e estados dos cupons, sem contato ativo com ganhadores.
 - O administrador geral não precisa visualizar senhas de administradores ou de maquininhas. Deve poder administrar contas por procedimentos seguros de redefinição de acesso.
@@ -76,6 +76,7 @@ A plataforma terá áreas separadas, com funções e permissões distintas.
 - A maquininha emite um cupom individual com QR Code para o consumidor.
 - O cupom registra, entre outros dados, o valor integral da compra, a loja, a maquininha/caixa, o funcionário responsável, a data/hora e um identificador único.
 - O valor devido à plataforma não reduz o valor do prêmio. No exemplo, se o cupom for sorteado, o valor de referência do prêmio será **R$ 100,00**, e não R$ 5,00.
+- **O multiplicador do prêmio é fixo em 1 (um) para todos os sorteios.** O prêmio corresponde a 100% do valor integral da compra registrado no cupom. O percentual da plataforma é uma comissão separada, calculada sobre a compra, e nunca é descontado do prêmio. Exemplo: compra de R$ 50,00 com comissão de 2% gera R$ 1,00 devido à plataforma e prêmio de R$ 50,00; com comissão de 5%, gera R$ 2,50 para a plataforma e o mesmo prêmio de R$ 50,00. Alterar a comissão da loja não altera o multiplicador nem o valor do prêmio.
 - O prêmio terá exatamente duas opções na maquininha após a leitura de um QR Code premiado e válido: **Saque para a loja**, com transferência Pix automática para a chave pré-cadastrada da loja e registro de que o consumidor recebeu mercadoria; ou **Transferência Pix para o cliente**, com chave informada na maquininha e pagamento direto ao consumidor pela plataforma. As opções são mutuamente exclusivas. Não haverá uma terceira opção nem escolha administrativa prévia da modalidade.
 - Cada cupom deve ser individual e não pode ser duplicado.
 - Nenhum telefone, WhatsApp ou contato do consumidor será coletado, armazenado ou utilizado pela plataforma.
@@ -228,7 +229,7 @@ O administrador da loja deve conseguir consultar:
 
 ## 9. Painel do administrador geral
 
-O painel do administrador geral deve manter como referência o painel administrativo atual da Super Sena, com organização visual familiar e bem acabada. A adaptação deve substituir os indicadores de jogos pelos indicadores da nova plataforma: cupons/vales emitidos, cupons premiados e demais situações relevantes. Não deve conservar telas ou funções de acompanhamento de rodadas e números sorteados, pois o novo produto funciona por cupons premiados.
+O painel do administrador geral deve manter como referência o painel administrativo atual da módulo numérico legado, com organização visual familiar e bem acabada. A adaptação deve substituir os indicadores de jogos pelos indicadores da nova plataforma: cupons/vales emitidos, cupons premiados e demais situações relevantes. Não deve conservar telas ou funções de acompanhamento de rodadas e números sorteados, pois o novo produto funciona por cupons premiados.
 
 ### 9.1 Indicadores principais no topo
 
@@ -554,7 +555,7 @@ Esta seção registra o que já foi codificado na branch de desenvolvimento. Ela
 - A cobrança congela seu conjunto de cupons com bloqueio de linha exclusivo da loja, compartilhado com a reserva do contador na emissão. Lojas diferentes não disputam esse bloqueio financeiro.
 - A alocação global dos lotes deixou de executar consultas de busca/contagem sob um advisory lock amplo. Agora uma única atualização atômica de `CouponQueueState` atribui a posição; a inserção, o fechamento do lote e a rotação para o próximo lote são confirmados na mesma transação. A ordem global continua sendo um ponto de serialização intencional para preservar lotes globais exatos de 100 cupons.
 - Adicionados testes unitários para a baixa exata do contador e para a proteção contra divergência/underflow. Esses testes ainda precisam ser executados.
-- Adicionado teste de integração PostgreSQL opt-in que dispara 1.000 emissões concorrentes distribuídas entre 20 lojas, verifica unicidade, contadores, lotes completos e repetição idempotente. Ele exige banco local `superquina_test` e `RUN_POSTGRES_INTEGRATION=1`; ainda não foi executado.
+- Adicionado teste de integração PostgreSQL opt-in que dispara 1.000 emissões concorrentes distribuídas entre 20 lojas, verifica unicidade, contadores, lotes completos e repetição idempotente. Ele exige banco local `meuvalepix_test` e `RUN_POSTGRES_INTEGRATION=1`; ainda não foi executado.
 - Nenhuma credencial real do Asaas foi configurada ou utilizada nesta etapa.
 
 **Status:** otimização de emissão e contagem financeira codificada na branch; ainda não validada por execução, testes PostgreSQL ou teste de carga, e não liberada para produção.
@@ -765,3 +766,335 @@ A plataforma só será considerada pronta quando:
 A fila continua global e compartilhada entre todas as lojas, mas o tamanho do lote e a quantidade de ganhadores passam a ser parâmetros configuráveis pelo administrador geral, com versão imutável por lote. Isso mantém a ordem global e o ponto de coordenação. Qualquer proposta de dividir o sorteio por loja ou campanha muda a regra do produto e exige aprovação explícita.
 
 **Conclusão:** a plataforma deve crescer por capacidade horizontal e processamento assíncrono, mas sua capacidade só será comprovada por medições. O objetivo é evitar reconstrução futura, não prometer que nenhum sistema jamais precisará de ajustes, atualizações ou manutenção.
+
+---
+
+## 20. Registro de implementação — 28/11/2026
+
+Esta seção registra alterações feitas na branch de desenvolvimento após a revisão do documento funcional. Ela não altera as regras das seções anteriores e não representa liberação para produção.
+
+### 20.1 Fluxo operacional da maquininha
+
+- A página `/cashier` deixou de carregar o formulário de apostas numéricas e os painéis antigos de rodadas, resultados, premiações e acertos.
+- A página operacional agora utiliza o componente `src/components/cashier/cashier-coupon-form.tsx`, que informa somente o valor integral da compra e chama `POST /api/cashier/coupons`.
+- A chave de idempotência permanece a mesma quando há falha de rede e nova tentativa na mesma operação, para evitar a criação de cupons duplicados.
+- Após a emissão, a interface apresenta o código público, valor da compra, lote e QR Code para abrir a consulta pública em `/cupom/[publicCode]`. A impressão utiliza a função de impressão do navegador.
+- A consulta pública permanece somente informativa; a interface não oferece ação de resgate ao consumidor.
+- A área Loja agora permite bloquear e reativar acessos operacionais e redefinir a senha temporária. O bloqueio e a redefinição encerram sessões existentes; após redefinir, o operador precisa trocar a senha no próximo acesso. As ações ficam registradas em auditoria e são limitadas aos acessos da própria loja.\n- O fluxo de resgate pela maquininha ainda não foi implementado nesta etapa. A emissão e a impressão do QR Code não significam que o ciclo operacional completo esteja concluído.
+
+### 20.2 Identidade do produto e acesso do consumidor
+
+- Cabeçalho, marca textual, metadados da aplicação, manifesto PWA e nome do pacote foram alinhados para Meu Vale Pix — Plataforma de Benefícios.
+- A página de login deixou de oferecer cadastro público de jogador. A rota antiga `/cadastro` agora redireciona para a página inicial, pois o consumidor consulta o cupom pelo QR Code e não precisa de conta de jogador neste produto.
+- Os arquivos de imagem e módulos antigos ainda existentes no repositório não foram apagados nesta etapa; permanecem como legado até uma auditoria de dependências e referências que permita removê-los sem quebrar recursos necessários.
+
+### 20.3 Proteções administrativas
+
+- A criação e edição do percentual por loja validam no servidor e na interface o piso de referência de 2%, conforme as seções 3 e 4.1 deste documento.
+- A área de parâmetros de sorteio foi alterada para consulta da configuração ativa e do lote atual. O endpoint não permite ativar números arbitrários: enquanto não existir catálogo persistente de combinações simuladas e aprovadas, uma combinação diferente é recusada sem alterar a produção.
+- O simulador econômico foi retirado do painel de produção. A simulação e a aprovação devem ocorrer em ambiente externo/isolado, e os resultados precisam ser registrados antes de criar o catálogo de configurações aprovadas.
+
+### 20.4 Validação ainda pendente
+
+- Não foi executado `npm run typecheck`, `npm run lint`, `npm test` ou `npm run build` nesta sessão. A consulta ao GitHub não apresentou execuções de workflow para esta branch.
+- O fluxo da maquininha precisa ser validado em navegador Android e nos equipamentos físicos, inclusive câmera, leitura do QR Code, impressão térmica, repetição após timeout e retomada de sessão.
+- Ainda precisam ser implementados e validados o resgate exclusivo na maquininha, as duas modalidades de liquidação previstas na seção 11.3, o saque da loja após 30 dias, o painel de prêmios e os filtros por loja/período.
+- A visão geral administrativa também apresenta a quantidade de lojas ativas, além do total de lojas cadastradas.
+- A configuração de sorteio permanece somente leitura até que o catálogo de aprovações econômicas, a auditoria versionada e a ativação transacional descritos nas seções 4 e 4.1 estejam implementados.
+- As alterações feitas nesta branch não foram mescladas na branch principal nem liberadas em produção.
+
+**Status:** primeira interface operacional de emissão de cupons conectada ao endpoint existente; identidade básica da aplicação alinhada ao novo produto; validação automatizada e ciclo de resgate ainda pendentes.
+
+### 20.5 Consulta operacional do QR Code e preparação do resgate
+
+- Foi criado `GET /api/cashier/coupons/[publicCode]` para a maquininha consultar um cupom após a leitura do QR Code.
+- A área da maquininha recebeu um leitor de QR Code com alternativa de digitação manual do código. O leitor consulta o endpoint operacional e apresenta situação, valor, lote, prazo e estado de eventual pagamento.
+- A consulta exige sessão operacional ativa e restringe a busca à loja vinculada ao operador. Um cupom de outro estabelecimento não é revelado por esse endpoint.
+- A resposta informa situação, lote, prazo de resgate e eventual operação de pagamento já registrada, sem retornar a chave Pix completa.
+- A resposta informa se a chave Pix da loja emissora já possui validação de titularidade; enquanto não validada, a opção de transferência para a loja não pode ser iniciada.
+- Foi corrigida a marcação JSX do prazo de resgate no comprovante e a classe de impressão para ocultar os controles de tela na via impressa.
+- **Limite desta etapa:** o endpoint é somente de consulta. A confirmação das duas modalidades, a reserva transacional do prêmio, a integração de transferência e a conciliação antes da baixa definitiva ainda precisam ser implementadas e testadas. A chave Pix da loja continua sem validação automática de titularidade; não se deve habilitar a modalidade de mercadoria/transferência para a loja até existir essa validação.
+
+### 20.6 Duas modalidades de resgate na maquininha
+
+- A consulta do cupom passou a oferecer exatamente as duas modalidades previstas na seção 11.3: **Saque para a loja** (classificado como mercadoria) e **Transferência Pix para o cliente**.
+- O resgate por mercadoria usa a chave Pix cadastrada e previamente validada da loja emissora. A maquininha mostra o destino mascarado e exige confirmação explícita. Sem validação da titularidade, a opção permanece bloqueada.
+- O Pix direto exige que o operador informe o tipo e a chave Pix do consumidor. A tela mostra o valor e exige confirmação antes de solicitar a transferência.
+- Foi criado `POST /api/cashier/coupons/[publicCode]/payout`. A rota exige origem da mesma aplicação, sessão de maquininha ativa e consulta o cupom restrito à loja vinculada ao operador.
+- A reserva financeira é persistida antes da chamada ao Asaas, com referência e chave idempotentes por cupom. A modalidade é gravada separadamente do destino financeiro: mercadoria transfere para a loja, enquanto Pix direto transfere para o consumidor.
+- Foi acrescentado teste de rota para autorização, isolamento por loja, proteção de origem e os dois formatos de solicitação.
+- Foi acrescentado teste de integração PostgreSQL para confirmar que a modalidade mercadoria usa a chave Pix validada da loja emissora, enquanto a modalidade Pix direto usa a chave informada pelo consumidor.
+- A resposta da solicitação é sempre de processamento. A interface não marca o cupom como pago; a baixa definitiva continua condicionada ao webhook/reconciliador, que consulta o estado canônico do Asaas e confere valor, referência e chave de destino antes de concluir.
+- **Limites e validações pendentes:** a validação de titularidade da chave Pix da loja ainda não possui fluxo de prova/consulta cadastral implementado; portanto, mercadoria e saque expirado permanecem bloqueados enquanto `validatedAt` não estiver comprovado por processo confiável. Também faltam executar lint, typecheck, testes unitários e integração PostgreSQL nesta branch e validar a operação em sandbox do Asaas antes de produção.
+
+### 20.7 Expiração do prazo do consumidor e saque pela loja emissora
+
+- O scheduler protegido já existente agora procura cupons vencedores cujo prazo de 30 dias terminou e que ainda não possuem operação de pagamento. Esses cupons passam para `STORE_CLAIMABLE` em transação e recebem evento de auditoria; a rotina é idempotente e não altera cupons com pagamento já reservado.
+- Foi criada a área de prêmios liberados na administração da loja. Ela lista apenas cupons da própria loja com estado `STORE_CLAIMABLE`, mostra valor, lote, prazo e eventual solicitação, sem expor chave Pix completa.
+- Foi criado `GET/POST /api/store/coupon-claims`. Somente o administrador ativo da loja emissora pode consultar e solicitar o saque. A rota confirma vínculo com a loja e exige origem da mesma aplicação para a ação de saque.
+- O saque usa a chave Pix da própria loja e exige `validatedAt`; o administrador confirma explicitamente o valor e o destino mascarado. A baixa para `STORE_REDEEMED` continua condicionada à confirmação canônica do Asaas no webhook/reconciliador.
+- Foram acrescentados testes de rota para isolamento da loja, perfil autorizado, proteção de origem e cupom não liberado.
+- **Limite mantido:** o fluxo de validação de titularidade da chave Pix da loja ainda precisa ser implementado. Enquanto não houver prova confiável, os saques da loja e a modalidade de mercadoria ficam bloqueados. O scheduler e os testes ainda precisam ser executados em ambiente de integração antes da liberação.
+
+### 20.8 Decisão funcional consolidada — destinos Pix e separação dos resgates
+
+Esta seção registra a decisão mais recente do produto e prevalece sobre qualquer redação anterior que possa misturar o resgate em mercadoria na maquininha com o saque de prêmio abandonado pelo administrador da loja.
+
+**Chave Pix da loja**
+- A chave Pix de destino da loja é cadastrada pelo Administrador Geral no cadastro da loja.
+- A chave é pré-cadastrada para que as operações autorizadas usem o destino armazenado, sem redigitação na maquininha ou no painel da loja.
+- A chave completa deve permanecer protegida/criptografada no armazenamento. As interfaces exibem somente a versão mascarada.
+- O administrador da loja, funcionários e usuários da maquininha não podem cadastrar, substituir ou editar essa chave.
+- Uma alteração futura só pode ser realizada pelo Administrador Geral, na administração/cadastro da loja, mediante solicitação e conferência. A alteração deve gerar auditoria com autor, data e valores anterior/novo, sem registrar o segredo completo em logs.
+- A transferência para a loja só pode ser liberada quando a chave estiver devidamente validada conforme o processo de segurança adotado pela plataforma.
+
+**Fluxo A — cliente escolhe receber mercadoria (maquininha)**
+- Este fluxo acontece no atendimento, quando o consumidor decide receber mercadoria da loja no valor integral do prêmio, em vez de receber dinheiro diretamente.
+- A ação fica exclusivamente na maquininha, após a leitura e validação do cupom premiado.
+- O operador seleciona a opção de resgate em mercadoria/pagamento à loja e confirma a operação. A maquininha não solicita nem redigita a chave Pix da loja: o sistema utiliza a chave pré-cadastrada e validada da loja emissora.
+- O pagamento Pix é feito para a loja como liquidação da mercadoria entregue ao consumidor. O registro deve identificar a modalidade como resgate em mercadoria, e não como saque de prêmio abandonado.
+- A alternativa de transferência Pix para o cliente continua separada: nesse caso, o operador digita manualmente na maquininha o tipo e a chave Pix informados pelo consumidor, confere o destino mascarado e confirma a transferência.
+- As duas alternativas são mutuamente exclusivas para aquele resgate. A escolha por mercadoria não deve solicitar chave Pix do consumidor; a escolha por Pix ao consumidor não usa a chave da loja.
+
+**Fluxo B — consumidor não retira o prêmio em 30 dias (painel da loja)**
+- Este fluxo é distinto do resgate em mercadoria e não é uma ação da maquininha.
+- Quando o prazo de 30 dias termina sem que o consumidor tenha resgatado o prêmio, o cupom elegível deve aparecer no painel administrativo da própria loja emissora, na área Loja, acessível pelo celular do administrador/dono.
+- O painel lista todos os prêmios abandonados elegíveis daquela loja, com informações suficientes para identificar o cupom, valor, lote, data de vencimento e estado do pagamento. Deve permitir consultar histórico e distinguir disponível, solicitado/em processamento, pago e eventual falha.
+- O administrador da loja seleciona um prêmio elegível e aciona o botão de saque/transferência para a loja. O sistema utiliza automaticamente a chave Pix pré-cadastrada e validada da loja; não solicita nova digitação da chave.
+- Somente o administrador autenticado da própria loja emissora pode iniciar esse saque. Funcionários/maquininhas, administradores de outras lojas e o Administrador Geral não devem iniciar esse saque em nome da loja pelo fluxo operacional comum.
+- Cada prêmio só pode ser sacado uma vez. A reserva financeira e a solicitação devem ser idempotentes; o estado final de pago só é registrado após confirmação do provedor Pix/webhook/reconciliador, nunca apenas porque o botão foi pressionado.
+- O painel deve manter o histórico dos prêmios abandonados, inclusive os já pagos, para transparência e auditoria.
+
+**Separação obrigatória**
+- Maquininha = resgate escolhido pelo consumidor no atendimento: mercadoria paga à loja pela chave Pix pré-cadastrada OU Pix direto ao consumidor pela chave digitada manualmente.
+- Painel do administrador da loja = saque, pela loja, de prêmio que o consumidor abandonou e não retirou dentro de 30 dias.
+- Não apresentar o saque de prêmio abandonado na maquininha, não misturar as duas operações em um mesmo botão e não classificar mercadoria entregue ao consumidor como prêmio abandonado.
+- Toda implementação, teste, documentação, relatório e interface futura deve preservar essa separação. Em caso de divergência com descrições antigas deste caderno, esta decisão consolidada é a referência funcional vigente.
+
+**Status de implementação**
+- A chave Pix da loja e seu controle pelo Administrador Geral foram adicionados à branch de desenvolvimento; a edição pela área da loja foi bloqueada.
+- O endpoint de saque de prêmio abandonado foi removido do fluxo da maquininha e o serviço de domínio restringe essa modalidade ao perfil Administrador da Loja.
+- A área de prêmios da loja e a rota própria de solicitações são a localização funcional correta para o saque após 30 dias.
+- Essas alterações ainda dependem de validação automatizada e de integração/sandbox do provedor Pix antes de qualquer liberação em produção. A confirmação de titularidade da chave precisa corresponder a uma validação efetiva e confiável, não apenas a uma declaração visual.
+
+### 20.9 Decisão funcional — recibo obrigatório após confirmação de pagamento Pix
+
+Esta regra complementa as seções 20.6, 20.7 e 20.8. Todo pagamento/saque de prêmio deve produzir comprovante, mas **recibo de pagamento concluído só pode ser emitido depois da confirmação de sucesso do Pix pelo provedor e pela conciliação/webhook da plataforma**.
+
+**Operações que exigem recibo**
+- **Pix direto ao consumidor:** depois que o Pix for confirmado como pago para a chave informada pelo consumidor na maquininha, emitir recibo para o consumidor e uma via para a loja, comprovando o pagamento do prêmio.
+- **Resgate em mercadoria:** depois que o Pix para a chave pré-cadastrada da loja for confirmado como pago, emitir recibo para o consumidor e uma via para a loja. O recibo identifica que o prêmio foi resgatado em mercadoria, que a mercadoria foi entregue ao consumidor e que o pagamento correspondente foi transferido à loja.
+- **Saque de prêmio abandonado após 30 dias:** depois que o Pix solicitado pelo administrador da loja para a chave pré-cadastrada da própria loja for confirmado como pago, gerar e guardar um comprovante exclusivamente digital, disponível para consulta no painel administrativo pelo celular. Esse comprovante registra o saque do prêmio abandonado pela loja; não deve afirmar que houve entrega de mercadoria ou recebimento pelo consumidor, pois esse é um fluxo diferente e o prazo do consumidor já terminou.
+
+**Momento e condição de emissão**
+- A emissão do recibo é automática e vinculada ao evento definitivo de pagamento confirmado pelo webhook/reconciliador, nunca ao clique no botão, à criação da solicitação, à reserva financeira ou a um estado apenas "em processamento".
+- Pagamento pendente, recusado, cancelado, expirado ou com falha não gera recibo de pagamento concluído. A interface deve informar o estado real e permitir consultar/emitir comprovante de falha ou de tentativa somente se isso for definido separadamente, sem confundi-lo com recibo de pagamento.
+- O processamento do evento de confirmação e a criação do recibo devem ser idempotentes: notificações repetidas do provedor não podem gerar recibos duplicados nem múltiplas baixas do mesmo prêmio.
+- O recibo deve estar disponível para impressão assim que o pagamento for confirmado. Na maquininha, deve acionar a impressão na impressora térmica compatível e oferecer alternativa de reimpressão/visualização caso a impressão física falhe. No painel da loja, o comprovante do saque abandonado deve poder ser visualizado e consultado pelo administrador no celular, sem opção de impressão física.
+- A impressão física aplica-se somente às operações de resgate realizadas na maquininha/APK, que dispõe de impressora térmica: Pix direto ao consumidor e resgate em mercadoria. Nessas operações, o recibo deve ser impresso automaticamente após a confirmação do Pix e deve existir alternativa de visualização/reimpressão na própria maquininha caso a impressão falhe.
+- No saque de prêmio abandonado realizado pelo administrador da loja no painel web/mobile, o comprovante é somente digital. Não deve existir botão, comando, fluxo ou opção de impressão física nesse painel. O comprovante permanece salvo para consulta no histórico da operação.
+- A impressão não pode ser condição para marcar o Pix como pago: se a impressora da maquininha estiver sem papel, desconectada ou falhar, o pagamento continua registrado como pago e o recibo permanece disponível para visualização/reimpressão na maquininha. A falha de impressão deve ser registrada separadamente.
+- Prever duas vias claramente identificadas — **via do cliente** e **via da loja** — ou um comprovante com cópias equivalentes, para que o consumidor receba sua prova e a loja mantenha seu próprio registro. Para saque de prêmio abandonado, disponibilizar a via/comprovante da loja no painel.
+
+**Conteúdo mínimo do recibo**
+- Identificação e nome da loja, sem expor dados sensíveis desnecessários.
+- Identificador do recibo e código do cupom/prêmio relacionado.
+- Valor integral do prêmio e modalidade: Pix ao consumidor, resgate em mercadoria com Pix à loja, ou saque de prêmio abandonado pela loja.
+- Destino do Pix de forma mascarada, tipo da chave e identificação do favorecido somente quando confirmada pelo provedor e apropriada à exibição.
+- Identificador da transação/referência do provedor, data e hora da confirmação do pagamento e estado final confirmado.
+- No resgate em mercadoria, declaração de recebimento da mercadoria pelo consumidor e identificação da operação como prêmio entregue em mercadoria, sem sugerir que o consumidor recebeu dinheiro.
+- No Pix direto, declaração de que o valor do prêmio foi transferido ao consumidor.
+- No saque de prêmio abandonado, declaração de que a loja realizou o saque do prêmio não resgatado no prazo de 30 dias, sem declaração de entrega de mercadoria ao consumidor. Esse comprovante é exclusivamente digital e fica no painel da loja, sem opção de impressão.
+- Orientação para guardar o comprovante e um meio de consulta/autenticidade do recibo, quando disponível.
+
+**Integridade, segurança e auditoria**
+- O recibo deve refletir os dados imutáveis da operação confirmada; não pode ser editável pelo operador ou administrador da loja.
+- Guardar registro persistente do recibo, versão do modelo, data de criação, operação de pagamento vinculada e histórico de impressões/reimpressões, sem armazenar a chave Pix completa no papel ou nos logs.
+- A consulta e reimpressão devem respeitar as permissões: maquininha/loja acessam somente operações da própria loja; a via do consumidor é entregue no atendimento; o saque abandonado fica no painel do administrador da loja.
+- Se houver estorno ou reversão posterior reconhecida pelo provedor, preservar o recibo original e emitir registro complementar de estorno/reversão, sem apagar ou reescrever o comprovante histórico.
+- Os recibos das operações da maquininha devem ter layout legível em impressoras térmicas do APK.
+- O comprovante do saque de prêmio abandonado deve ter apresentação digital legível em celular no painel administrativo; não implementar impressão física ou botão de imprimir nesse painel.
+
+**Separação obrigatória dos três comprovantes e dos meios de entrega**
+- Pix ao consumidor: operação feita na maquininha/APK; comprova que o cliente recebeu o dinheiro e gera recibo físico na impressora térmica, com via para o cliente e registro para a loja.
+- Mercadoria: operação feita na maquininha/APK; comprova que a loja recebeu o Pix correspondente e que o cliente recebeu a mercadoria do prêmio; gera recibo físico na impressora térmica, com via para o cliente e registro para a loja.
+- Prêmio abandonado: operação feita exclusivamente no painel mobile do administrador da loja; comprova que a loja sacou o valor após o prazo de 30 dias; é comprovante exclusivamente digital, salvo no painel para consulta e histórico, sem opção de impressão física. Não é recibo de entrega de mercadoria nem recibo de pagamento ao consumidor.
+
+**Status da implementação na branch de desenvolvimento:**
+- Foi criado o modelo `CouponPayoutReceipt`, com código único, versão e snapshot JSON do comprovante, vinculado de forma única ao pagamento e à loja.
+- O webhook do Asaas cria o snapshot do recibo na mesma transação que confirma o Pix como pago; a chave única por operação e o `upsert` protegem contra duplicidade de notificações.
+- O painel do Administrador da Loja passou a consultar também cupons `STORE_REDEEMED`, preservando o histórico dos saques concluídos, e exibe o comprovante digital quando disponível. O painel não oferece impressão física.
+- Saques antigos que foram concluídos antes da criação desse modelo podem não possuir comprovante persistido; a interface identifica esse caso sem inventar um recibo retroativo.
+- O endpoint autenticado da maquininha disponibiliza o snapshot do comprovante apenas para o cupom da própria loja e a operação paga.
+- A tela operacional exibe os dados do comprovante confirmado. Após uma solicitação iniciada no APK, consulta automaticamente o estado do pagamento até a confirmação; quando o Pix fica pago e o recibo está disponível, aciona a impressão térmica.
+- O APK imprime duas vias identificadas — **via do cliente** e **via da loja** — em papel térmico de 58 mm. A maquininha mantém a ação de imprimir/reimprimir para recibos já confirmados.
+- A impressão usa o snapshot do recibo, sem capturar tela ou imprimir dados arbitrários da página. O gerador térmico distingue Pix ao consumidor de resgate em mercadoria e imprime declarações diferentes para cada modalidade.
+- Foram adicionados eventos persistentes SENT (dados enviados à impressora) e FAILED, registrados em rota exclusiva da maquininha, com validação de operador, loja, cupom, recibo e pagamento confirmado. O evento de impressão não altera o estado do Pix.
+- O endpoint de eventos rejeita comprovantes digitalOnly e só aceita operações CUSTOMER_REDEMPTION; portanto, o saque abandonado não pode ser impresso pela maquininha.
+- Saques antigos que foram concluídos antes da criação desse modelo podem não possuir comprovante persistido; a interface identifica esse caso sem inventar um recibo retroativo.
+- **Ainda pendente de validação:** execução de CI completa (schema Prisma, TypeScript, testes, lint, migração e build); compilação e teste em equipamento Android real com impressora térmica 58 mm; teste de impressão parcial/falha de conexão e reimpressão; validação dos layouts e legibilidade; testes de webhook repetido, concorrência, isolamento entre lojas e reversão/estorno.
+
+Essas alterações estão em desenvolvimento na branch. A impressão automática depende da confirmação efetiva do provedor Pix e da consulta do estado confirmado pelo APK; falha de impressão não altera o pagamento. Não considerar a funcionalidade concluída nem liberada em produção até a aprovação dos testes automatizados, teste físico do APK e validação da integração/sandbox do provedor Pix.
+
+
+## 10. Decisão de produto em discussão — sorteios independentes por loja e múltiplas maquininhas
+
+> **Esta seção registra a decisão mais recente e prevalece sobre qualquer trecho anterior deste documento que descreva fila global, lote misturando lojas ou sorteio compartilhado entre estabelecimentos.** A fila global descrita nas seções 3.1, 4, 4.2 e 5.1 deixa de ser a regra desejada para o novo fluxo promocional. O controle financeiro/cobrança por loja continua separado do controle de sorteios.
+
+### 10.1. Isolamento por estabelecimento
+
+- Cada loja terá sua própria sequência de cupons, seus próprios grupos/lotes de sorteio e seus próprios resultados.
+- **Uma loja nunca compartilhará um lote de sorteio com outra loja.** Cupons de lojas diferentes não podem ser misturados, mesmo que sejam emitidos no mesmo intervalo de tempo.
+- O servidor continua sendo centralizado e pode receber emissões de todas as lojas pela mesma API/fila técnica de entrada. A separação é lógica e obrigatória no processamento: cada cupom deve ser encaminhado à fila identificada pelo `storeId` autenticado.
+- O isolamento é por loja, não por maquininha. Todas as maquininhas/caixas vinculados a uma mesma loja alimentam a mesma fila e os mesmos grupos daquela loja.
+- Exemplo: se uma loja tiver 5 maquininhas e a regra ativa for de 10 compras por grupo, as compras das cinco maquininhas somam juntas até completar 10. Não são necessários 10 cupons em cada maquininha.
+- Uma loja não precisa aguardar que outras lojas atinjam seus limites. Ao completar seu próprio grupo, o servidor fecha e sorteia aquele grupo imediatamente, sem depender do movimento dos demais estabelecimentos.
+- O contador e a sequência de grupos são independentes para cada loja. A Loja A pode estar no grupo 8 enquanto a Loja B ainda está no grupo 2.
+
+### 10.2. Lojas e maquininhas
+
+- Cada estabelecimento poderá ter várias maquininhas/equipamentos operacionais ativos simultaneamente.
+- O administrador da loja administra os acessos operacionais e as maquininhas vinculadas ao próprio estabelecimento, respeitando os limites de quantidade definidos pela plataforma.
+- Cada emissão deve registrar, no mínimo: loja, maquininha/equipamento ou sessão identificável, usuário/funcionário autenticado, cupom, valor da compra, data/hora e chave de idempotência.
+- A loja é determinada no servidor pela identidade autenticada do acesso operacional. O APK não pode escolher livremente um `storeId` enviado pelo cliente nem emitir em nome de outra loja.
+- Se o equipamento físico puder ser transferido entre estabelecimentos, a troca de loja exige encerramento da sessão anterior e autenticação com acesso autorizado da nova loja. A associação operacional da emissão será sempre a loja da sessão válida no momento da operação.
+- Todas as maquininhas de uma loja compartilham o contador do grupo atual daquela loja. Uma compra emitida por qualquer maquininha avança esse contador uma única vez, depois de validada e confirmada pelo servidor.
+- Reenvios, falhas de rede ou repetição da mesma solicitação não podem inserir o cupom duas vezes nem avançar o contador mais de uma vez.
+
+### 10.3. Formação e fechamento de grupos independentes
+
+- Cada loja terá um grupo aberto por vez, salvo se uma evolução futura aprovada definir explicitamente outro comportamento.
+- O tamanho do grupo será um parâmetro configurável pelo administrador geral. O valor ainda **não está decidido** e não deve ser fixado em 10, 50, 100 ou qualquer outro número no código.
+- Quando a quantidade de compras/cupons válidos e confirmados daquele grupo atingir exatamente o limite configurado para a loja, o servidor fecha o grupo e executa o sorteio automaticamente.
+- O servidor deve criar o grupo seguinte para aquela mesma loja, usando a regra vigente para o próximo grupo.
+- O fechamento deve ser atômico e idempotente. Emissões simultâneas de várias maquininhas da mesma loja não podem ultrapassar o limite, deixar cupons de fora, criar dois sorteios para o mesmo grupo ou incluir um cupom em dois grupos.
+- Cupons pendentes, cancelados, estornados ou não confirmados não podem ser tratados como compras válidas para completar o grupo. A definição exata do evento de confirmação deve seguir o fluxo financeiro real do produto.
+- Cada grupo deve preservar uma fotografia imutável dos parâmetros aplicados: loja, sequência local, quantidade de compras, soma dos valores, quantidade de ganhadores, percentual de arrecadação/repasse, regra de divisão financeira, versão da configuração, datas de abertura/fechamento e resultado.
+- Alterações administrativas não modificam grupos já abertos ou concluídos. A nova configuração passa a valer no próximo grupo iniciado de cada loja, conforme regra de vigência registrada no servidor.
+
+### 10.4. Valor médio das compras e referência do prêmio
+
+- Como as compras terão valores diferentes, o prêmio não deve ser calculado a partir do valor de uma compra escolhida isoladamente nem presumir que todos compraram o mesmo valor.
+- No fechamento do grupo, o servidor soma os valores integrais de todas as compras válidas que compõem aquele grupo e calcula a média aritmética:
+  - `totalCompras = soma dos valores integrais de todas as compras válidas do grupo`
+  - `quantidadeCompras = quantidade de compras válidas do grupo`
+  - `valorMedio = totalCompras / quantidadeCompras`
+- O valor médio será a referência econômica do prêmio individual. A intenção discutida é que cada ganhador receba um prêmio correspondente ao valor médio de uma compra daquele grupo, mesmo que os valores individuais tenham sido diferentes.
+- Se houver mais de um ganhador, cada ganhador terá como referência o mesmo valor médio calculado para o grupo; portanto, o total de prêmios será o valor médio multiplicado pela quantidade de ganhadores. A quantidade de ganhadores ainda será definida pelo administrador geral e não está fixada nesta decisão.
+- O cálculo monetário deve usar centavos inteiros. Se a divisão produzir fração de centavo, o sistema deverá aplicar uma regra de arredondamento documentada e consistente, registrando o total original, o valor médio arredondado e eventual diferença de arredondamento.
+- O valor da compra, a média do grupo e o prêmio calculado devem permanecer auditáveis. O resultado não pode mudar por causa de compras posteriores, alterações de parâmetros ou reprocessamentos.
+- **A média é do grupo daquela loja**, nunca uma média combinada com compras de outras lojas.
+- O prêmio não deve ser confundido com o percentual de repasse/comissão devido pela loja. São valores e finalidades distintos.
+
+### 10.5. Parâmetros sob controle do administrador geral
+
+A área do administrador geral deverá permitir configurar e acompanhar, no mínimo, os seguintes parâmetros para a regra de sorteio por loja:
+
+1. Quantidade de compras/cupons válidos que formam cada grupo.
+2. Quantidade de ganhadores por grupo.
+3. Percentual de arrecadação/repasse aplicado sobre a soma das compras da loja, conforme política comercial aprovada.
+4. Percentual ou critério de divisão do repasse entre verba de premiação e receita da plataforma, caso seja mantida a divisão econômica discutida.
+5. Regra de arredondamento monetário para o cálculo da média e dos prêmios.
+
+- Esses parâmetros ainda não estão definidos em definitivo. **Não codificar números de referência da conversa como valores finais ou constantes de produção.**
+- O administrador geral deverá poder aplicar uma configuração geral como padrão e, se a política comercial permitir, atribuir parâmetros específicos a uma loja. A configuração efetivamente aplicada a cada grupo deve ser explícita, versionada e registrada.
+- O administrador geral controla os parâmetros; o administrador da loja não pode alterar tamanho de grupo, quantidade de ganhadores, percentuais de repasse ou regras de premiação.
+- Toda configuração deve ser validada no servidor, ter histórico de alterações e registrar quem alterou, quando, valores anteriores/novos e a partir de qual grupo passa a valer.
+- A tela de produção não deve servir como ambiente de experimentação. Combinações econômicas precisam ser simuladas e aprovadas antes da ativação, incluindo cenários de compras baixas/altas, média, quantidade de ganhadores, custos, tarifas e margem.
+- O sistema não deve iniciar grupo com parâmetros incompletos, inválidos ou não aprovados.
+
+### 10.6. Separação entre sorteio, comissão e cobrança da loja
+
+- O sorteio independente por loja não elimina o controle financeiro individual de cada estabelecimento.
+- O valor devido pela loja à plataforma continua sendo apurado por compra e associado à loja emissora, com cópia histórica do percentual aplicado no momento da emissão.
+- O controle de cobrança/Pix da loja permanece separado da fila e dos grupos de sorteio. Pagar uma cobrança não cria, fecha, altera nem sorteia um grupo.
+- A inadimplência ou bloqueio de novas emissões de uma loja não pode alterar resultados já concluídos, mudar a composição de grupos fechados ou afetar os sorteios das demais lojas.
+- A regra de quando uma compra entra no grupo deve ser baseada no estado válido/confirmado definido pelo domínio, e não no simples recebimento de uma requisição de emissão.
+- Relatórios do administrador geral devem permitir consultar resultados e valores por loja e também totais consolidados da plataforma, sem misturar a composição dos grupos.
+
+### 10.7. Impacto técnico identificado na branch
+
+Na branch `work/nova-plataforma-beneficios`, o schema atual ainda representa o modelo antigo de fila global:
+- `CouponQueueState` mantém um único estado de fila, sem chave de loja.
+- `CouponBatch.sequenceNumber` é globalmente único e o lote não possui `storeId`.
+- `CouponDrawConfig` representa uma configuração única.
+- `Coupon` já possui `storeId`, `issuedById` e `batchId`, mas não há vínculo explícito de equipamento/maquininha no registro do cupom.
+
+A implementação futura deverá revisar esse desenho para suportar:
+- estado/contador de fila por loja, com unicidade por `storeId`;
+- lotes/grupos pertencentes a uma única loja, com sequência local e restrição que impeça membros de outra loja;
+- configuração geral e/ou configuração individual por loja, com versionamento e snapshot no grupo;
+- múltiplos ganhadores relacionados ao mesmo grupo, com unicidade por grupo e por cupom;
+- identificação auditável da maquininha/equipamento ou sessão operacional que emitiu cada cupom;
+- transações e bloqueios no banco que serializem corretamente emissões concorrentes da mesma loja, sem serializar desnecessariamente lojas diferentes;
+- migração compatível que preserve cupons, lotes e resultados antigos. O histórico global existente não pode ser silenciosamente repartido, refeito ou sorteado novamente; deve permanecer consultável como histórico legado.
+- testes de integração e concorrência para várias maquininhas da mesma loja, lojas diferentes ao mesmo tempo, fechamento simultâneo, idempotência, falhas/retentativas, configuração alterada com grupo aberto e preservação do histórico.
+
+**Status:** decisão de produto registrada para orientar a próxima etapa de análise e implementação. Esta atualização é documentação; não altera ainda o schema, as rotas, o APK nem o comportamento em produção.
+
+
+### 10.8. Implementação inicial na branch de desenvolvimento
+
+A primeira etapa da mudança foi implementada na branch `work/nova-plataforma-beneficios`:
+
+- O schema agora permite estado de fila identificado por loja, lotes com sequência local por estabelecimento e snapshot da soma/média de compras.
+- A emissão bloqueia concorrência por linha da própria loja, não por uma linha global compartilhada. Assim, várias maquininhas da mesma loja disputam o mesmo contador, enquanto lojas diferentes podem avançar em paralelo.
+- A primeira emissão válida de uma loja cria seu primeiro grupo usando a configuração geral vigente. Os grupos seguintes dessa loja preservam a regra recebida quando foram criados.
+- O fechamento verifica que o grupo contém exatamente a quantidade configurada de cupons daquela loja, escolhe ganhadores distintos e grava soma e média em centavos.
+- O serviço de pagamento do prêmio usa a média gravada no grupo para novos grupos por loja. Cupons históricos de lotes globais, sem média registrada, mantêm o valor histórico individual como fallback.
+- A API administrativa e o painel geral passaram a mostrar o progresso do grupo aberto de cada loja.
+- A migração mantém os lotes e a fila globais antigos com `storeId = NULL`; eles não são repartidos nem sorteados novamente. Novas emissões passam a usar filas por loja.
+
+**Limites desta etapa:** os parâmetros ainda usam a configuração geral já existente como padrão e a tela continua somente de consulta, pois o catálogo de aprovações econômicas ainda não foi construído. Os valores atuais não devem ser tratados como decisão comercial definitiva. Também não foi feito deploy nem aplicado qualquer migration em banco de produção. Antes de liberar, é obrigatório validar o schema, aplicar a migration em ambiente de teste, executar testes unitários e de integração PostgreSQL, revisar as telas que exibem o valor do prêmio e validar concorrência com várias maquininhas por loja.
+
+### 16.5. Comprovante físico de pagamento do prêmio na maquininha
+
+- O comprovante físico automático emitido pela impressora térmica da maquininha é o comprovante do pagamento do prêmio ao consumidor, seja pela modalidade de transferência Pix ao cliente, seja pela modalidade de saque para a loja com entrega de mercadoria.
+- A maquininha só pode imprimir esse comprovante depois que o servidor receber e validar a confirmação definitiva do Pix pelo provedor. A escolha da modalidade, o toque em Confirmar, a criação da solicitação, o envio ao provedor ou um estado pendente/ambíguo não autorizam a impressão.
+- Se o provedor ainda não confirmou o pagamento, a operação permanece em processamento e nenhum comprovante de pagamento pode ser impresso. A interface deve informar que o pagamento ainda não foi confirmado.
+- Depois da confirmação, o servidor disponibiliza um único trabalho de impressão automática vinculado à operação paga. A idempotência deve impedir que reenvios, atualizações de tela ou repetição de webhook criem comprovantes automáticos duplicados.
+- O comprovante deve identificar a operação, o cupom/prêmio, a modalidade efetivamente concluída, o valor, a loja, a maquininha/operador quando disponíveis e a data/hora da confirmação, sem expor a chave Pix completa nem dados sigilosos.
+- Falha da impressora não desfaz nem reabre o pagamento. O estado da impressão deve ser auditável e permitir tratamento operacional sem realizar uma segunda transferência Pix.
+
+### 16.6. Prêmio não resgatado após 30 dias: procedimento exclusivo do administrador
+
+- Ao completar o prazo de 30 dias sem resgate pelo consumidor, o prêmio passa a poder ser tratado pelo administrador da loja emissora, conforme a regra de expiração já definida.
+- Esse procedimento é realizado exclusivamente no painel administrativo da loja, acessível pelo celular do administrador. Não deve aparecer como opção de resgate na maquininha nem ser executado pelo operador de caixa.
+- Quando o administrador efetivar o recebimento/saque do prêmio expirado, o sistema gera um comprovante digital da operação no próprio painel, com valor, cupom, loja, administrador responsável, data/hora e identificador da transação.
+- Esse comprovante é digital e serve para consulta e auditoria. Não deve criar trabalho de impressão, não deve ser enviado à impressora da maquininha e não depende de impressora física.
+- O procedimento administrativo deve ser idempotente, auditável e separado do fluxo de pagamento ao consumidor. A expiração, por si só, não comprova que o administrador recebeu o valor; a baixa deve seguir a confirmação confiável da operação financeira aplicável.
+
+### 10.9. Configuração econômica e de lotes individual por loja
+
+A administração geral pode editar as regras de cada estabelecimento individualmente, inclusive depois de sua criação e mesmo que já tenha emitido cupons. A configuração não é apenas visual: é persistida no registro da loja, auditada e lida pelo servidor no fluxo real de emissão.
+
+Parâmetros configuráveis por loja:
+
+- Percentual devido à plataforma, aplicado às próximas compras/cuponagens conforme o valor configurado.
+- Valor mínimo de compra que permite emitir cupom.
+- Quantidade de compras/cuponagens que fecha cada lote, por exemplo 50 ou 100.
+- Quantidade de prêmios/ganhadores do lote, limitada a um número igual ou inferior ao tamanho do lote.
+
+Exemplos válidos: lote de 100 compras com 2 ganhadores; lote de 50 compras com 2 ganhadores. Os números são parâmetros por loja, não constantes fixas da lógica de sorteio.
+
+**Aplicação no servidor e imutabilidade dos grupos:**
+
+- O administrador geral altera os parâmetros na edição da loja. A API valida os valores, persiste no banco e grava evento de auditoria com valores anteriores/novos e administrador responsável.
+- O serviço de emissão lê a configuração da própria loja sob bloqueio transacional da linha da loja. Assim, várias maquininhas do mesmo estabelecimento compartilham a mesma regra e o contador, sem misturar lojas diferentes.
+- O lote já aberto mantém o tamanho e a quantidade de ganhadores registrados nele quando foi criado. Uma alteração não muda retroativamente esse grupo nem recalcula cupons já emitidos.
+- Quando o lote atual fecha, o servidor cria o próximo lote usando a configuração mais recente da loja e grava sua versão. O percentual e o valor mínimo novos passam a ser aplicados às próximas emissões; cada cupom conserva o percentual e o mínimo que foram usados quando foi emitido.
+- A validação do valor mínimo ocorre no servidor. Não basta ocultar ou desabilitar campos na interface da maquininha.
+- Os registros históricos e as regras de outras lojas permanecem inalterados. O administrador geral pode configurar uma loja sem alterar as demais.
+
+**Implementação inicial nesta branch:** campos individuais na tabela Store, migration de banco com herança inicial da regra global vigente para lojas existentes, leitura das regras no serviço de emissão, edição pela API administrativa de loja e auditoria da alteração. A tela de administração exibe lote, prêmios e versão por estabelecimento.
+
+### 16.7. Configuração comercial e de sorteio individual por loja
+
+- O administrador geral pode cadastrar e editar as regras de cada loja individualmente, inclusive depois de a loja estar ativa.
+- O percentual negociado com a loja é próprio daquela loja, não é herdado dinamicamente de uma taxa global. A tela administrativa permite editar e salvar o percentual; o servidor valida e persiste o valor em pontos-base, registra auditoria antes/depois e utiliza o percentual daquela loja ao calcular a parcela da plataforma em cada novo cupom.
+- O percentual configurável fica entre 0,01% e 100%, com até duas casas decimais. A validação ocorre tanto na interface quanto na API; a API é a autoridade final.
+- O administrador geral também configura, por loja, o valor mínimo de cada compra que pode gerar cupom, o número de compras que fecha um lote e o número de ganhadores daquele lote.
+- O servidor lê as regras da loja dentro da transação de emissão, sob bloqueio da linha da loja. Todas as maquininhas da mesma loja compartilham a fila e as regras; lojas diferentes não compartilham configuração nem lote.
+- Cada lote guarda seu próprio tamanho, quantidade de ganhadores e versão da regra. Alterações realizadas durante um lote não alteram retroativamente o lote aberto; passam a valer no próximo lote da loja.
+- O percentual e o valor mínimo são registrados em cada cupom emitido, preservando o cálculo aplicado naquela compra. Alterações posteriores não recalculam cupons anteriores.
+- Toda alteração administrativa é registrada em auditoria com os valores anteriores e posteriores e o administrador responsável.

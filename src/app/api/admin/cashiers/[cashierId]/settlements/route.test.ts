@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   auditCreate: vi.fn(), transaction: vi.fn(),
 }));
 vi.mock("@/lib/auth/session", () => ({
-  getSessionUser: mocks.getSessionUser, SESSION_COOKIE: "superquina_session",
+  getSessionUser: mocks.getSessionUser, SESSION_COOKIE: "meu_vale_pix_session",
   authPrisma: { $transaction: mocks.transaction },
 }));
 import { GET, POST } from "./route";
@@ -25,7 +25,7 @@ const snapshot = {
 function request(origin = "https://example.test") {
   return new NextRequest(`https://example.test/api/admin/cashiers/${cashierId}/settlements`, {
     method: "POST",
-    headers: { cookie: "superquina_session=session-token", origin, host: "example.test", "content-type": "application/json" },
+    headers: { cookie: "meu_vale_pix_session=session-token", origin, host: "example.test", "content-type": "application/json" },
     body: JSON.stringify({ cutoffAt: cutoff.toISOString() }),
   });
 }
@@ -68,7 +68,7 @@ describe("POST admin cashier settlements", () => {
 
   it("returns an apuration preview without closing the period or associating prize payouts", async () => {
     const previewRequest = new NextRequest(`https://example.test/api/admin/cashiers/${cashierId}/settlements`, {
-      headers: { cookie: "superquina_session=session-token" },
+      headers: { cookie: "meu_vale_pix_session=session-token" },
     });
     const response = await GET(previewRequest, context);
     expect(response.status).toBe(200);

@@ -1,0 +1,477 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import jsQR from "jsqr";
+
+type CouponLookup = {
+  coupon: {
+    code: string;
+    purchaseAmountCents: number;
+    prizeAmountCents: number | null;
+    status: string;
+    issuedAt: string;
+    drawnAt: string | null;
+    redemptionDeadline: string | null;
+    redeemedAt: string | null;
+    batchNumber: number;
+    batchStatus: string;
+  };
+  redemption: {
+    available: boolean;
+    storePix: { available: boolean; destinationMasked: string | null; pixKeyType: string | null };
+    customerPix: { available: boolean };
+    payout: null | {
+      kind: string;
+      method: string | null;
+      status: string;
+      amountCents: number;
+      destinationMasked: string | null;
+      providerStatus: string | null;
+      requestedAt: string | null;
+      paidAt: string | null;
+      receipt: null | {
+        receiptCode: string;
+        version: number;
+        createdAt: string;
+        snapshot: {
+          receiptCode?: string;
+          status?: string;
+          storeName?: string;
+          couponCode?: string;
+          batchNumber?: number;
+          amountCents?: number;
+          operationKind?: string;
+          method?: string;
+          description?: string;
+          destinationMasked?: string | null;
+          providerTransferId?: string;
+          confirmedAt?: string;
+          digitalOnly?: boolean;
+        };
+      };
+    };
+  };
+};
+
+const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
+
+function maskCustomerPixKey(value: string, type: string) {
+  const key = value.trim();
+  if (!key) return "Aguardando chave Pix";
+  if (type === "EMAIL") {
+    const [local, domain] = key.split("@");
+    if (!local || !domain) return "Formato de e-mail inválido";
+    return (local.length <= 2 ? local[0] ?? "*" : local.slice(0, 2)) + "***@" + domain;
+  }
+  const compact = key.replace(/[^a-zA-Z0-9]/g, "");
+  return "••••••" + compact.slice(-4);
+}
+
+function couponCodeFromQr(value: string): string | null {
+  const direct = value.trim().match(/^[A-Za-z0-9_-]{24}$/)?.[0];
+  if (direct) return direct;
+  try {
+    const url = new URL(value);
+    if (url.origin !== window.location.origin) return null;
+    return url.pathname.match(/^\/cupom\/([A-Za-z0-9_-]{24})\/?$/)?.[1] ?? null;
+  } catch { return null; }
+}
+
+export function CashierCouponLookup() {
+  const [code, setCode] = useState("");
+  const [result, setResult] = useState<CouponLookup | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [selectedMethod, setSelectedMethod] = useState<"GOODS" | "PIX" | null>(null);
+  const [customerPixKey, setCustomerPixKey] = useState("");
+  const [customerPixKeyType, setCustomerPixKeyType] = useState<"CPF" | "CNPJ" | "EMAIL" | "PHONE" | "EVP">("CPF");
+  const [submittingPayout, setSubmittingPayout] = useState(false);
+  const [printingReceipt, setPrintingReceipt] = useState(false);
+  const [printNotice, setPrintNotice] = useState("");
+  const [printRequestId, setPrintRequestId] = useState<string | null>(null);
+  const [pendingAutoPrintCoupon, setPendingAutoPrintCoupon] = useState<string | null>(null);
+  const isApk = useSyncExternalStore(
+    () => () => undefined,
+    () => document.documentElement.classList.contains("is-apk"),
+    () => false,
+  );
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const frameRef = useRef<number | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const printContextRef = useRef<{ requestId: string; couponCode: string; receiptCode: string } | null>(null);
+
+  function stopScanner() {
+    if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    frameRef.current = null;
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setScanning(false);
+  }
+
+  useEffect(() => () => {
+    if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
+
+
+  useEffect(() => {
+    async function onPrintResult(event: Event) {
+      const detail = (event as CustomEvent<{ requestId: string; success: boolean; error?: string }>).detail;
+      if (!detail || detail.requestId !== printRequestId) return;
+      setPrintingReceipt(false);
+      setPrintRequestId(null);
+      const printContext = printContextRef.current;
+      printContextRef.current = null;
+      if (printContext) {
+        try {
+          const response = await fetch("/api/cashier/coupons/" + encodeURIComponent(printContext.couponCode) + "/payout/receipt-print-event", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              receiptCode: printContext.receiptCode,
+              outcome: detail.success ? "SENT" : "FAILED",
+              detail: detail.success ? undefined : (detail.error ?? "Falha na impressão."),
+            }),
+          });
+          if (!response.ok) throw new Error("Não foi possível registrar o evento de impressão.");
+        } catch {
+          setPrintNotice(detail.success
+            ? "As duas vias foram enviadas, mas não foi possível registrar o evento de impressão no servidor."
+            : "A impressão falhou e o registro da falha não foi confirmado pelo servidor. Confira a impressora antes de tentar novamente.");
+          return;
+        }
+      }
+      setPrintNotice(detail.success
+        ? "Duas vias enviadas à impressora e evento registrado."
+        : (detail.error ?? "Falha na impressão. Confira a impressora e tente reimprimir."));
+    }
+    window.addEventListener("mvp:receipt-print-result", onPrintResult);
+    return () => window.removeEventListener("mvp:receipt-print-result", onPrintResult);
+  }, [printRequestId]);
+
+  async function lookup(rawCode: string) {
+    const normalized = rawCode.trim();
+    if (!/^[A-Za-z0-9_-]{24}$/.test(normalized)) {
+      setError("Informe ou leia o QR Code completo de um cupom.");
+      return;
+    }
+    setLoading(true);
+    setError("");
+    setNotice("");
+    setResult(null);
+    setPendingAutoPrintCoupon(null);
+    setSelectedMethod(null);
+    setCustomerPixKey("");
+    setCode(normalized);
+    try {
+      const response = await fetch("/api/cashier/coupons/" + encodeURIComponent(normalized), { cache: "no-store" });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error ?? "Não foi possível consultar o cupom.");
+      setResult(body as CouponLookup);
+      setNotice("Cupom localizado na loja desta maquininha.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Falha ao consultar o cupom.");
+    } finally { setLoading(false); }
+  }
+
+  const printConfirmedReceipt = useCallback(() => {
+    const receipt = result?.redemption.payout?.receipt;
+    if (!receipt || result?.redemption.payout?.status !== "PAID") return;
+    const bridge = (window as Window & {
+      AndroidPrinter?: { imprimirReciboJson: (json: string, requestId: string) => void };
+    }).AndroidPrinter;
+    if (!bridge) {
+      setPrintNotice("A impressão física está disponível somente no APK Meu Vale Pix com impressora térmica configurada.");
+      return;
+    }
+    const requestId = crypto.randomUUID();
+    setPrintingReceipt(true);
+    setPrintNotice("");
+    printContextRef.current = { requestId, couponCode: result!.coupon.code, receiptCode: receipt.receiptCode };
+    setPrintRequestId(requestId);
+    try {
+      bridge.imprimirReciboJson(JSON.stringify({
+        ...receipt.snapshot,
+        receiptCode: receipt.receiptCode,
+        status: receipt.snapshot.status ?? "PAID",
+        version: receipt.version,
+      }), requestId);
+    } catch {
+      setPrintingReceipt(false);
+      setPrintRequestId(null);
+      printContextRef.current = null;
+      setPrintNotice("Não foi possível iniciar a impressão. Confira a impressora e tente novamente.");
+    }
+  }, [result]);
+
+  async function refreshCoupon() {
+    if (!code) return;
+    setLoading(true);
+    try {
+      const response = await fetch("/api/cashier/coupons/" + encodeURIComponent(code), { cache: "no-store" });
+      const body = await response.json() as CouponLookup & { error?: string };
+      if (!response.ok) throw new Error(body.error ?? "Não foi possível atualizar o pagamento.");
+      setResult(body);
+      setNotice("Situação do pagamento atualizada.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Falha ao atualizar o pagamento.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!pendingAutoPrintCoupon) return;
+    let active = true;
+    const refreshStatus = async () => {
+      try {
+        const response = await fetch("/api/cashier/coupons/" + encodeURIComponent(pendingAutoPrintCoupon), { cache: "no-store" });
+        if (!response.ok) return;
+        const body = await response.json() as CouponLookup;
+        if (!active || body.coupon.code !== pendingAutoPrintCoupon) return;
+        setResult(body);
+        if (body.redemption.payout?.status === "FAILED" ||
+            (body.redemption.payout?.status === "PAID" && !body.redemption.payout.receipt)) {
+          setPendingAutoPrintCoupon(null);
+        }
+      } catch {
+        // Keep polling; a transient network error must not change the payment state.
+      }
+    };
+    const interval = window.setInterval(() => void refreshStatus(), 4_000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [pendingAutoPrintCoupon]);
+
+  useEffect(() => {
+    const payout = result?.redemption.payout;
+    const receipt = payout?.receipt;
+    if (!result || pendingAutoPrintCoupon !== result.coupon.code || payout?.status !== "PAID" || !receipt) return;
+    const bridge = (window as Window & { AndroidPrinter?: unknown }).AndroidPrinter;
+    if (!bridge) {
+      window.setTimeout(() => {
+        setPrintNotice("Pagamento confirmado. A impressão física está disponível somente no APK Meu Vale Pix com impressora térmica configurada.");
+        setPendingAutoPrintCoupon(null);
+      }, 0);
+      return;
+    }
+    window.setTimeout(() => {
+      setPendingAutoPrintCoupon(null);
+      printConfirmedReceipt();
+    }, 0);
+  }, [result, pendingAutoPrintCoupon, printConfirmedReceipt]);
+
+  async function confirmRedemption() {
+    if (!result || !selectedMethod) return;
+    if (selectedMethod === "PIX" && !customerPixKey.trim()) {
+      setError("Informe a chave Pix do consumidor.");
+      return;
+    }
+    setSubmittingPayout(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/cashier/coupons/" + encodeURIComponent(result.coupon.code) + "/payout", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(selectedMethod === "GOODS"
+          ? { method: "GOODS" }
+          : { method: "PIX", customerPix: { pixKey: customerPixKey, pixKeyType: customerPixKeyType } }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error ?? "Não foi possível iniciar o resgate.");
+      setResult((current) => current ? {
+        ...current,
+        redemption: {
+          ...current.redemption,
+          available: false,
+          payout: {
+            kind: "CUSTOMER_REDEMPTION",
+            method: selectedMethod,
+            status: body.payout.status,
+            amountCents: body.payout.amountCents,
+            destinationMasked: body.payout.destinationMasked,
+            providerStatus: body.payout.providerStatus,
+            requestedAt: body.payout.requestedAt,
+            paidAt: null,
+            receipt: null,
+          },
+        },
+      } : current);
+      setCustomerPixKey("");
+      setSelectedMethod(null);
+      setPendingAutoPrintCoupon(result.coupon.code);
+      setNotice(body.message ?? "Solicitação registrada. Aguarde a confirmação do provedor Pix.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Falha ao solicitar o resgate.");
+    } finally {
+      setSubmittingPayout(false);
+    }
+  }
+
+  async function startScanner() {
+    setError("");
+    setNotice("");
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError("Este navegador não permite acessar a câmera. Use um navegador atualizado com HTTPS.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      });
+      streamRef.current = stream;
+      setScanning(true);
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      if (!video || !canvas) throw new Error("Leitor de QR Code indisponível.");
+      video.srcObject = stream;
+      await video.play();
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("Não foi possível iniciar a leitura da câmera.");
+      let lastScanAt = 0;
+      const scan = (now: number) => {
+        if (!streamRef.current || !videoRef.current) return;
+        if (now - lastScanAt >= 180 && video.videoWidth > 0 && video.videoHeight > 0) {
+          lastScanAt = now;
+          const width = Math.min(video.videoWidth, 960);
+          const height = Math.round(video.videoHeight * width / video.videoWidth);
+          canvas.width = width;
+          canvas.height = height;
+          context.drawImage(video, 0, 0, width, height);
+          const image = context.getImageData(0, 0, width, height);
+          const scanned = jsQR(image.data, width, height, { inversionAttempts: "dontInvert" });
+          if (scanned) {
+            const scannedCode = couponCodeFromQr(scanned.data);
+            stopScanner();
+            if (scannedCode) void lookup(scannedCode);
+            else setError("QR Code inválido. Aponte para o QR Code de um cupom Meu Vale Pix.");
+            return;
+          }
+        }
+        frameRef.current = requestAnimationFrame(scan);
+      };
+      frameRef.current = requestAnimationFrame(scan);
+    } catch (reason) {
+      stopScanner();
+      const name = reason instanceof DOMException ? reason.name : "";
+      setError(name === "NotAllowedError"
+        ? "Permita o acesso à câmera nas configurações do navegador."
+        : name === "NotFoundError"
+          ? "Nenhuma câmera foi encontrada neste aparelho."
+          : "Não foi possível acessar a câmera. Verifique a permissão e tente novamente.");
+    }
+  }
+
+  const statusLabel: Record<string, string> = {
+    ACTIVE: "Aguardando sorteio",
+    WINNER: "Premiado",
+    REDEEMED: "Resgatado",
+    EXPIRED: "Expirado",
+    STORE_CLAIMABLE: "Disponível para a loja",
+    STORE_REDEEMED: "Resgatado pela loja",
+  };
+
+  return (
+    <section className="feature-card cashier-coupon-lookup" aria-labelledby="cashier-coupon-lookup-heading">
+      <span className="feature-label">Atendimento ao consumidor</span>
+      <h2 id="cashier-coupon-lookup-heading">Ler QR Code e consultar cupom</h2>
+      <div className="cashier-qr-scanner">
+        <div className="cashier-qr-camera" hidden={!scanning}>
+          <video ref={videoRef} muted playsInline aria-label="Câmera para leitura do QR Code do cupom" />
+          <p>Aponte a câmera para o QR Code do cupom.</p>
+          <button type="button" className="cashier-qr-cancel" onClick={stopScanner}>Cancelar leitura</button>
+        </div>
+        {!scanning && <button type="button" className="cashier-qr-start" onClick={() => void startScanner()} disabled={loading}>
+          {loading ? "Consultando cupom…" : "Ler QR Code"}
+        </button>}
+        <canvas ref={canvasRef} className="cashier-qr-canvas" aria-hidden="true" />
+      </div>
+      <form className="admin-round-create" onSubmit={(event) => { event.preventDefault(); void lookup(code); }}>
+        <label htmlFor="cashier-coupon-code">Ou digite o código do cupom</label>
+        <input id="cashier-coupon-code" value={code} onChange={(event) => setCode(event.target.value)} minLength={24} maxLength={24} autoComplete="off" />
+        <button type="submit" disabled={loading || code.length !== 24}>{loading ? "Consultando…" : "Consultar cupom"}</button>
+      </form>
+      {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
+      {notice && <p role="status" className="note-inline">{notice}</p>}
+      {result && <>
+        <article className="round-option">
+          <strong>{statusLabel[result.coupon.status] ?? result.coupon.status}</strong>
+          <p>Cupom: <strong>{result.coupon.code}</strong></p>
+          <p>Valor da compra: <strong>{money(result.coupon.purchaseAmountCents)}</strong></p>
+          <p>Prêmio por ganhador: <strong>{result.coupon.prizeAmountCents === null ? "A calcular no fechamento do grupo" : money(result.coupon.prizeAmountCents)}</strong></p>
+          <p>Grupo da loja: <strong>#{result.coupon.batchNumber}</strong></p>
+          {result.coupon.drawnAt && <p>Sorteado em: {new Date(result.coupon.drawnAt).toLocaleString("pt-BR")}</p>}
+          {result.coupon.redemptionDeadline && <p>Prazo do consumidor: <strong>{new Date(result.coupon.redemptionDeadline).toLocaleString("pt-BR")}</strong></p>}
+          {result.redemption.payout && <p>Resgate: <strong>{result.redemption.payout.method === "GOODS" ? "Mercadoria / pagamento à loja" : "Pix direto ao cliente"}</strong> · Situação: <strong>{result.redemption.payout.status === "PAID" ? "Pago" : result.redemption.payout.status === "FAILED" ? "Falha confirmada" : "Em processamento"}</strong>{result.redemption.payout.destinationMasked ? " · Destino " + result.redemption.payout.destinationMasked : ""}</p>}
+          {result.redemption.payout && result.redemption.payout.status !== "PAID" && <button type="button" disabled={loading} onClick={() => void refreshCoupon()}>{loading ? "Atualizando…" : "Atualizar situação do pagamento"}</button>}
+          {result.redemption.payout?.status === "PAID" && result.redemption.payout.receipt && <>
+            <div className="round-option" aria-label="Comprovante de pagamento confirmado">
+              <strong>Comprovante {result.redemption.payout.receipt.receiptCode}</strong>
+              <p>Loja: <strong>{result.redemption.payout.receipt.snapshot.storeName ?? "—"}</strong></p>
+              <p>Valor confirmado: <strong>{money(result.redemption.payout.receipt.snapshot.amountCents ?? result.redemption.payout.amountCents)}</strong></p>
+              <p>Destino Pix: <strong>{result.redemption.payout.receipt.snapshot.destinationMasked ?? result.redemption.payout.destinationMasked ?? "—"}</strong></p>
+              <p>Transação: {result.redemption.payout.receipt.snapshot.providerTransferId ?? "—"}</p>
+              <p>Pagamento confirmado em {new Date(result.redemption.payout.receipt.snapshot.confirmedAt ?? result.redemption.payout.paidAt ?? result.redemption.payout.receipt.createdAt).toLocaleString("pt-BR")}.</p>
+              <p>{result.redemption.payout.receipt.snapshot.description ?? "Pagamento Pix confirmado."}</p>
+              <p>O recibo contém duas vias identificadas: cliente e loja.</p>
+            </div>
+            {isApk && <button type="button" disabled={printingReceipt} onClick={printConfirmedReceipt}>{printingReceipt ? "Imprimindo duas vias…" : "Imprimir / reimprimir duas vias"}</button>}
+          </>}
+          {result.redemption.payout?.status === "PAID" && !result.redemption.payout.receipt && <p className="note-inline">Pagamento confirmado. Este resgate é anterior ao registro de comprovantes digitais e não possui recibo persistido para impressão.</p>}
+          {printNotice && <p role="status" className="note-inline">{printNotice}</p>}
+          {result.coupon.status === "WINNER" && result.redemption.available && <>
+            <p>Prêmio válido para resgate presencial nesta loja. Escolha exatamente uma modalidade:</p>
+            <div className="round-actions cashier-coupon-redemption-options">
+              <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod("GOODS"); setCustomerPixKey(""); setError(""); }}>
+                Resgatar em mercadoria
+              </button>
+              <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod("PIX"); setError(""); }}>
+                Transferência Pix para o cliente
+              </button>
+            </div>
+            {selectedMethod === "GOODS" && <div className="round-option">
+              <strong>Resgate por mercadoria</strong>
+              <p>O consumidor recebe mercadorias da loja. A plataforma transfere {money(result.coupon.prizeAmountCents ?? result.coupon.purchaseAmountCents)} para a chave Pix validada da loja.</p>
+              <p>Destino: <strong>{result.redemption.storePix.available ? result.redemption.storePix.destinationMasked : "Chave da loja sem validação"}</strong></p>
+              {!result.redemption.storePix.available
+                ? <p role="alert" className="note-inline form-feedback-error">Indisponível até a validação da titularidade da chave Pix da loja.</p>
+                : <button type="button" disabled={submittingPayout} onClick={() => void confirmRedemption()}>{submittingPayout ? "Solicitando…" : "Confirmar resgate em mercadoria"}</button>}
+              <button type="button" disabled={submittingPayout} onClick={() => setSelectedMethod(null)}>Cancelar</button>
+            </div>}
+            {selectedMethod === "PIX" && <form className="admin-round-create" onSubmit={(event) => { event.preventDefault(); void confirmRedemption(); }}>
+              <h3>Transferência Pix para o cliente</h3>
+              <label>Tipo da chave Pix
+                <select value={customerPixKeyType} onChange={(event) => setCustomerPixKeyType(event.target.value as typeof customerPixKeyType)}>
+                  <option value="CPF">CPF</option>
+                  <option value="CNPJ">CNPJ</option>
+                  <option value="PHONE">Telefone</option>
+                  <option value="EMAIL">E-mail</option>
+                  <option value="EVP">Chave aleatória</option>
+                </select>
+              </label>
+              <label>Chave Pix do consumidor
+                <input value={customerPixKey} onChange={(event) => setCustomerPixKey(event.target.value)} maxLength={200} autoComplete="off" required />
+              </label>
+              <p>Valor: <strong>{money(result.coupon.prizeAmountCents ?? result.coupon.purchaseAmountCents)}</strong></p>
+              <p>Destino Pix para conferência: <strong>{maskCustomerPixKey(customerPixKey, customerPixKeyType)}</strong></p>
+              <p>Confira o valor e o destino mascarado antes de confirmar a transferência.</p>
+              <div className="round-actions">
+                <button type="submit" disabled={submittingPayout || !customerPixKey.trim()}>{submittingPayout ? "Solicitando…" : "Confirmar transferência Pix"}</button>
+                <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod(null); setCustomerPixKey(""); }}>Cancelar</button>
+              </div>
+            </form>}
+          </>}
+        </article>
+        <p className="note-inline">A solicitação fica em processamento até o provedor confirmar a transferência. O cupom só será baixado após a confirmação e a conferência do destino Pix.</p>
+      </>}
+    </section>
+  );
+}

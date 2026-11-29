@@ -12,8 +12,8 @@ function createPrisma() {
 const prisma = globalForPrisma.authPrisma ?? createPrisma();
 if (process.env.NODE_ENV !== "production") globalForPrisma.authPrisma = prisma;
 
-export const SESSION_COOKIE = "superquina_session";
-export const CASHIER_APP_COOKIE = "super_sena_cashier_app";
+export const SESSION_COOKIE = "meu_vale_pix_session";
+export const CASHIER_APP_COOKIE = "meu_vale_pix_cashier_app";
 export const SESSION_TTL_MS = 1000 * 60 * 60 * 12;
 
 export function hashSessionToken(token: string): string {
@@ -39,7 +39,7 @@ export async function getSessionUser(token: string | undefined) {
   if (!token) return null;
   const session = await prisma.session.findFirst({
     where: { tokenHash: hashSessionToken(token), revokedAt: null, expiresAt: { gt: new Date() } },
-    select: { user: { select: { id: true, username: true, role: true, status: true, mustChangePassword: true } } },
+    select: { user: { select: { id: true, username: true, role: true, status: true, mustChangePassword: true, storeId: true } } },
   });
   if (!session || session.user.status !== "ACTIVE") return null;
   return session.user;

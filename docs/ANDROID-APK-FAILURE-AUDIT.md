@@ -1,7 +1,7 @@
 # Auditoria das tentativas anteriores de APK e impressão Bluetooth
 
 Data da auditoria: 2026-11-08
-Repositório: `jpveiculos/Super-Quina`
+Repositório: `meuvalepix-eng/Meu-Vale-Pix`
 Branch de trabalho atual: `feature/rawbt-inspired-printer-core`
 
 ## Resultado executivo

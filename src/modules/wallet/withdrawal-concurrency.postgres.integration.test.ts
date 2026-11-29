@@ -12,8 +12,8 @@ suite("PostgreSQL wallet withdrawal concurrency", () => {
     if (!databaseUrl) throw new Error("DATABASE_URL is required for PostgreSQL integration tests");
     const parsed = new URL(databaseUrl);
     if (!["localhost", "127.0.0.1", "::1", "postgres"].includes(parsed.hostname) ||
-        parsed.pathname.replace(/^\//, "").split("?")[0] !== "superquina_test") {
-      throw new Error("Refusing to run withdrawal integration tests outside the local superquina_test database");
+        parsed.pathname.replace(/^\//, "").split("?")[0] !== "meuvalepix_test") {
+      throw new Error("Refusing to run withdrawal integration tests outside the local meuvalepix_test database");
     }
   }
 

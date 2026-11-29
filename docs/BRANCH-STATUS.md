@@ -1,8 +1,8 @@
-# Estado do projeto — Super Quina
+# Estado do projeto — aplicativo legado de impressão
 
-Atualizado em 2026-11-05. Repositório: `jpveiculos/Super-Quina`.
+Atualizado em 2026-11-05. Repositório: `meuvalepix-eng/Meu-Vale-Pix`.
 
-**Estado atual:** `main` é a única branch existente e oficial do projeto. As comparações com `main`, `foundation/super-quina-v2` e demais branches abaixo são registros históricos de auditorias anteriores à renomeação; não representam branches ativas nem tarefas de integração pendentes.
+**Estado atual:** `main` é a única branch existente e oficial do projeto. As comparações com `main`, `foundation/legacy-printer-v2` e demais branches abaixo são registros históricos de auditorias anteriores à renomeação; não representam branches ativas nem tarefas de integração pendentes.
 
 Branch oficial de trabalho: `main`.
 
@@ -10,9 +10,9 @@ Branch oficial de trabalho: `main`.
 - Trabalhar exclusivamente na branch `main`. Não criar branches paralelas para o fluxo normal de desenvolvimento.
 - `main` e as demais branches citadas nas seções históricas não fazem parte do fluxo ativo.
 - Não fazer merge, deploy, alteração de DNS/infraestrutura ou migração em banco de produção sem autorização explícita.
-- O Super Quina usará um banco novo e vazio, sem importar absolutamente nenhum dado, usuário, ADMIN, aposta, pagamento, saldo, rodada, resultado ou histórico do sistema anterior.
+- O aplicativo legado de impressão usará um banco novo e vazio, sem importar absolutamente nenhum dado, usuário, ADMIN, aposta, pagamento, saldo, rodada, resultado ou histórico do sistema anterior.
 - As migrations são permitidas exclusivamente para criar a estrutura do banco numérico novo.
-- O primeiro ADMIN será criado no próprio ambiente Super Quina pelo script `scripts/provision-admin.mjs`, executado automaticamente após `prisma migrate deploy` na inicialização. As variáveis `ADMIN_USERNAME`, `ADMIN_INITIAL_PASSWORD` e `CONFIRM_ADMIN_PROVISIONING=CREATE_FIRST_ADMIN` devem ser configuradas como secrets no servidor. A conta nasce com `mustChangePassword=true`.
+- O primeiro ADMIN será criado no próprio ambiente aplicativo legado de impressão pelo script `scripts/provision-admin.mjs`, executado automaticamente após `prisma migrate deploy` na inicialização. As variáveis `ADMIN_USERNAME`, `ADMIN_INITIAL_PASSWORD` e `CONFIRM_ADMIN_PROVISIONING=CREATE_FIRST_ADMIN` devem ser configuradas como secrets no servidor. A conta nasce com `mustChangePassword=true`.
 - O provisionamento é idempotente: se já existir ADMIN, não cria outro nem altera a conta. Se não houver credenciais/confirmador válidos, a inicialização falha explicitamente para permitir correção com suporte técnico; não há credenciais padrão.
 
 ## Estado técnico confirmado
@@ -28,10 +28,10 @@ Branch oficial de trabalho: `main`.
 ## Validação automatizada
 - Em 2026-11-04, o GitHub Actions concluiu com sucesso no commit `c9fe6fa7ec6c47ac30efec6d4e0a0f656283009d`: Prisma validate/generate, TypeScript, testes unitários/rotas, lint, migrations em PostgreSQL descartável, testes de integração PostgreSQL e build de produção. A execução também validou os testes de bloqueio limitado de rodadas na criação de compras CASH.
 - Isso valida o commit no CI; não comprova funcionamento no AquaCloud, configuração de secrets, pagamento real, impressora ou ambiente de produção.
-- Execução: https://github.com/jpveiculos/Super-Quina/actions/runs/41752444863
+- Execução: https://github.com/meuvalepix-eng/Meu-Vale-Pix/actions/runs/41752444863
 
 ## Bloqueios antes de liberar o site
-1. **Reconciliação de branches:** na comparação atual, `main` está divergente de `main` (309 commits à frente e 9 atrás) e de `foundation/super-quina-v2` (309 commits à frente e 45 atrás). Revisar individualmente os commits ausentes e o diff antes de qualquer integração. Não mesclar automaticamente.
+1. **Reconciliação de branches:** na comparação atual, `main` está divergente de `main` (309 commits à frente e 9 atrás) e de `foundation/legacy-printer-v2` (309 commits à frente e 45 atrás). Revisar individualmente os commits ausentes e o diff antes de qualquer integração. Não mesclar automaticamente.
 2. **Baseline do banco:** a cadeia histórica de migrations começa com tabelas do jogo de placas e depois faz a limpeza numérica. Antes do banco novo, construir e validar uma baseline numérica limpa em PostgreSQL descartável; não apagar nem reordenar migrations existentes.
 3. **Conta ADMIN:** configurar as três variáveis privadas de provisionamento no AquaCloud e confirmar nos logs a criação do primeiro ADMIN após a migration. Se o processo falhar, acionar o suporte técnico do servidor com o erro dos logs, sem compartilhar senhas.
 4. **AquaCloud / scheduler:** confirmar configuração de execução do endpoint `POST /api/internal/round-scheduler` a cada minuto, com `Authorization: Bearer <ROUND_SCHEDULER_SECRET>`. Verificar logs, último sucesso e tratamento de falhas sem revelar segredo.
@@ -55,16 +55,16 @@ Branch oficial de trabalho: `main`.
 
 ## Resultado da revisão de integração e banco — 2026-11-04
 - A comparação com `main` identificou quatro arquivos com alterações posteriores à base comum: `src/app/globals.css`, `src/app/player/page.tsx`, `src/components/admin/admin-cashier-manager.tsx` e `src/components/player/player-bet-history.tsx`. São mudanças de interface/fluxo; devem ser avaliadas e portadas seletivamente, não por merge integral. Em particular, o `main` remove ações de recibo do histórico, enquanto o branch de trabalho mantém acesso ao recibo confirmado. Essa diferença exige decisão funcional antes de qualquer cópia.
-- A branch `foundation/super-quina-v2` contém uma migration `20261103000000_initial_foundation` que cria novamente os tipos `UserRole` e `AccountStatus`, além das tabelas `User` e `Session`. Ela não pode ser adicionada à cadeia atual: a migration inicial de `main` já cria esses objetos e a execução duplicada falharia.
+- A branch `foundation/legacy-printer-v2` contém uma migration `20261103000000_initial_foundation` que cria novamente os tipos `UserRole` e `AccountStatus`, além das tabelas `User` e `Session`. Ela não pode ser adicionada à cadeia atual: a migration inicial de `main` já cria esses objetos e a execução duplicada falharia.
 - A fundação também possui utilitários de identidade próprios e parâmetros scrypt diferentes (`N=32768`), enquanto o código atual usa `N=16384`. Não importar esses arquivos nem assumir compatibilidade de hashes sem conversão/verificação explícita. O importador atual aceita apenas `scrypt$16384$8$1`, salt de 16 bytes e digest de 64 bytes.
 - A cadeia atual contém 14 migrations SQL, da inicial `20261023000000_init` até `20261103010000_performance_queue_indexes`. O CI anterior executou migrations em PostgreSQL descartável e testes de integração com sucesso. Portanto, para o banco novo, a estratégia segura neste momento é aplicar a cadeia existente em ordem com `prisma migrate deploy`; não criar baseline paralela, não editar/reordenar migrations já aplicadas e não executar contra produção nesta etapa.
 - A migration `20261101020000_numeric_only_cleanup` elimina `ParticipationLine` e os campos/tipos específicos de placas. Ela é deliberadamente destrutiva e reforça que a cadeia histórica não deve ser aplicada sobre uma base antiga com dados de placas sem plano de migração e backup próprios.
-- O fluxo de importação de ADMIN do sistema antigo foi descartado. Não existe transferência de conta, hash, usuário ou qualquer outro dado legado. O provisionamento cria uma identidade nova no Super Quina.
+- O fluxo de importação de ADMIN do sistema antigo foi descartado. Não existe transferência de conta, hash, usuário ou qualquer outro dado legado. O provisionamento cria uma identidade nova no aplicativo legado de impressão.
 - Nenhuma alteração foi feita em `main`, na branch de fundação, no banco ou na infraestrutura. Nenhuma integração de branch foi executada.
 
 
 ## Integração seletiva das branches — 2026-11-04
-- Criado `docs/QUALITY_GATES_AND_DELIVERY_PLAN.md`, consolidando critérios de qualidade da `foundation/super-quina-v2` e a matriz operacional da `rebuild/super-quina-clean`, sem importar código ou migrations incompatíveis.
+- Criado `docs/QUALITY_GATES_AND_DELIVERY_PLAN.md`, consolidando critérios de qualidade da `foundation/legacy-printer-v2` e a matriz operacional da `rebuild/legacy-printer-clean`, sem importar código ou migrations incompatíveis.
 - Incorporados como critérios: monólito modular, servidor como autoridade, centavos inteiros, ledger por compensação, idempotência ponta a ponta, permissões testadas negativamente, diferença entre implementado/testado/homologado, segurança da API Android e impressão ESC/POS desacoplada.
 - A auditoria estática identificou um bloqueio a verificar antes da liberação: o scheduler chama o sorteio, enquanto o serviço `settleNumericRoundPrizes` está separado. É necessário provar e testar que o sorteio concluído dispara a liquidação/crédito automático, sem depender de ação manual.
 - Também ficaram registrados como gates: sobreposição de execuções do scheduler/cursor, limite de duração das consultas sequenciais Pix, bootstrap ADMIN em ambiente descartável, testes E2E das três áreas e homologação de recibos/financeiro.
@@ -108,7 +108,7 @@ Branch oficial de trabalho: `main`.
 - GitHub Actions execução #433, run `41974462763`: **conclusão success**.
 - Passaram: validação/geração Prisma, TypeScript, testes unitários e de rotas, lint, migrations em PostgreSQL limpo, testes de integração PostgreSQL e build de produção.
 - A suíte nova `src/app/api/payments/mercadopago/webhook/route.test.ts` passou com os cenários de assinatura inválida, evento duplicado já processado, falha transitória com reentrega e pagamento ainda não mapeado.
-- Execução: https://github.com/jpveiculos/Super-Quina/actions/runs/41974462763
+- Execução: https://github.com/meuvalepix-eng/Meu-Vale-Pix/actions/runs/41974462763
 - Esse resultado comprova o pipeline no commit indicado; não comprova pagamento real, webhook real, secrets ou comportamento no AquaCloud.
 
 ### Reconciliação com main — decisão do responsável
@@ -164,7 +164,7 @@ Branch oficial de trabalho: `main`.
 
 ## Auditoria incremental — concorrência de saques da carteira (2026-11-05)
 
-- Criada a suíte PostgreSQL `src/modules/wallet/withdrawal-concurrency.postgres.integration.test.ts`, com guarda que só permite execução local na base `superquina_test`.
+- Criada a suíte PostgreSQL `src/modules/wallet/withdrawal-concurrency.postgres.integration.test.ts`, com guarda que só permite execução local na base `meuvalepix_test`.
 - O primeiro cenário dispara dois pedidos simultâneos para a mesma carteira e verifica que somente um reserva o saldo integral, sem saldo negativo nem reservas duplicadas.
 - O segundo cenário prepara uma carteira independente com depósito de R$ 75,00, cria o saque pendente e sua reserva negativa de R$ 75,00 (mesmo fluxo financeiro da rota real). Duas ações administrativas simultâneas disputam a conclusão `PENDING → PAID`; o teste verifica uma única conclusão, um único lançamento `WITHDRAWAL_PAID` de valor zero (marcador auditável de pagamento externo, sem novo débito) e saldo final zero.
 - A suíte foi incluída no comando `npm run test:postgres`. Os testes de rota já existentes continuam cobrindo autenticação, origem, reserva, rejeição e conclusão; a nova suíte acrescenta concorrência real no PostgreSQL.
@@ -201,5 +201,5 @@ Branch oficial de trabalho: `main`.
 - Criado `src/modules/cashier-settlement-concurrency.postgres.integration.test.ts`.
 - O cenário cobre a falha histórica de comissão: cria venda CASH sem rodada disponível (compra pendente, comissão já existente), registra um acerto enquanto a venda ainda está pendente e, depois do corte, executa a alocação tardia com a mesma trava do cambista.
 - Verifica que o primeiro acerto não inclui a venda/comissão pendente, que a alocação confirma a venda depois do corte e que o próximo período inclui o valor da venda e sua comissão exatamente uma vez.
-- O teste usa Prisma/PostgreSQL real, chama `createNumericPurchase` e `allocatePaidPurchases`, e recusa execução fora de host local e banco `superquina_test`. Foi incluído em `npm run test:postgres`.
+- O teste usa Prisma/PostgreSQL real, chama `createNumericPurchase` e `allocatePaidPurchases`, e recusa execução fora de host local e banco `meuvalepix_test`. Foi incluído em `npm run test:postgres`.
 - O teste foi adicionado ao repositório, mas ainda não foi executado neste ambiente. A espera concorrente usa uma breve janela de sincronização; a validação efetiva depende de executar a suíte em PostgreSQL local descartável.

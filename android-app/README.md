@@ -1,14 +1,14 @@
-# Cambista Super Sena — aplicativo Android
+# Meu Vale Pix — aplicativo Android
 
-O APK é exclusivo para cambistas. Ao iniciar, abre diretamente `/cashier-app-login`, aceita somente usuários com perfil `CASHIER` e, após a autenticação, entra em `/cashier?app=1`.
+O APK é exclusivo para a operação das maquininhas. Ao iniciar, abre diretamente `/cashier-app-login`, aceita somente usuários com perfil `CASHIER` e, após a autenticação, entra em `/cashier?app=1`.
 
 ## Isolamento da navegação
 
 - O WebView não abre a página inicial do site.
-- A navegação de documentos fica limitada à tela de login do cambista, à área do cambista em modo aplicativo e à alteração obrigatória de senha nesse mesmo modo.
-- Links para a página inicial, jogadores, administração e outros caminhos são bloqueados dentro do APK.
-- O bloqueio é somente de navegação de páginas. Requisições Fetch/XHR, APIs de cambista, autenticação, pagamentos, Pix, imagens e demais recursos do site continuam disponíveis no mesmo domínio.
-- A tela de login e a área do cambista usam cabeçalho sem link para a página inicial.
+- A navegação de documentos fica limitada à tela de login do operador da maquininha, à área do operador da maquininha em modo aplicativo e à alteração obrigatória de senha nesse mesmo modo.
+- Links para a página inicial, áreas de consumidor, administração e outros caminhos são bloqueados dentro do APK.
+- O bloqueio é somente de navegação de páginas. Requisições Fetch/XHR, APIs de operador da maquininha, autenticação, pagamentos, Pix, imagens e demais recursos do site continuam disponíveis no mesmo domínio.
+- A tela de login e a área do operador da maquininha usam cabeçalho sem link para a página inicial.
 
 ## Impressão térmica
 
@@ -22,9 +22,9 @@ O APK é exclusivo para cambistas. Ao iniciar, abre diretamente `/cashier-app-lo
 
 ## Ícone e identificação
 
-- Nome exibido no Android: **Cambista Super Sena**.
-- O ícone do APK é gerado durante o build a partir de `android-app/app/src/main/brand/super-sena-icon.png`; o Gradle cria uma versão quadrada com margem interna para o launcher.
-- Versão Android atual no `app/build.gradle.kts`: `1.7.0` (código 8).
+- Nome exibido no Android: **Meu Vale Pix**.
+- O launcher utiliza diretamente o vetor nativo `android-app/app/src/main/res/drawable/ic_launcher.xml`; não há geração de imagem de marca durante o build.
+- Versão Android: `1.8.0` (código 10). O identificador do pacote foi migrado para `br.com.meuvalepix.app`; a instalação anterior é reconhecida como outro aplicativo e requer instalação limpa.
 
 ## Bluetooth
 
@@ -43,7 +43,7 @@ Saída: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## GitHub Actions
 
-O workflow `.github/workflows/build-unified-apk.yml` executa na `main` e na branch de limpeza da impressão térmica em texto nativo e QR raster de 240 pontos quando arquivos Android são alterados, ou pode ser iniciado manualmente pela aba **Actions**. O artefato gerado chama-se `Cambista-Super-Sena-APK`.
+O workflow `.github/workflows/build-unified-apk.yml` executa na `main` e em `work/nova-plataforma-beneficios` quando arquivos Android são alterados, ou pode ser iniciado manualmente pela aba **Actions**. O artefato gerado chama-se `Meu-Vale-Pix-Android-APK`.
 
 ## Requisitos
 

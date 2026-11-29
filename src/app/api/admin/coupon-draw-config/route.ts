@@ -34,22 +34,53 @@ export async function GET(request: NextRequest) {
   const access = await admin(request);
   if ("error" in access) return access.error;
   try {
-    const [config, queue] = await Promise.all([
+    const [config, legacyQueue, queues] = await Promise.all([
       authPrisma.couponDrawConfig.findUnique({ where: { id: CONFIG_ID } }),
       authPrisma.couponQueueState.findUnique({ where: { id: "global" } }),
+      authPrisma.couponQueueState.findMany({
+        where: { storeId: { not: null } },
+        orderBy: { updatedAt: "desc" },
+      }),
     ]);
-    if (!config || !queue?.currentBatchId) throw new Error("Coupon draw config or queue unavailable");
-    const activeBatch = await authPrisma.couponBatch.findUnique({ where: { id: queue.currentBatchId } });
-    if (!activeBatch) throw new Error("Active coupon batch unavailable");
+    if (!config) throw new Error("Coupon draw config unavailable");
+    const activeBatch = legacyQueue?.currentBatchId
+      ? await authPrisma.couponBatch.findUnique({ where: { id: legacyQueue.currentBatchId } })
+      : null;
+    const storeIds = queues.flatMap((queue) => queue.storeId ? [queue.storeId] : []);
+    const [stores, batches] = await Promise.all([
+      authPrisma.store.findMany({ where: { id: { in: storeIds } }, select: { id: true, name: true } }),
+      authPrisma.couponBatch.findMany({
+        where: { id: { in: queues.flatMap((queue) => queue.currentBatchId ? [queue.currentBatchId] : []) } },
+        select: { id: true, storeId: true, sequenceNumber: true, batchSize: true, winnersPerBatch: true, ruleVersion: true },
+      }),
+    ]);
+    const storeNames = new Map(stores.map((store) => [store.id, store.name]));
+    const batchesById = new Map(batches.map((batch) => [batch.id, batch]));
+    const storeBatches = queues.flatMap((queue) => {
+      if (!queue.storeId || !queue.currentBatchId) return [];
+      const batch = batchesById.get(queue.currentBatchId);
+      if (!batch || batch.storeId !== queue.storeId) return [];
+      return [{
+        storeId: queue.storeId,
+        storeName: storeNames.get(queue.storeId) ?? "Loja",
+        sequenceNumber: batch.sequenceNumber,
+        batchSize: batch.batchSize,
+        winnersPerBatch: batch.winnersPerBatch,
+        ruleVersion: batch.ruleVersion,
+        issuedCoupons: queue.currentBatchCount,
+      }];
+    });
     return NextResponse.json({
       config: { batchSize: config.batchSize, winnersPerBatch: config.winnersPerBatch, version: config.version, updatedAt: config.updatedAt.toISOString() },
-      activeBatch: {
+      // Kept for clients that still read the legacy global queue during migration.
+      activeBatch: activeBatch && legacyQueue ? {
         sequenceNumber: activeBatch.sequenceNumber,
         batchSize: activeBatch.batchSize,
         winnersPerBatch: activeBatch.winnersPerBatch,
         ruleVersion: activeBatch.ruleVersion,
-        issuedCoupons: queue.currentBatchCount,
-      },
+        issuedCoupons: legacyQueue.currentBatchCount,
+      } : null,
+      storeBatches,
     }, { headers });
   } catch {
     return NextResponse.json({ error: "Não foi possível carregar as regras dos cupons." }, { status: 500, headers });
@@ -70,39 +101,18 @@ export async function PUT(request: NextRequest) {
   }
 
   try {
-    const result = await authPrisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT "id" FROM "CouponDrawConfig" WHERE "id" = ${CONFIG_ID} FOR UPDATE`;
-      const previous = await tx.couponDrawConfig.findUnique({ where: { id: CONFIG_ID } });
-      if (!previous) throw new Error("COUPON_DRAW_CONFIG_UNAVAILABLE");
-      const updated = await tx.couponDrawConfig.update({
-        where: { id: CONFIG_ID },
-        data: {
-          batchSize: parsed.data.batchSize,
-          winnersPerBatch: parsed.data.winnersPerBatch,
-          version: { increment: 1 },
-          updatedById: access.user.id,
-        },
-      });
-      await tx.auditEvent.create({
-        data: {
-          actorId: access.user.id,
-          action: "COUPON_DRAW_RULE_UPDATED",
-          entityType: "CouponDrawConfig",
-          entityId: CONFIG_ID,
-          metadata: {
-            oldValue: { batchSize: previous.batchSize, winnersPerBatch: previous.winnersPerBatch, version: previous.version },
-            newValue: { batchSize: updated.batchSize, winnersPerBatch: updated.winnersPerBatch, version: updated.version },
-            appliesTo: "next_batch",
-          },
-        },
-      });
-      return updated;
-    });
+    const previous = await authPrisma.couponDrawConfig.findUnique({ where: { id: CONFIG_ID } });
+    if (!previous) throw new Error("COUPON_DRAW_CONFIG_UNAVAILABLE");
+    if (previous.batchSize !== parsed.data.batchSize || previous.winnersPerBatch !== parsed.data.winnersPerBatch) {
+      return NextResponse.json({
+        error: "Esta combinação ainda não possui aprovação econômica versionada. A regra de produção permanece inalterada.",
+      }, { status: 409, headers });
+    }
     return NextResponse.json({
-      config: { batchSize: result.batchSize, winnersPerBatch: result.winnersPerBatch, version: result.version, updatedAt: result.updatedAt.toISOString() },
-      message: "Regra salva. Ela será aplicada somente ao próximo lote aberto.",
+      message: "A configuração enviada já é a configuração ativa. Nenhuma alteração foi realizada.",
+      config: { batchSize: previous.batchSize, winnersPerBatch: previous.winnersPerBatch, version: previous.version },
     }, { headers });
   } catch {
-    return NextResponse.json({ error: "Não foi possível salvar a regra. Nenhuma alteração foi confirmada." }, { status: 500, headers });
+    return NextResponse.json({ error: "Não foi possível validar a configuração dos cupons." }, { status: 500, headers });
   }
 }

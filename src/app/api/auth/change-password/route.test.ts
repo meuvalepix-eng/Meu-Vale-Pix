@@ -17,8 +17,8 @@ vi.mock("@/lib/auth/session", () => ({
   authPrisma: { user: { findUnique: mocks.findUnique }, $transaction: mocks.transaction },
   getSessionUser: mocks.getSessionUser,
   hashSessionToken: mocks.hashSessionToken,
-  SESSION_COOKIE: "superquina_session",
-  CASHIER_APP_COOKIE: "super_sena_cashier_app",
+  SESSION_COOKIE: "meu_vale_pix_session",
+  CASHIER_APP_COOKIE: "meu_vale_pix_cashier_app",
   SESSION_TTL_MS: 43_200_000,
 }));
 vi.mock("@/lib/auth/password", () => ({
@@ -31,7 +31,7 @@ import { POST } from "./route";
 function request(body: unknown, origin = "https://example.test", token = "current-token") {
   return new NextRequest("https://example.test/api/auth/change-password", {
     method: "POST",
-    headers: { "content-type": "application/json", origin, host: "example.test", ...(token ? { cookie: `superquina_session=${token}` } : {}) },
+    headers: { "content-type": "application/json", origin, host: "example.test", ...(token ? { cookie: `meu_vale_pix_session=${token}` } : {}) },
     body: JSON.stringify(body),
   });
 }

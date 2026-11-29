@@ -1,9 +1,9 @@
-# Manual Técnico — Arquitetura e Construção do Super Sena
+# Manual Técnico — Arquitetura e Construção do módulo numérico legado
 
-**Projeto:** Super Sena  
-**Repositório:** `loteriasupersena/Site-Super-Sena`  
+**Projeto:** módulo numérico legado  
+**Repositório:** `meuvalepix-eng/Meu-Vale-Pix`  
 **Branch de referência desta edição:** `main`  
-**Domínio previsto:** `https://loteriasupersena.com.br`  
+**Domínio previsto:** `https://meuvalepix.com.br`  
 **Idioma e fuso operacional:** pt-BR, UTC−03:00 (`Etc/GMT+3`)  
 **Escopo:** aplicação web, API, domínio, persistência, integrações e operação. O APK Android é documentado apenas como componente separado; sua implementação não faz parte deste manual web.
 
@@ -13,7 +13,7 @@
 
 ## 1. Visão geral do sistema
 
-O Super Sena é uma aplicação web full-stack construída como um único projeto Next.js. Interface, páginas, endpoints HTTP e lógica de negócio vivem no mesmo repositório e são compilados e publicados como um serviço.
+O módulo numérico legado é uma aplicação web full-stack construída como um único projeto Next.js. Interface, páginas, endpoints HTTP e lógica de negócio vivem no mesmo repositório e são compilados e publicados como um serviço.
 
 O sistema tem quatro áreas funcionais:
 
@@ -140,7 +140,7 @@ As páginas abaixo foram identificadas no App Router:
 | `/verificar-recibo/[receiptCode]` | Verificação pública de recibo |
 | `/consulta` | Consulta pública de bilhete/resultado |
 
-O layout global em `src/app/layout.tsx` define idioma, metadados, favicon, imagem social, manifest e componentes globais. O endereço público é obtido de `NEXT_PUBLIC_SITE_URL`, com fallback para o domínio Super Sena.
+O layout global em `src/app/layout.tsx` define idioma, metadados, favicon, imagem social, manifest e componentes globais. O endereço público é obtido de `NEXT_PUBLIC_SITE_URL`, com fallback para o domínio módulo numérico legado.
 
 A interface é dividida por responsabilidade: componentes de jogador, cambista e administrador não devem substituir uns aos outros. A página raiz é pública; a proteção das áreas privadas é aplicada no servidor.
 
@@ -562,7 +562,7 @@ Portanto, se `DATABASE_URL` for inválida, o Prisma pode encerrar a inicializaç
 
 | Variável | Uso |
 |---|---|
-| `DATABASE_URL` | URL PostgreSQL do banco do Super Sena |
+| `DATABASE_URL` | URL PostgreSQL do banco do módulo numérico legado |
 | `AUTH_SECRET` | Segredo de autenticação/recursos que o utilizam |
 | `APP_BASE_URL` | URL base da aplicação |
 | `NEXT_PUBLIC_SITE_URL` | URL pública usada em metadados |
@@ -621,7 +621,7 @@ Uma resposta HTTP 200 com `ok: true` e `failures: 0` demonstra que aquela execu�
 - Usar host e credenciais fornecidos pelo PostgreSQL do AquaCloud.
 - Codificar caracteres reservados da senha (ex.: `@` como `%40`, `#` como `%23`, `/` como `%2F`).
 - Não incluir aspas, espaços, quebra de linha ou comando `psql`.
-- Confirmar que aponta para o banco novo do Super Sena, não para o banco do produto antigo.
+- Confirmar que aponta para o banco novo do módulo numérico legado, não para o banco do produto antigo.
 - Reiniciar o serviço e verificar a saída de `prisma migrate deploy`.
 
 ### 18.3 Compra Pix
@@ -645,7 +645,7 @@ Não editar diretamente o banco para “forçar” status financeiro. Identifica
 A revisão encontrou documentos antigos com conteúdo divergente do código atual. Este manual deve ser mantido como referência principal da arquitetura. Atenção especial:
 
 - `ARCHITECTURE.md` tinha descrições antigas de cinco algarismos e de apenas dez rodadas futuras; o código e as regras atuais usam seis algarismos e até 48 rodadas futuras.
-- Existem nomes e referências internas históricas com “superquina” (por exemplo, cookie de sessão, referência externa de pagamento e fallback de domínio de e-mail sintético). Não renomear em lote sem plano de compatibilidade: isso pode afetar sessões existentes, conciliação de pagamentos ou checkout.
+- Os cookies de sessão foram renomeados para a identidade Meu Vale Pix. Referências externas persistidas em pagamentos e endereços sintéticos de integração são identificadores de compatibilidade: não os alterar sem migração e testes de conciliação.
 - O `.env.example` é um exemplo, não é a configuração efetiva do Hydro.
 - O código do scheduler define a lógica, mas o cron de um minuto precisa existir no painel do provedor.
 - CI verde valida o commit, não o ambiente de produção.

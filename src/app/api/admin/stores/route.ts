@@ -3,6 +3,8 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
 import { hashPassword } from "@/lib/auth/password";
+import { encryptStorePixKey } from "@/lib/wallet/store-pix-key";
+import { maskPixKey, parsePixKeyInput } from "@/lib/wallet/pix-key";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,9 +16,15 @@ const createSchema = z.object({
   username: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9_.-]+$/),
   password: z.string().min(8).max(1024),
   whatsapp: z.string().trim().min(10).max(24),
-  commissionRateBasisPoints: z.number().int().min(0).max(2147483647),
+  commissionRateBasisPoints: z.number().int().min(1).max(10000),
+  minimumPurchaseAmountCents: z.number().int().min(1).max(2147483647),
+  couponBatchSize: z.number().int().min(1).max(100000).default(100),
+  couponWinnersPerBatch: z.number().int().min(1).max(100000).default(1),
   couponLimit: z.number().int().min(1).max(100000).default(100),
-}).strict();
+  storePixKey: z.string().trim().min(3).max(200),
+  storePixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]),
+  storePixKeyOwnershipConfirmed: z.boolean().default(false),
+}).strict().refine((value) => value.couponWinnersPerBatch <= value.couponBatchSize, "A quantidade de ganhadores não pode superar o tamanho do lote.");
 
 async function requireAdmin(request: NextRequest) {
   const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
@@ -31,8 +39,9 @@ export async function GET(request: NextRequest) {
   try {
     const stores = await authPrisma.store.findMany({
       select: {
-        id: true, name: true, status: true, commissionRateBasisPoints: true, couponLimit: true, createdAt: true,
+        id: true, name: true, status: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, createdAt: true,
         adminUser: { select: { id: true, username: true, fullName: true, whatsapp: true, status: true } },
+        pixKey: { select: { keyMasked: true, keyType: true, validatedAt: true } },
         _count: { select: { users: true } },
       },
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
@@ -40,6 +49,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ stores: stores.map((store) => ({
       ...store,
       commissionPercent: store.commissionRateBasisPoints / 100,
+      storePixKey: store.pixKey ? { keyMasked: store.pixKey.keyMasked, keyType: store.pixKey.keyType, validated: Boolean(store.pixKey.validatedAt) } : null,
       createdAt: store.createdAt.toISOString(),
     })) }, { headers });
   } catch {
@@ -66,9 +76,11 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); }
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = createSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Confira os dados da loja, administrador, percentual não negativo e limite de cupons." }, { status: 400, headers });
+  if (!parsed.success) return NextResponse.json({ error: "Confira os dados da loja, administrador, percentual entre 0,01% e 100% e limite de cupons." }, { status: 400, headers });
 
   const whatsapp = parsed.data.whatsapp.replace(/\D/g, "");
+  const parsedPixKey = parsePixKeyInput({ pixKey: parsed.data.storePixKey, pixKeyType: parsed.data.storePixKeyType });
+  if (!parsedPixKey) return NextResponse.json({ error: "A chave Pix da loja não corresponde ao tipo informado." }, { status: 400, headers });
   if (whatsapp.length < 10 || whatsapp.length > 15) return NextResponse.json({ error: "Informe um WhatsApp válido com DDD." }, { status: 400, headers });
 
   try {
@@ -86,22 +98,31 @@ export async function POST(request: NextRequest) {
         data: {
           name: parsed.data.name,
           commissionRateBasisPoints: parsed.data.commissionRateBasisPoints,
+          minimumPurchaseAmountCents: parsed.data.minimumPurchaseAmountCents,
+          couponBatchSize: parsed.data.couponBatchSize,
+          couponWinnersPerBatch: parsed.data.couponWinnersPerBatch,
           couponLimit: parsed.data.couponLimit,
           adminUserId: adminUser.id,
           users: { connect: { id: adminUser.id } },
         },
-        select: { id: true, name: true, status: true, commissionRateBasisPoints: true, couponLimit: true, createdAt: true },
+        select: { id: true, name: true, status: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, createdAt: true },
+      });
+      const pixKey = await tx.storePixKey.create({
+        data: { storeId: createdStore.id, keyCiphertext: encryptStorePixKey(parsedPixKey.pixKey), keyMasked: maskPixKey(parsedPixKey.pixKey), keyType: parsedPixKey.pixKeyType, validatedAt: parsed.data.storePixKeyOwnershipConfirmed ? new Date() : null },
+        select: { id: true, keyMasked: true, keyType: true },
       });
       await tx.auditEvent.create({
         data: {
           actorId: auth.user.id, action: "STORE_CREATED", entityType: "Store", entityId: createdStore.id,
           metadata: {
             name: createdStore.name, adminUserId: adminUser.id, adminUsername: adminUser.username,
-            commissionRateBasisPoints: createdStore.commissionRateBasisPoints, couponLimit: createdStore.couponLimit,
+            adminFullName: adminUser.fullName, adminWhatsapp: adminUser.whatsapp,
+            commissionRateBasisPoints: createdStore.commissionRateBasisPoints, minimumPurchaseAmountCents: createdStore.minimumPurchaseAmountCents, couponBatchSize: createdStore.couponBatchSize, couponWinnersPerBatch: createdStore.couponWinnersPerBatch, couponLimit: createdStore.couponLimit,
+            storePixKeyMasked: pixKey.keyMasked, storePixKeyType: pixKey.keyType, storePixKeyOwnershipVerified: Boolean(parsed.data.storePixKeyOwnershipConfirmed),
           },
         },
       });
-      return { ...createdStore, adminUser };
+      return { ...createdStore, adminUser, storePixKey: pixKey };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({
       store: { ...store, commissionPercent: store.commissionRateBasisPoints / 100, createdAt: store.createdAt.toISOString() },

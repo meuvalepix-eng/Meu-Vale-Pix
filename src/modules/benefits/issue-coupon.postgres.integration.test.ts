@@ -12,13 +12,14 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     if (!databaseUrl) throw new Error("DATABASE_URL is required for coupon load integration tests");
     const parsed = new URL(databaseUrl);
     if (!["localhost", "127.0.0.1", "::1", "postgres"].includes(parsed.hostname)
-      || parsed.pathname.replace(/^\//, "").split("?")[0] !== "superquina_test") {
-      throw new Error("Refusing to run coupon load tests outside local superquina_test");
+      || parsed.pathname.replace(/^\//, "").split("?")[0] !== "meuvalepix_test") {
+      throw new Error("Refusing to run coupon load tests outside local meuvalepix_test");
     }
   }
 
   const suffix = randomUUID();
   const storeIds: string[] = [];
+  const loadTestStoreIds: string[] = [];
   const userIds: string[] = [];
   let initialQueue: {
     currentBatchId: string | null;
@@ -54,35 +55,16 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
 
   afterAll(async () => {
     if (storeIds.length && initialQueue && initialBatch) {
-      const testCoupons = await authPrisma.coupon.findMany({
-        where: { storeId: { in: storeIds } },
-        select: { id: true, batchId: true },
-      });
-      const batchesCreatedDuringTest = await authPrisma.couponBatch.findMany({
-        where: { sequenceNumber: { gte: initialQueue.nextBatchSequence } },
-        select: { id: true },
-      });
-      const touchedBatchIds = [...new Set([
-        ...testCoupons.map((coupon) => coupon.batchId),
-        ...batchesCreatedDuringTest.map((batch) => batch.id),
-      ])];
-      if (touchedBatchIds.length) {
-        await authPrisma.couponBatch.updateMany({
-          where: { id: { in: touchedBatchIds } },
-          data: { status: "OPEN", completedAt: null },
-        });
-      }
       await authPrisma.coupon.deleteMany({ where: { storeId: { in: storeIds } } });
-      const createdBatchIds = touchedBatchIds.filter((id) => id !== initialBatch!.id);
-      if (createdBatchIds.length) {
-        await authPrisma.couponBatch.deleteMany({ where: { id: { in: createdBatchIds } } });
-      }
+      await authPrisma.couponBatch.deleteMany({ where: { storeId: { in: storeIds } } });
+      await authPrisma.couponQueueState.deleteMany({ where: { storeId: { in: storeIds } } });
+      await authPrisma.couponQueueState.update({
+        where: { id: "global" },
+        data: initialQueue,
+      });
       await authPrisma.couponBatch.update({
         where: { id: initialBatch.id },
-        data: {
-          status: initialBatch.status,
-          completedAt: initialBatch.completedAt,
-        },
+        data: { status: initialBatch.status, completedAt: initialBatch.completedAt },
       });
       for (const member of initialMembers) {
         await authPrisma.coupon.update({
@@ -94,14 +76,79 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
           },
         });
       }
-      await authPrisma.couponQueueState.update({
-        where: { id: "global" },
-        data: initialQueue,
-      });
       await authPrisma.store.deleteMany({ where: { id: { in: storeIds } } });
     }
-    if (userIds.length) await authPrisma.user.deleteMany({ where: { id: { in: userIds } } });
+    if (userIds.length) {
+      await authPrisma.auditEvent.deleteMany({ where: { actorId: { in: userIds } } });
+      await authPrisma.user.deleteMany({ where: { id: { in: userIds } } });
+    }
     await authPrisma.$disconnect();
+  });
+
+  it("enforces each store minimum and snapshots it on issued coupons", async () => {
+    const adminId = `it-min-admin-${suffix}`;
+    const cashierId = `it-min-cashier-${suffix}`;
+    userIds.push(adminId, cashierId);
+    await authPrisma.user.create({ data: { id: adminId, username: adminId, passwordHash: "integration-test", role: "STORE_ADMIN" } });
+    const store = await authPrisma.store.create({ data: { name: "Minimum Purchase Integration Store", adminUserId: adminId, commissionRateBasisPoints: 500, minimumPurchaseAmountCents: 5000 } });
+    storeIds.push(store.id);
+    await authPrisma.user.create({ data: { id: cashierId, username: cashierId, passwordHash: "integration-test", role: "CASHIER", storeId: store.id } });
+
+    await expect(issueCoupon({ issuedById: cashierId, idempotencyKey: `it-min-below-${suffix}`, purchaseAmountCents: 4999 }))
+      .rejects.toThrow("COUPON_PURCHASE_BELOW_STORE_MINIMUM");
+    const issued = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-min-exact-${suffix}`, purchaseAmountCents: 5000 });
+    expect(issued.coupon.minimumPurchaseAmountCents).toBe(5000);
+    expect(issued.coupon.purchaseAmountCents).toBe(5000);
+    expect(issued.coupon.platformFeeCents).toBe(250);
+  });
+
+  it("keeps an open batch unchanged and applies edited store rules to the next batch", async () => {
+    const adminId = `it-rules-admin-${suffix}`;
+    const cashierId = `it-rules-cashier-${suffix}`;
+    userIds.push(adminId, cashierId);
+    await authPrisma.user.create({ data: { id: adminId, username: adminId, passwordHash: "integration-test", role: "STORE_ADMIN" } });
+    const store = await authPrisma.store.create({
+      data: {
+        name: "Per Store Draw Rules Integration Store",
+        adminUserId: adminId,
+        commissionRateBasisPoints: 400,
+        minimumPurchaseAmountCents: 100,
+        couponBatchSize: 2,
+        couponWinnersPerBatch: 1,
+      },
+    });
+    storeIds.push(store.id);
+    await authPrisma.user.create({ data: { id: cashierId, username: cashierId, passwordHash: "integration-test", role: "CASHIER", storeId: store.id } });
+
+    const first = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-rules-first-${suffix}`, purchaseAmountCents: 1000 });
+    expect(first.batch?.batchSize).toBe(2);
+    expect(first.batch?.winnersPerBatch).toBe(1);
+
+    await authPrisma.store.update({
+      where: { id: store.id },
+      data: { couponBatchSize: 3, couponWinnersPerBatch: 2, couponDrawRuleVersion: { increment: 1 } },
+    });
+
+    const second = await issueCoupon({ issuedById: cashierId, idempotencyKey: `it-rules-second-${suffix}`, purchaseAmountCents: 2000 });
+    expect(second.batch?.status).toBe("DRAWN");
+    expect(second.batch?.batchSize).toBe(2);
+    expect(second.batch?.winnersPerBatch).toBe(1);
+    expect(await authPrisma.coupon.count({ where: { batchId: first.batch!.id, status: "WINNER" } })).toBe(1);
+
+    const nextQueue = await authPrisma.couponQueueState.findUniqueOrThrow({ where: { id: store.id } });
+    const nextBatch = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: nextQueue.currentBatchId! } });
+    expect(nextBatch.batchSize).toBe(3);
+    expect(nextBatch.winnersPerBatch).toBe(2);
+    expect(nextBatch.ruleVersion).toBe(2);
+
+    for (let index = 0; index < 3; index += 1) {
+      await issueCoupon({
+        issuedById: cashierId,
+        idempotencyKey: `it-rules-next-${suffix}-${index}`,
+        purchaseAmountCents: 3000 + index,
+      });
+    }
+    expect(await authPrisma.coupon.count({ where: { batchId: nextBatch.id, status: "WINNER" } })).toBe(2);
   });
 
   it("issues 1,000 coupons concurrently across 20 independent stores without duplicates or lost slots", async () => {
@@ -128,6 +175,7 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
         },
       });
       storeIds.push(store.id);
+      loadTestStoreIds.push(store.id);
       await authPrisma.user.create({
         data: {
           id: cashierId,
@@ -166,30 +214,45 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     expect(new Set(issued.map((result) => result.coupon.publicCode)).size).toBe(1000);
 
     const stores = await authPrisma.store.findMany({
-      where: { id: { in: storeIds } },
+      where: { id: { in: loadTestStoreIds } },
       select: { outstandingCouponCount: true },
     });
     expect(stores).toHaveLength(20);
     expect(stores.every((store) => store.outstandingCouponCount === 50)).toBe(true);
 
     const testBatches = await authPrisma.couponBatch.findMany({
-      where: { coupons: { some: { storeId: { in: storeIds } } } },
+      where: { coupons: { some: { storeId: { in: loadTestStoreIds } } } },
       select: {
         id: true,
+        storeId: true,
         status: true,
         batchSize: true,
         winnersPerBatch: true,
+        totalPurchaseAmountCents: true,
+        averagePurchaseAmountCents: true,
         _count: { select: { coupons: true } },
       },
     });
-    expect(testBatches.length).toBeGreaterThanOrEqual(10);
+    expect(testBatches.length).toBeGreaterThanOrEqual(20);
     for (const batch of testBatches) {
+      expect(batch.storeId).not.toBeNull();
+      const batchCoupons = await authPrisma.coupon.findMany({
+        where: { batchId: batch.id },
+        select: { storeId: true, purchaseAmountCents: true },
+      });
+      expect(new Set(batchCoupons.map((coupon) => coupon.storeId)).size).toBe(1);
+      expect(batchCoupons.every((coupon) => coupon.storeId === batch.storeId)).toBe(true);
       if (batch.status === "DRAWN") {
         expect(batch._count.coupons).toBe(batch.batchSize);
         expect(await authPrisma.coupon.count({ where: { batchId: batch.id, status: "WINNER" } })).toBe(batch.winnersPerBatch);
+        const sum = batchCoupons.reduce((total, coupon) => total + BigInt(coupon.purchaseAmountCents), 0n);
+        const avg = Number((sum + BigInt(Math.floor(batchCoupons.length / 2))) / BigInt(batchCoupons.length));
+        expect(batch.totalPurchaseAmountCents).toBe(sum);
+        expect(batch.averagePurchaseAmountCents).toBe(avg);
       } else {
         expect(batch._count.coupons).toBeLessThan(batch.batchSize);
         expect(await authPrisma.coupon.count({ where: { batchId: batch.id, status: "WINNER" } })).toBe(0);
+        expect(batch.averagePurchaseAmountCents).toBeNull();
       }
     }
 
@@ -199,6 +262,6 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
       purchaseAmountCents: 1000,
     });
     expect(duplicate.replayed).toBe(true);
-    expect(await authPrisma.coupon.count({ where: { storeId: { in: storeIds } } })).toBe(1000);
+    expect(await authPrisma.coupon.count({ where: { storeId: { in: loadTestStoreIds } } })).toBe(1000);
   }, 180_000);
 });

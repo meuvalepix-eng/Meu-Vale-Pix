@@ -194,7 +194,12 @@ model Store {
   name                     String
   status                   AccountStatus @default(ACTIVE)
   commissionRateBasisPoints Int
+  minimumPurchaseAmountCents Int          @default(0)
   couponLimit              Int           @default(100)
+  /// Active configuration for future per-store coupon batches.
+  couponBatchSize          Int           @default(100)
+  couponWinnersPerBatch    Int           @default(1)
+  couponDrawRuleVersion    Int           @default(1)
   outstandingCouponCount   Int           @default(0)
   adminUserId              String        @unique
   createdAt                DateTime      @default(now())
@@ -202,8 +207,11 @@ model Store {
   adminUser                User          @relation("StoreAdministrator", fields: [adminUserId], references: [id], onDelete: Restrict)
   users                    User[]        @relation("StoreMembers")
   coupons                  Coupon[]
+  couponBatches             CouponBatch[]
+  couponQueueState          CouponQueueState?
   billings                 StoreBilling[]
   payoutOperations         CouponPayout[]
+  payoutReceipts           CouponPayoutReceipt[]
   pixKey                   StorePixKey?
 
   @@index([status, createdAt])
@@ -671,12 +679,15 @@ model PrizePaymentBatchItem {
 
 
 model CouponQueueState {
+  /// "global" is retained for the read-only legacy queue; new queues use the store ID.
   id                    String   @id
+  storeId               String?  @unique
   currentBatchId        String?
   currentBatchSequence  Int
   currentBatchCount     Int      @default(0)
   nextBatchSequence     Int
   updatedAt             DateTime @updatedAt
+  store                 Store?   @relation(fields: [storeId], references: [id], onDelete: Cascade)
 }
 
 model CouponDrawConfig {
@@ -691,17 +702,24 @@ model CouponDrawConfig {
 }
 
 model CouponBatch {
-  id              String            @id @default(cuid())
-  sequenceNumber  Int               @unique
-  status          CouponBatchStatus @default(OPEN)
-  batchSize       Int               @default(100)
-  winnersPerBatch Int               @default(1)
-  ruleVersion     Int               @default(1)
-  createdAt       DateTime          @default(now())
-  completedAt     DateTime?
-  coupons         Coupon[]          @relation("CouponBatchMembers")
+  id                         String            @id @default(cuid())
+  /// Null only for batches created by the historical global queue.
+  storeId                    String?
+  sequenceNumber             Int
+  status                     CouponBatchStatus @default(OPEN)
+  batchSize                  Int               @default(100)
+  winnersPerBatch            Int               @default(1)
+  ruleVersion                Int               @default(1)
+  totalPurchaseAmountCents   BigInt?
+  averagePurchaseAmountCents Int?
+  createdAt                  DateTime          @default(now())
+  completedAt                DateTime?
+  store                      Store?            @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  coupons                    Coupon[]          @relation("CouponBatchMembers")
 
+  @@unique([storeId, sequenceNumber])
   @@index([status, sequenceNumber])
+  @@index([storeId, status, sequenceNumber])
 }
 
 model Coupon {
@@ -712,6 +730,7 @@ model Coupon {
   issuedById                 String
   batchId                    String
   purchaseAmountCents        Int
+  minimumPurchaseAmountCents Int          @default(0)
   commissionRateBasisPoints  Int
   platformFeeCents           Int
   status                     CouponStatus @default(ACTIVE)
@@ -801,10 +820,38 @@ model CouponPayout {
   coupon                Coupon             @relation(fields: [couponId], references: [id], onDelete: Restrict)
   store                 Store              @relation(fields: [storeId], references: [id], onDelete: Restrict)
   requestedBy           User?              @relation("CouponPayoutRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  receipt               CouponPayoutReceipt?
 
   @@index([storeId, kind, status, createdAt])
   @@index([requestedById, createdAt])
   @@index([status, updatedAt])
+}
+
+
+model CouponPayoutReceipt {
+  id          String       @id @default(cuid())
+  payoutId    String       @unique
+  storeId     String
+  receiptCode String       @unique
+  version     Int          @default(1)
+  snapshot    Json
+  createdAt   DateTime     @default(now())
+  payout      CouponPayout @relation(fields: [payoutId], references: [id], onDelete: Restrict)
+  store       Store        @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  printEvents CouponPayoutReceiptPrintEvent[]
+
+  @@index([storeId, createdAt])
+}
+
+model CouponPayoutReceiptPrintEvent {
+  id          String             @id @default(cuid())
+  receiptId   String
+  outcome     String
+  detail      String?
+  createdAt   DateTime           @default(now())
+  receipt     CouponPayoutReceipt @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+
+  @@index([receiptId, createdAt])
 }
 
 model StorePixKey {

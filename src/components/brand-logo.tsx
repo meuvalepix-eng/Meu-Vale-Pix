@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 type BrandLogoProps = {
@@ -7,20 +8,23 @@ type BrandLogoProps = {
   label?: string;
 };
 
-/** Ícone da Super Sena para pontos da interface que exigem uma marca compacta. */
+/** Wordmark oficial do Meu Vale Pix. */
 export function BrandLogo({
   className = "",
   imageClassName = "",
   imageStyle,
-  label = "Super Sena — página inicial",
+  label = "Meu Vale Pix — página inicial",
 }: BrandLogoProps) {
   return (
     <Link href="/" className={className} aria-label={label}>
-      <img
-        src="/images/brand/super-sena-icone.webp"
-        alt="Super Sena"
+      <Image
+        src="/images/brand/meu-vale-pix-logo.svg"
+        alt="Meu Vale Pix"
+        width={190}
+        height={45}
         className={imageClassName}
-        style={{ display: "block", objectFit: "contain", ...imageStyle }}
+        style={{ width: "190px", height: "auto", display: "block", ...imageStyle }}
+        priority
       />
     </Link>
   );

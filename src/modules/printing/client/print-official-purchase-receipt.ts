@@ -1,6 +1,6 @@
 "use client";
 import { encodeThermalReceipt } from "@/modules/printing/escpos/encode-thermal-receipt";
-import { getSuperQuinaPrinter } from "@/modules/printing/client/superquina-printer-bridge";
+import { getPrinterBridge } from "@/modules/printing/client/printer-bridge";
 
 type OfficialReceipt = Parameters<typeof encodeThermalReceipt>[0];
 type PrintJobResponse = { created: boolean; job: { id: string; status: string; purpose: string }; maySend: boolean };
@@ -51,12 +51,12 @@ export async function printOfficialPurchaseReceipt(input: {
   profile: import("@/modules/printing/escpos/encode-thermal-receipt").EscPosProfile;
 }): Promise<{ jobId: string; bytesWritten: number }> {
   // Validate native runtime and printer session BEFORE reserving a job.
-  const printer = getSuperQuinaPrinter();
+  const printer = getPrinterBridge();
   let state: Awaited<ReturnType<typeof printer.getConnectionState>>;
   try {
     state = await printer.getConnectionState();
   } catch {
-    throw new Error("Não foi possível verificar a conexão Bluetooth. Abra o Super Sena no aplicativo e conecte a impressora.");
+    throw new Error("Não foi possível verificar a conexão Bluetooth. Abra o Meu Vale Pix no aplicativo e conecte a impressora.");
   }
   if (!state.connected || state.deviceId !== input.deviceId) {
     throw new Error("Conecte a impressora selecionada antes de imprimir.");

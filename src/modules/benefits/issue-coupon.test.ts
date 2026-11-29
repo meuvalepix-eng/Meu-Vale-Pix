@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculatePlatformFeeCents, chooseDistinct } from "./issue-coupon";
+import { calculateAveragePurchaseCents, calculatePlatformFeeCents, chooseDistinct } from "./issue-coupon";
 
 describe("calculatePlatformFeeCents", () => {
   it("calculates the configured percentage in cents", () => {
@@ -35,5 +35,26 @@ describe("chooseDistinct coupon winners", () => {
   it("rejects winner counts outside the batch size", () => {
     expect(() => chooseDistinct([{ id: "only" }], 2)).toThrow("COUPON_DRAW_WINNER_COUNT_INVALID");
     expect(() => chooseDistinct([{ id: "only" }], 0)).toThrow("COUPON_DRAW_WINNER_COUNT_INVALID");
+  });
+});
+
+describe("calculateAveragePurchaseCents", () => {
+  it("calculates the arithmetic mean from different purchase amounts", () => {
+    expect(calculateAveragePurchaseCents([5000, 2500, 7500])).toEqual({
+      totalPurchaseAmountCents: 15000n,
+      averagePurchaseAmountCents: 5000,
+    });
+  });
+
+  it("rounds half-cent averages half up to a cent", () => {
+    expect(calculateAveragePurchaseCents([100, 101]).averagePurchaseAmountCents).toBe(101);
+    expect(calculateAveragePurchaseCents([100, 102]).averagePurchaseAmountCents).toBe(101);
+  });
+
+  it("rejects empty, zero, negative, unsafe, and out-of-range purchases", () => {
+    expect(() => calculateAveragePurchaseCents([])).toThrow("COUPON_BATCH_AVERAGE_INPUT_INVALID");
+    expect(() => calculateAveragePurchaseCents([0])).toThrow("COUPON_BATCH_AVERAGE_INPUT_INVALID");
+    expect(() => calculateAveragePurchaseCents([-1])).toThrow("COUPON_BATCH_AVERAGE_INPUT_INVALID");
+    expect(() => calculateAveragePurchaseCents([Number.MAX_SAFE_INTEGER])).toThrow("COUPON_BATCH_AVERAGE_INPUT_INVALID");
   });
 });

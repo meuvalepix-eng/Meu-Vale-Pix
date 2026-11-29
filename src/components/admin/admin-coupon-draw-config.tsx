@@ -3,17 +3,21 @@
 import { useEffect, useState } from "react";
 
 type Config = { batchSize: number; winnersPerBatch: number; version: number; updatedAt: string };
-type ActiveBatch = { sequenceNumber: number; batchSize: number; winnersPerBatch: number; ruleVersion: number; issuedCoupons: number };
+type StoreBatch = {
+  storeId: string;
+  storeName: string;
+  sequenceNumber: number;
+  batchSize: number;
+  winnersPerBatch: number;
+  ruleVersion: number;
+  issuedCoupons: number;
+};
 
 export function AdminCouponDrawConfig() {
   const [config, setConfig] = useState<Config | null>(null);
-  const [activeBatch, setActiveBatch] = useState<ActiveBatch | null>(null);
-  const [batchSize, setBatchSize] = useState("100");
-  const [winnersPerBatch, setWinnersPerBatch] = useState("1");
+  const [storeBatches, setStoreBatches] = useState<StoreBatch[]>([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -23,9 +27,7 @@ export function AdminCouponDrawConfig() {
         if (!response.ok) throw new Error(body.error ?? "Não foi possível carregar a regra.");
         if (active) {
           setConfig(body.config);
-          setActiveBatch(body.activeBatch);
-          setBatchSize(String(body.config.batchSize));
-          setWinnersPerBatch(String(body.config.winnersPerBatch));
+          setStoreBatches(Array.isArray(body.storeBatches) ? body.storeBatches : []);
         }
       })
       .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : "Falha ao carregar a regra."); })
@@ -33,55 +35,33 @@ export function AdminCouponDrawConfig() {
     return () => { active = false; };
   }, []);
 
-  async function save(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    setNotice("");
-    const size = Number(batchSize);
-    const winners = Number(winnersPerBatch);
-    if (!Number.isSafeInteger(size) || !Number.isSafeInteger(winners) || size < 1 || size > 100000 || winners < 1 || winners > size) {
-      setError("Use números inteiros: lotes de 1 a 100.000 cupons e ganhadores de 1 até o tamanho do lote.");
-      return;
-    }
-    setSaving(true);
-    try {
-      const response = await fetch("/api/admin/coupon-draw-config", {
-        method: "PUT",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ batchSize: size, winnersPerBatch: winners }),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Não foi possível salvar a regra.");
-      setConfig(body.config);
-      setNotice(body.message ?? "Regra salva.");
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Falha ao salvar a regra.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
   return <section className="feature-card" aria-labelledby="admin-coupon-draw-heading">
     <span className="feature-label">Promoção de cupons</span>
-    <h2 id="admin-coupon-draw-heading">Regras dos lotes e ganhadores</h2>
-    <p>Defina quantos cupons completam cada lote e quantos ganhadores serão sorteados. Os ganhadores são distintos e escolhidos sem repetição.</p>
-    {loading ? <p>Carregando configuração…</p> : <form className="admin-round-create" onSubmit={save}>
-      <label>Cupons por lote
-        <input type="number" min="1" max="100000" step="1" required value={batchSize} disabled={saving} onChange={(event) => setBatchSize(event.target.value)} />
-      </label>
-      <label>Ganhadores por lote
-        <input type="number" min="1" max="100000" step="1" required value={winnersPerBatch} disabled={saving} onChange={(event) => setWinnersPerBatch(event.target.value)} />
-      </label>
-      <div className="round-actions">
-        <button type="submit" disabled={saving || loading}>{saving ? "Salvando…" : "Salvar regra para o próximo lote"}</button>
-      </div>
-    </form>}
-    {activeBatch && <p className="note-inline">Lote atual #{activeBatch.sequenceNumber}: {activeBatch.issuedCoupons}/{activeBatch.batchSize} cupons. Regra em vigor: {activeBatch.winnersPerBatch} ganhador(es), versão {activeBatch.ruleVersion}.</p>}
-    {config && <p className="note-inline">Configuração preparada: {config.batchSize} cupons / {config.winnersPerBatch} ganhador(es), versão {config.version}. Alterada em {new Date(config.updatedAt).toLocaleString("pt-BR")}.</p>}
-    <div className="form-feedback-slot" aria-live="polite">
-      {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
-      {notice && <p role="status" className="note-inline form-feedback-success">{notice}</p>}
-    </div>
-    <p className="note-inline">Alterações não modificam o lote que já está aberto. A nova regra entra em vigor quando o próximo lote for criado.</p>
+    <h2 id="admin-coupon-draw-heading">Regras dos grupos por loja</h2>
+    <p>Cada loja tem sua própria fila de compras e seus próprios sorteios. Todas as maquininhas de uma mesma loja alimentam o mesmo grupo; lojas diferentes nunca compartilham um grupo.</p>
+    {loading ? <p>Carregando configuração…</p> : error ? <p role="alert" className="note-inline form-feedback-error">{error}</p> : config ? (
+      <>
+        <div className="round-options">
+          <article className="round-option"><strong>{config.batchSize}</strong><br />Compras por grupo padrão</article>
+          <article className="round-option"><strong>{config.winnersPerBatch}</strong><br />Ganhadores por grupo</article>
+          <article className="round-option"><strong>{storeBatches.length}</strong><br />Lojas com grupo iniciado</article>
+          <article className="round-option"><strong>{config.version}</strong><br />Versão da regra padrão</article>
+        </div>
+        <h3>Grupos em andamento por loja</h3>
+        {storeBatches.length ? (
+          <div className="round-options">
+            {storeBatches.map((batch) => (
+              <article className="round-option" key={batch.storeId}>
+                <strong>{batch.storeName}</strong><br />
+                Grupo #{batch.sequenceNumber} · {batch.issuedCoupons}/{batch.batchSize} compras<br />
+                {batch.winnersPerBatch} ganhador(es) · regra v{batch.ruleVersion}
+              </article>
+            ))}
+          </div>
+        ) : <p className="note-inline">Nenhuma loja iniciou seu primeiro grupo de sorteio.</p>}
+        <p className="note-inline">Configuração padrão versão {config.version}, atualizada em {new Date(config.updatedAt).toLocaleString("pt-BR")}. Cada grupo mantém uma cópia imutável da regra recebida quando foi iniciado.</p>
+      </>
+    ) : null}
+    <p className="note-inline">A alteração de regras em produção exige simulação econômica externa, análise documentada e aprovação identificada por versão. Como o cadastro dessas aprovações ainda não foi implementado, os parâmetros permanecem somente para consulta e nenhuma combinação nova pode ser ativada por esta tela.</p>
   </section>;
 }

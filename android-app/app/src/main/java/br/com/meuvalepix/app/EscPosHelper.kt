@@ -1,4 +1,4 @@
-package br.com.loteriasupersena.app
+package br.com.meuvalepix.app
 
 import android.graphics.Bitmap
 import android.graphics.Color

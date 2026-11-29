@@ -40,7 +40,7 @@ export async function reconcilePixPaymentFromProvider(
   const methodMismatch = (canonical.paymentMethodId !== null && canonical.paymentMethodId.toLowerCase() !== "pix")
     || (canonical.paymentMethodType !== null && canonical.paymentMethodType.toLowerCase() !== "bank_transfer");
   if (canonical.orderId !== payment.providerPaymentId
-    || canonical.externalReference !== "superquina_purchase_" + payment.purchaseId
+    || !canonical.externalReference?.endsWith("_purchase_" + payment.purchaseId)
     || canonical.currency !== "BRL"
     || canonical.amountCents !== payment.amountCents
     || payment.amountCents !== payment.purchase.totalCents

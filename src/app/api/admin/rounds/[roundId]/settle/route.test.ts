@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 const mocks = vi.hoisted(() => ({ getSessionUser: vi.fn(), settleNumericRoundPrizes: vi.fn(), auditCreate: vi.fn() }));
-vi.mock("@/lib/auth/session", () => ({ getSessionUser: mocks.getSessionUser, authPrisma: { auditEvent: { create: mocks.auditCreate } }, SESSION_COOKIE: "superquina_session" }));
+vi.mock("@/lib/auth/session", () => ({ getSessionUser: mocks.getSessionUser, authPrisma: { auditEvent: { create: mocks.auditCreate } }, SESSION_COOKIE: "meu_vale_pix_session" }));
 vi.mock("@/modules/rounds/settle-numeric-round-prizes", () => ({ settleNumericRoundPrizes: mocks.settleNumericRoundPrizes }));
 vi.mock("@/modules/rounds/round-settlement-error", () => ({
   RoundSettlementError: class RoundSettlementError extends Error {
@@ -15,7 +15,7 @@ function request(origin: string | null = "https://example.test", token = "sessio
   const headers: Record<string, string> = {};
   if (origin) headers.origin = origin;
   if (host) headers.host = host;
-  if (token) headers.cookie = `superquina_session=${token}`;
+  if (token) headers.cookie = `meu_vale_pix_session=${token}`;
   return new NextRequest("http://internal-next/api/admin/rounds/round-123456/settle", {
     method: "POST",
     headers,

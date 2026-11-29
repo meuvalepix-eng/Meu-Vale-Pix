@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Alterar senha | Super Sena" };
+export const metadata: Metadata = { title: "Alterar senha | Meu Vale Pix" };
 
 export default async function ChangePasswordPage({ searchParams }: { searchParams: Promise<{ app?: string }> }) {
   const params = await searchParams;

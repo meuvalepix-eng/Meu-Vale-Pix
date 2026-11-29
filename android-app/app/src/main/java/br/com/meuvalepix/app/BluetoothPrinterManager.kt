@@ -1,4 +1,4 @@
-package br.com.loteriasupersena.app
+package br.com.meuvalepix.app
 
 import android.graphics.Bitmap
 import android.Manifest
@@ -21,7 +21,7 @@ data class PrinterDevice(val address: String, val name: String)
 
 class BluetoothPrinterManager(context: Context) {
     private val appContext = context.applicationContext
-    private val preferences = appContext.getSharedPreferences("super_sena_printer", Context.MODE_PRIVATE)
+    private val preferences = appContext.getSharedPreferences("meu_vale_pix_printer", Context.MODE_PRIVATE)
     private val mutex = Mutex()
     private val sppUuid = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
     private var socket: BluetoothSocket? = null
@@ -145,7 +145,7 @@ class BluetoothPrinterManager(context: Context) {
 
     fun savedPrinterName(): String? = preferences.getString("printer_name", null)
 
-    /** The Cambista Super Sena app is exclusively configured for 58 mm paper. */
+    /** The Meu Vale Pix app is exclusively configured for 58 mm paper. */
     fun setPaperColumns(columns: Int) {
         require(columns == 32) { "Este aplicativo utiliza exclusivamente papel de 58 mm." }
         preferences.edit().putInt("paper_columns", 32).apply()

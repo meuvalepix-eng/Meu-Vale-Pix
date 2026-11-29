@@ -1,6 +1,6 @@
-# Especificação funcional — Super Sena
+# Especificação histórica — módulo numérico legado
 
-Status: regras vigentes do produto. Esta especificação descreve exclusivamente o Super Sena.
+**Arquivo histórico.** Este documento descreve exclusivamente o módulo numérico legado e não define as regras do Meu Vale Pix. A referência funcional vigente é `docs/IDEIAS_PLATAFORMA_BENEFICIOS.md`.
 
 ## 1. Produto
 - Jogo exclusivamente numérico.

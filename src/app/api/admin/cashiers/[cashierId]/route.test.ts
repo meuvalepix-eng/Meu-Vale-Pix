@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   transaction: vi.fn(), hashPassword: vi.fn(),
 }));
 vi.mock("@/lib/auth/session", () => ({
-  getSessionUser: mocks.getSessionUser, SESSION_COOKIE: "superquina_session",
+  getSessionUser: mocks.getSessionUser, SESSION_COOKIE: "meu_vale_pix_session",
   authPrisma: { $transaction: mocks.transaction },
 }));
 vi.mock("@/lib/auth/password", () => ({ hashPassword: mocks.hashPassword }));
@@ -17,7 +17,7 @@ const previous = { id: "cashier-123456", username: "cashier", fullName: "Cashier
 const updated = { ...previous, username: "cashier.updated", fullName: "Cashier Updated", whatsapp: "77991234567", commissionRateBasisPoints: 1000, suppliesMaterial: true, createdAt: new Date("2026-01-01T00:00:00Z") };
 function request(body: unknown, origin = "https://example.test") {
   return new NextRequest("https://example.test/api/admin/cashiers/cashier-123456", {
-    method: "PATCH", headers: { cookie: "superquina_session=session-token", origin, host: "example.test", "content-type": "application/json" },
+    method: "PATCH", headers: { cookie: "meu_vale_pix_session=session-token", origin, host: "example.test", "content-type": "application/json" },
     body: JSON.stringify(body),
   });
 }

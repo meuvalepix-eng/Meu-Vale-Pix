@@ -1,4 +1,4 @@
-# Mapa de classes RawBT para estudo — Super Quina
+# Mapa de classes RawBT para estudo — aplicativo legado de impressão
 
 Esta lista serve para localizar os pontos de arquitetura na exportação JADX. Os caminhos abaixo são relativos a `codigo_nativo_jadx/app/src/main/java/`. Não significa autorização para copiar código proprietário para o produto.
 
@@ -37,9 +37,9 @@ Esta lista serve para localizar os pontos de arquitetura na exportação JADX. O
 - `fontes_web/app.js`
 - `fontes_web/app.css`
 
-Esses arquivos ajudam a entender o formato de comandos e o fluxo da interface do produto de referência. Não devem ser incorporados ao site Super Quina sem revisão de licença e segurança.
+Esses arquivos ajudam a entender o formato de comandos e o fluxo da interface do produto de referência. Não devem ser incorporados ao site aplicativo legado de impressão sem revisão de licença e segurança.
 
-## Comparação com o Super Quina atual
+## Comparação com o aplicativo legado de impressão atual
 
 O plugin local `plugins/rawbt-printer` já implementa um caminho mais curto: lista dispositivos pareados, conecta por RFCOMM/SPP e envia bytes ESC/POS fornecidos pelo site. Para nosso caso de uso, a arquitetura mais enxuta continua sendo:
 

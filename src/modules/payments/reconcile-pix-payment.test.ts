@@ -31,7 +31,7 @@ describe("reconcilePixPaymentFromProvider (Mercado Pago)", () => {
     vi.clearAllMocks();
     mocks.getVerifiedPixOrder.mockResolvedValue({
       orderId: "order-1", status: "processed", statusDetail: "accredited",
-      externalReference: "superquina_purchase_purchase-1", currency: "BRL",
+      externalReference: "meuvalepix_purchase_purchase-1", currency: "BRL",
       amountCents: 200, paymentStatus: "processed", paymentAmountCents: 200,
       paymentMethodId: "pix", paymentMethodType: "bank_transfer",
     });

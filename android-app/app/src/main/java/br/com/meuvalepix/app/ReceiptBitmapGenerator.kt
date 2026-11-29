@@ -1,4 +1,4 @@
-package br.com.loteriasupersena.app
+package br.com.meuvalepix.app
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -82,6 +82,78 @@ object ReceiptBitmapGenerator {
         }
     }
 
+    fun fromPayoutReceiptJson(json: String, copyLabel: String): Bitmap {
+        require(json.isNotBlank() && json.length <= 30_000) { "Dados do recibo inválidos." }
+        require(copyLabel in setOf("VIA DO CLIENTE", "VIA DA LOJA")) { "Via do recibo inválida." }
+        val data = JSONObject(json)
+        val code = data.optString("receiptCode")
+        require(code.matches(Regex("MVP-[A-Z0-9]{20}"))) { "Código do recibo inválido." }
+        require(data.optString("status") == "PAID") { "Só é possível imprimir pagamentos confirmados." }
+
+        val bitmap = Bitmap.createBitmap(WIDTH, 2_600, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(Color.WHITE)
+        val canvas = Canvas(bitmap)
+        var y = 0f
+        fun line(value: String, size: Float = 20f, bold: Boolean = true, centered: Boolean = false, gap: Float = 5f) {
+            val p = paint(size, bold)
+            wrap(value, p, CONTENT_WIDTH).forEach { part ->
+                y += p.textSize
+                val x = if (centered) (WIDTH - p.measureText(part)) / 2f else MARGIN
+                canvas.drawText(part, x, y, p)
+                y += 4f
+            }
+            y += gap
+        }
+        fun divider() {
+            val p = Paint().apply { color = Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 2f; isAntiAlias = false }
+            y += 4f
+            canvas.drawLine(MARGIN, y, RIGHT, y, p)
+            y += 10f
+        }
+        val currency = NumberFormat.getCurrencyInstance(Locale("pt", "BR"))
+        val amount = currency.format(data.optInt("amountCents") / 100.0)
+        val goods = data.optString("method") == "GOODS"
+        val abandoned = data.optString("operationKind") == "STORE_EXPIRED_CLAIM"
+        line("MEU VALE PIX", 32f, true, true, 2f)
+        line("COMPROVANTE DE PAGAMENTO", 22f, true, true, 2f)
+        line(copyLabel, 20f, true, true, 3f)
+        divider()
+        line(if (abandoned) "SAQUE DE PREMIO ABANDONADO" else if (goods) "RESGATE EM MERCADORIA" else "PIX AO CONSUMIDOR", 22f, true, true)
+        line("RECIBO: $code", 18f)
+        line("LOJA: ${data.optString("storeName", "—")}", 19f)
+        line("CUPOM: ${data.optString("couponCode", "—")}", 19f)
+        line("LOTE: ${data.optInt("batchNumber")}", 19f)
+        divider()
+        line("VALOR CONFIRMADO", 19f)
+        line(amount, 30f, true, false, 8f)
+        line("DESTINO PIX: ${data.optString("destinationMasked", "—")}", 18f)
+        line("TRANSACAO: ${data.optString("providerTransferId", "—")}", 16f, false)
+        line("CONFIRMADO EM: ${data.optString("confirmedAt", "—")}", 17f, false)
+        divider()
+        line(data.optString("description", "Pagamento Pix confirmado."), 18f, false)
+        if (goods) {
+            line("DECLARACAO: O consumidor recebeu mercadoria da loja e o valor correspondente foi transferido para a chave Pix cadastrada da loja.", 17f, false)
+        } else if (abandoned) {
+            line("Este comprovante registra exclusivamente o saque do premio abandonado pela loja. Nao representa pagamento ao consumidor nem entrega de mercadoria.", 17f, false)
+        } else {
+            line("Este comprovante registra a transferencia Pix do valor integral do premio ao consumidor.", 17f, false)
+        }
+        divider()
+        line("PAGAMENTO CONFIRMADO PELO PROVEDOR PIX", 17f, true, true, 2f)
+        line("Guarde este comprovante.", 17f, false, true, 8f)
+        val finalHeight = (y + 36f).toInt()
+        require(finalHeight < 2_600) { "Recibo excede o limite de impressao." }
+        val cropped = Bitmap.createBitmap(bitmap, 0, 0, WIDTH, finalHeight)
+        bitmap.recycle()
+        val pixels = IntArray(WIDTH)
+        for (row in 0 until cropped.height) {
+            cropped.getPixels(pixels, 0, WIDTH, 0, row, WIDTH, 1)
+            for (x in pixels.indices) pixels[x] = if (pixels[x] == Color.WHITE) Color.WHITE else Color.BLACK
+            cropped.setPixels(pixels, 0, WIDTH, 0, row, WIDTH, 1)
+        }
+        return cropped
+    }
+
     fun fromJson(json: String): Bitmap {
         require(json.isNotBlank() && json.length <= 30_000) { "Dados do recibo inválidos." }
         val data = JSONObject(json)
@@ -99,8 +171,8 @@ object ReceiptBitmapGenerator {
         fun money(cents: Int): String = currency.format(cents / 100.0)
 
         val header = listOf(
-            TextLine("SUPER SENA", 32f, true, 6f),
-            TextLine("COMPROVANTE DE APOSTA", 26f, true, 1f)
+            TextLine("MEU VALE PIX", 32f, true, 6f),
+            TextLine("COMPROVANTE", 26f, true, 1f)
         )
         val issuedAt = data.optString("issuedAtLabel")
         val paymentMethod = if (data.optString("paymentLabel").contains("pix", ignoreCase = true)) {
@@ -115,7 +187,7 @@ object ReceiptBitmapGenerator {
 
         val cashier = data.optString("cashierName").ifBlank { "—" }
         val infoLines = mutableListOf(
-            TextLine("CAMBISTA: $cashier", 20f, false, 4f),
+            TextLine("OPERADOR: $cashier", 20f, false, 4f),
             TextLine("APOSTAS", 28f, false, 3f)
         )
         val betRows = mutableListOf<Pair<String, String>>()

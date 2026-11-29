@@ -157,8 +157,8 @@ export function ThermalReceipt({
     <div className="thermal-receipt-print-root">
       <article id={"thermal-receipt-" + receiptCode} className="thermal-receipt" aria-label={"Recibo " + receiptCode}>
         <header className="thermal-receipt-header">
-          <strong className="thermal-receipt-brand">SUPER SENA</strong>
-          <span>COMPROVANTE DE APOSTA</span>
+          <strong className="thermal-receipt-brand">MEU VALE PIX</strong>
+          <span>COMPROVANTE</span>
         </header>
 
         <div className="thermal-receipt-divider" />
@@ -179,7 +179,7 @@ export function ThermalReceipt({
         </section>
 
         <div className="thermal-receipt-divider" />
-        {cashierLabel && <p className="thermal-receipt-customer thermal-receipt-cashier"><strong>CAMBISTA: {cashierLabel}</strong></p>}
+        {cashierLabel && <p className="thermal-receipt-customer thermal-receipt-cashier"><strong>OPERADOR: {cashierLabel}</strong></p>}
         <section className="thermal-receipt-items">
           <strong className="thermal-receipt-section-title">APOSTAS</strong>
           {entries.map((entry, index) => (

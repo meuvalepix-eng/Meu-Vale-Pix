@@ -1,4 +1,4 @@
-# Arquitetura — Super Sena
+# Arquitetura — módulo numérico legado
 
 Este arquivo é o resumo executivo da arquitetura. A documentação técnica completa está em [docs/MANUAL_TECNICO.md](docs/MANUAL_TECNICO.md).
 
@@ -17,7 +17,7 @@ Aplicação full-stack única em Next.js (App Router), TypeScript e React:
 
 ## Produto numérico
 
-O Super Sena usa números textuais de exatamente seis algarismos, de `000000` a `999999`, preservando zeros à esquerda. As categorias são Unidade, Dezena, Centena, Quadra, Quina e Sena. Cada linha guarda rateio, versão e snapshot dos multiplicadores aplicados.
+O módulo numérico legado usa números textuais de exatamente seis algarismos, de `000000` a `999999`, preservando zeros à esquerda. As categorias são Unidade, Dezena, Centena, Quadra, Quina e Sena. Cada linha guarda rateio, versão e snapshot dos multiplicadores aplicados.
 
 ## Financeiro
 
@@ -31,7 +31,7 @@ Os serviços de abertura, fechamento, sorteio e liquidação estão em `src/modu
 
 ## Banco e implantação
 
-O projeto usa PostgreSQL e Prisma. O container executa `prisma migrate deploy`, provisionamento seguro do primeiro administrador e inicialização Next.js. O banco deve ser próprio do Super Sena; não executar migrações sobre banco legado de outro produto.
+O projeto usa PostgreSQL e Prisma. O container executa `prisma migrate deploy`, provisionamento seguro do primeiro administrador e inicialização Next.js. O banco deve ser próprio do módulo numérico legado; não executar migrações sobre banco legado de outro produto.
 
 ## Fonte de verdade
 

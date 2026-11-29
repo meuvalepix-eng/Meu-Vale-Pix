@@ -29,8 +29,8 @@ O autoteste fotografado informa **OY-580IP**, firmware V3.2F, Bluetooth `KPrinte
 
 ## Limitações ainda existentes
 - A tela `ThermalBluetoothPrinter` já está integrada ao modal do recibo oficial do jogador: lista dispositivos pareados, atualiza a lista, conecta, imprime e desconecta.
-- A ponte TypeScript e a classe Android registram o plugin com o mesmo identificador `SuperQuinaPrinter`; o pacote local declara `capacitor.android.src = "android"` para descoberta pelo Capacitor.
-- Dependências `@capacitor/core`, `@capacitor/android`, `@capacitor/cli` e pacote local `@superquina/rawbt-printer` foram adicionadas ao `package.json`. O projeto Android será gerado no CI por `npx cap add android`; ainda não há plataforma Android versionada no branch.
+- A ponte TypeScript e a classe Android registram o plugin com o mesmo identificador `PrinterBridgeLegadoPrinter`; o pacote local declara `capacitor.android.src = "android"` para descoberta pelo Capacitor.
+- Dependências `@capacitor/core`, `@capacitor/android`, `@capacitor/cli` e pacote local `@meuvalepix/rawbt-printer` foram adicionadas ao `package.json`. O projeto Android será gerado no CI por `npx cap add android`; ainda não há plataforma Android versionada no branch.
 - Foi criado `.github/workflows/android-printer-apk.yml` para instalar dependências, gerar a plataforma Android, sincronizar o plugin, compilar `assembleDebug` e publicar o APK como artefato. O workflow foi executado no HEAD anterior e o TypeScript passou, mas o lint falhou por dois efeitos React na tela da impressora. A correção foi enviada à branch; a nova execução precisa concluir lint, testes, sincronização Capacitor e compilação antes de existir um APK validado.
 - O comando ESC/POS de QR é padronizado, mas precisa ser validado no firmware real; o autoteste mostra QR interno, o que não garante suporte a todos os comandos GS ( k).
 

@@ -1,4 +1,4 @@
-# Status da ponte Bluetooth do Super Quina
+# Status da ponte Bluetooth do aplicativo legado de impressão
 
 > **Registro histórico — 08/11/2026.** O status abaixo descreve uma ponte Capacitor/RawBT que não corresponde à implementação atual. Não instalar dependências nem restaurar arquivos com base neste registro. A versão vigente é o APK Kotlin nativo em `android-app/`.
 
@@ -32,9 +32,9 @@ Foi criado o pacote local inicial `plugins/rawbt-printer`, com:
 
 ## Integração no branch
 
-- `@capacitor/core`, `@capacitor/android` e `@capacitor/cli` estão declarados na versão 7.4.3; o pacote local `@superquina/rawbt-printer` está listado como dependência `file:`.
+- `@capacitor/core`, `@capacitor/android` e `@capacitor/cli` estão declarados na versão 7.4.3; o pacote local `@meuvalepix/rawbt-printer` está listado como dependência `file:`.
 - O pacote declara `capacitor.android.src = android`, permitindo ao Capacitor localizar o módulo nativo durante `cap sync`.
-- A classe nativa registra o nome `SuperQuinaPrinter`; a ponte TypeScript do app usa o mesmo identificador.
+- A classe nativa registra o nome `PrinterBridgeLegadoPrinter`; a ponte TypeScript do app usa o mesmo identificador.
 - A plataforma `android/` não está versionada no branch. O workflow gera o projeto temporariamente no CI por `npx cap add android` e sincroniza o pacote local.
 - A tela de seleção/conexão/teste e o cliente do recibo oficial já existem no branch; a validação de runtime ainda depende do CI e de aparelho físico.
 
@@ -60,7 +60,7 @@ Foi criado o pacote local inicial `plugins/rawbt-printer`, com:
 - [x] Contrato TypeScript documentado.
 - [x] Permissões mínimas de manifesto declaradas no módulo.
 - [x] Dependências Capacitor declaradas no app e pacote local incluído.
-- [x] Registro do plugin nativo alinhado como `SuperQuinaPrinter` na camada Android e TypeScript.
+- [x] Registro do plugin nativo alinhado como `PrinterBridgeLegadoPrinter` na camada Android e TypeScript.
 - [ ] Plataforma Android gerada e plugin sincronizado com sucesso no CI.
 - [x] TypeScript validation executada no workflow atual.
 - [ ] Lint, testes e build Android concluídos.

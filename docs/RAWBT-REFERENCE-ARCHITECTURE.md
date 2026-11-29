@@ -6,7 +6,7 @@ Pacote identificado nos recursos: ru.a402d.rawbtprinter
 
 ## Resultado da inspeção
 
-O arquivo enviado é o RawBT Print Service 7.0.2. Ele não é o APK Super Quina. O pacote contém uma arquitetura Android nativa de impressão, com módulos separados para serviço de impressão, SDK de impressão, drivers, transportes e persistência de perfis de impressora.
+O arquivo enviado é o RawBT Print Service 7.0.2. Ele não é o APK aplicativo legado de impressão. O pacote contém uma arquitetura Android nativa de impressão, com módulos separados para serviço de impressão, SDK de impressão, drivers, transportes e persistência de perfis de impressora.
 
 A análise foi feita por inspeção dos arquivos internos do APK, recursos XML/JSON e símbolos/strings do DEX. Não foi feita engenharia reversa integral do código-fonte nem execução dinâmica do APK; por isso, detalhes de fluxo interno que não aparecem explicitamente nos recursos/símbolos devem ser validados em aparelho antes de serem tratados como comportamento confirmado.
 
@@ -21,7 +21,7 @@ Foram identificados:
 - ações internas ru.a402d.rawbtprinter.action.PRINT_RAWBT, CANCEL e FINISH;
 - extra de dados ru.a402d.rawbtprinter.extra.DATA.
 
-Isso mostra que o RawBT pode atuar como serviço do framework de impressão do Android, recebendo trabalhos iniciados por outros aplicativos. O Super Quina não precisa reproduzir essa integração genérica com o menu Compartilhar/Imprimir: o nosso app já conhece o recibo que deve imprimir e pode chamar diretamente a ponte nativa.
+Isso mostra que o RawBT pode atuar como serviço do framework de impressão do Android, recebendo trabalhos iniciados por outros aplicativos. O aplicativo legado de impressão não precisa reproduzir essa integração genérica com o menu Compartilhar/Imprimir: o nosso app já conhece o recibo que deve imprimir e pode chamar diretamente a ponte nativa.
 
 ### 2. SDK e motor de impressão
 
@@ -45,7 +45,7 @@ Símbolos identificados:
 - classes Android BluetoothAdapter, BluetoothDevice, BluetoothSocket e BluetoothGatt;
 - chamadas e termos associados a startDiscovery, conexão, desconexão e dispositivos Bluetooth clássicos.
 
-O pacote separa Bluetooth clássico e BLE em transportes distintos. Para o Super Quina, o transporte principal será Bluetooth clássico SPP/RFCOMM, porque é o caminho necessário para as impressoras térmicas que usam porta serial Bluetooth. BLE/GATT não será usado como substituto de SPP.
+O pacote separa Bluetooth clássico e BLE em transportes distintos. Para o aplicativo legado de impressão, o transporte principal será Bluetooth clássico SPP/RFCOMM, porque é o caminho necessário para as impressoras térmicas que usam porta serial Bluetooth. BLE/GATT não será usado como substituto de SPP.
 
 ### 4. Outros transportes e drivers encontrados
 
@@ -59,13 +59,13 @@ O RawBT inclui muito mais do que precisamos:
 - linguagens ESC/POS, CPCL, EPL, TSPL, ZPL e modos proprietários;
 - drivers para Paperang, Peripage e outras famílias.
 
-Esses recursos explicam parte da complexidade e da interface ampla do RawBT. Não fazem parte do escopo inicial do Super Quina.
+Esses recursos explicam parte da complexidade e da interface ampla do RawBT. Não fazem parte do escopo inicial do aplicativo legado de impressão.
 
 ### 5. Perfil e configurações de impressora
 
 O banco Room contém uma entidade printers com campos como nome, descrição, protocolo, MAC, host/porta, VID/PID, baud rate, driver serial, perfil, dots/DPI, linguagem de impressão, code page, comandos de inicialização/finalização, corte, avanço e dithering.
 
-Não vamos copiar esse cadastro extenso. O Super Quina terá apenas configurações necessárias ao recibo:
+Não vamos copiar esse cadastro extenso. O aplicativo legado de impressão terá apenas configurações necessárias ao recibo:
 - impressora Bluetooth pareada selecionada;
 - conexão e estado;
 - largura/perfil 58 mm ou 80 mm;
@@ -73,7 +73,7 @@ Não vamos copiar esse cadastro extenso. O Super Quina terá apenas configuraç�
 - QR Code;
 - avanço final e corte opcional.
 
-## Arquitetura reduzida do Super Quina
+## Arquitetura reduzida do aplicativo legado de impressão
 
 ```text
 Recibo oficial autenticado (servidor)
@@ -138,7 +138,7 @@ Permissões mínimas:
 
 ## Regras de integração com pagamento
 
-O encoder recebe somente o DTO do recibo oficial devolvido pela rota autenticada do Super Quina. O app não pode criar um recibo financeiro local nem considerar o desaparecimento do QR Pix como confirmação.
+O encoder recebe somente o DTO do recibo oficial devolvido pela rota autenticada do aplicativo legado de impressão. O app não pode criar um recibo financeiro local nem considerar o desaparecimento do QR Pix como confirmação.
 
 A reserva idempotente AUTO_RECEIPT e o ledger PrintJob já existentes no projeto devem ser respeitados. O fluxo nativo deve disputar RESERVED -> SENDING antes de escrever e registrar SENT, FAILED ou UNKNOWN. Estados SENDING abandonados e UNKNOWN não podem provocar reenvio automático. Reimpressão é uma ação explícita e auditada.
 
@@ -147,7 +147,7 @@ A reserva idempotente AUTO_RECEIPT e o ledger PrintJob já existentes no projeto
 1. Inicializar/sincronizar a plataforma Android Capacitor em ambiente Node/JDK/Gradle.
 2. Criar plugin Android próprio e mínimo para RFCOMM/SPP.
 3. Criar adaptador TypeScript com tipos e tratamento de erros.
-4. Criar tela simples de impressora dentro do Super Quina.
+4. Criar tela simples de impressora dentro do aplicativo legado de impressão.
 5. Criar encoder ESC/POS puro usando o DTO real do recibo, com testes de bytes, acentos, zeros à esquerda e QR.
 6. Integrar com as rotas autenticadas e o ledger de impressão já existentes.
 7. Testar com o APK instalado em Android físico e com impressoras reais de 58 mm e 80 mm.

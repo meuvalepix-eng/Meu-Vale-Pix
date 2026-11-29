@@ -1,11 +1,11 @@
 # Revisão das referências de impressão térmica
 
 Data: 08/11/2026  
-Projeto: Super Quina — branch `feature/rawbt-inspired-printer-core`
+Projeto: aplicativo legado de impressão — branch `feature/rawbt-inspired-printer-core`
 
 ## Critério de seleção
 
-O aplicativo Super Quina não deve virar um aplicativo genérico de impressão. O site continua sendo a fonte oficial do recibo, da autorização de impressão e do histórico. Do material de terceiros, aproveitamos apenas padrões técnicos comprováveis de transporte Bluetooth, ESC/POS, perfis e compatibilidade. Não copiamos interface proprietária nem incorporamos dependências sem necessidade/licença revisada.
+O aplicativo aplicativo legado de impressão não deve virar um aplicativo genérico de impressão. O site continua sendo a fonte oficial do recibo, da autorização de impressão e do histórico. Do material de terceiros, aproveitamos apenas padrões técnicos comprováveis de transporte Bluetooth, ESC/POS, perfis e compatibilidade. Não copiamos interface proprietária nem incorporamos dependências sem necessidade/licença revisada.
 
 ## Inventário recuperado das análises anteriores
 
@@ -14,8 +14,8 @@ Os registros anteriores preservaram os nomes abaixo, mas não preservaram os URL
 | Referência | URL confirmada | Contribuição anotada / decisão |
 |---|---|---|
 | RawBT Print Service 7.0.2 (APK testado pelo usuário) | APK local: `rawbt-print-service-7-0-2(1).apk`; URL do repositório não recuperada | Referência prática principal. O usuário testou a impressora Goldensky MTP5 com esse app e obteve impressão funcional. Aproveitar seleção de impressora, transporte e fluxo de impressão; excluir editores de documento/imagem, galeria e recursos genéricos. |
-| Open ESC/POS Print Service | https://github.com/farminos/open-escpos-print-service | PrintService Android para ESC/POS e CPCL, Bluetooth/TCP. Útil como referência de integração com o framework Android, mas **não** adotar como caminho do Super Quina: o teste anterior baseado em PrintService compilava, mas o botão não imprimia. Licença GPLv3 exige avaliação antes de qualquer incorporação. |
-| DantSu ESC/POS ThermalPrinter Android | https://github.com/DantSu/ESCPOS-ThermalPrinter-Android | Biblioteca ESC/POS com transporte Bluetooth/TCP/USB, dimensões de impressora, codificação configurável, QR e códigos de barras. Referência técnica forte para encoder, charset e capacidades; não é necessário adicionar a biblioteca inteira porque o Super Quina já mantém encoder próprio e precisa de um fluxo de recibo estritamente controlado. Licença MIT, ainda assim revisar antes de copiar código. |
+| Open ESC/POS Print Service | https://github.com/farminos/open-escpos-print-service | PrintService Android para ESC/POS e CPCL, Bluetooth/TCP. Útil como referência de integração com o framework Android, mas **não** adotar como caminho do aplicativo legado de impressão: o teste anterior baseado em PrintService compilava, mas o botão não imprimia. Licença GPLv3 exige avaliação antes de qualquer incorporação. |
+| DantSu ESC/POS ThermalPrinter Android | https://github.com/DantSu/ESCPOS-ThermalPrinter-Android | Biblioteca ESC/POS com transporte Bluetooth/TCP/USB, dimensões de impressora, codificação configurável, QR e códigos de barras. Referência técnica forte para encoder, charset e capacidades; não é necessário adicionar a biblioteca inteira porque o aplicativo legado de impressão já mantém encoder próprio e precisa de um fluxo de recibo estritamente controlado. Licença MIT, ainda assim revisar antes de copiar código. |
 | DPThermal Android | URL exata não recuperada | Anotações anteriores associaram o projeto a fila, integração com site e histórico. Usar apenas esses conceitos de fluxo; não assumir implementação ou licença sem localizar o repositório original. |
 | Android-Thermal-Bluetooth-Print | URL exata não recuperada | Referência de impressão térmica Bluetooth Android citada na análise anterior. Código, licença e detalhes de implementação precisam ser reconfirmados pelo URL original. |
 | Printama | URL exata não recuperada | Referência anterior para configuração e formatação de impressão. Não copiar interface nem presumir suporte de protocolo sem recuperar o repositório. |
@@ -25,9 +25,9 @@ Os registros anteriores preservaram os nomes abaixo, mas não preservaram os URL
 
 **Limite da auditoria histórica:** os nomes acima foram recuperados das notas anteriores. Não foi possível recuperar os URLs nem os arquivos-fonte de todos os itens. Portanto, não afirmamos ter reaberto ou revalidado todos esses repositórios nesta revisão.
 
-## Arquitetura escolhida para o Super Quina
+## Arquitetura escolhida para o aplicativo legado de impressão
 
-1. **Fonte do recibo:** API autenticada do Super Quina entrega apenas recibo oficial de compra confirmada.
+1. **Fonte do recibo:** API autenticada do aplicativo legado de impressão entrega apenas recibo oficial de compra confirmada.
 2. **Controle de duplicidade:** reserva automática única por compra; estados unidirecionais `RESERVED → SENDING → SENT/UNKNOWN`. Uma falha após iniciar o envio nunca dispara repetição automática.
 3. **Encoder:** módulo ESC/POS próprio, puro e testável, separado do transporte. Perfis determinam papel, colunas, mapa de caracteres, QR, avanço e corte.
 4. **Transporte:** plugin Capacitor nativo usando Bluetooth Classic RFCOMM/SPP (`00001101-0000-1000-8000-00805F9B34FB`) e lista de dispositivos já pareados. Sem descoberta desnecessária, BLE ou AIDL/POS nesta primeira versão.

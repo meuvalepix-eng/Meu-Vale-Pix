@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const siteUrl = "https://loteriasupersena.com.br";
+const siteUrl = "https://meuvalepix.com.br";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [

@@ -60,14 +60,14 @@ A exportação JADX inclui `settings.gradle`, `build.gradle` e `app/build.gradle
 - não foi confirmado que o código decompilado compile;
 - há seis problemas/avisos pontuais relatados no README da exportação, mas o ZIP não fornece um relatório inequívoco que associe os seis itens a seis arquivos específicos.
 
-Conclusão: é uma base de análise/decompilação, não um projeto pronto para gerar APK. Não devemos substituir o projeto Android do Super Quina por essa exportação.
+Conclusão: é uma base de análise/decompilação, não um projeto pronto para gerar APK. Não devemos substituir o projeto Android do aplicativo legado de impressão por essa exportação.
 
 ## Diretriz para o nosso APK
 
-A implementação Super Quina será independente. O RawBT serve para estudar a arquitetura e os comportamentos necessários, sem copiar código proprietário, identidade visual, pacote, endpoints ou contornar licenças.
+A implementação aplicativo legado de impressão será independente. O RawBT serve para estudar a arquitetura e os comportamentos necessários, sem copiar código proprietário, identidade visual, pacote, endpoints ou contornar licenças.
 
 Arquitetura alvo:
-1. Capacitor/WebView abre o site Super Quina hospedado;
+1. Capacitor/WebView abre o site aplicativo legado de impressão hospedado;
 2. o servidor continua responsável por login, pagamentos e recibos oficiais;
 3. o plugin Android próprio conecta por Bluetooth Classic RFCOMM/SPP;
 4. o app envia bytes ESC/POS preparados para o recibo autorizado;
@@ -80,7 +80,7 @@ O site dentro da WebView já está configurado no projeto Capacitor por URL hosp
 1. Manter a exportação JADX como referência principal e registrar as três divergências da exportação secundária.
 2. Mapear apenas os fluxos relevantes: seleção Bluetooth, conexão SPP, perfil térmico, codificação, QR e transmissão.
 3. Comparar esse mapa com o plugin Capacitor que já existe em `plugins/rawbt-printer/`.
-4. Remover caminhos paralelos e manter um único fluxo de impressão no Super Quina.
+4. Remover caminhos paralelos e manter um único fluxo de impressão no aplicativo legado de impressão.
 5. Compilar e testar em Android físico com a impressora real. A escrita no socket não prova, sozinha, que o papel foi impresso.
 
 ## Estado desta entrega
@@ -88,5 +88,5 @@ O site dentro da WebView já está configurado no projeto Capacitor por URL hosp
 - ZIP recebido, aberto e inventariado.
 - Integridade estrutural do ZIP verificada.
 - Arquitetura do serviço de impressão identificada no código e no manifesto.
-- Nenhuma classe proprietária foi copiada para o código executável do Super Quina.
+- Nenhuma classe proprietária foi copiada para o código executável do aplicativo legado de impressão.
 - Nenhum APK novo foi compilado ou testado nesta etapa.

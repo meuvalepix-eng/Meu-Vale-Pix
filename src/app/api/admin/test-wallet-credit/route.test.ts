@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/auth/session", () => ({
   getSessionUser: mocks.getSessionUser,
-  SESSION_COOKIE: "superquina_session",
+  SESSION_COOKIE: "meu_vale_pix_session",
   authPrisma: {
     user: { findMany: mocks.userFindMany },
     $transaction: mocks.transaction,
@@ -17,7 +17,7 @@ import { GET, POST } from "./route";
 
 function getRequest(query = "") {
   return new NextRequest("https://example.test/api/admin/test-wallet-credit" + query, {
-    headers: { cookie: "superquina_session=session-token" },
+    headers: { cookie: "meu_vale_pix_session=session-token" },
   });
 }
 function postRequest(body: unknown, origin = "https://example.test") {
@@ -25,7 +25,7 @@ function postRequest(body: unknown, origin = "https://example.test") {
     method: "POST",
     headers: {
       origin, host: "example.test", "content-type": "application/json",
-      cookie: "superquina_session=session-token",
+      cookie: "meu_vale_pix_session=session-token",
     },
     body: JSON.stringify(body),
   });

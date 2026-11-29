@@ -293,8 +293,59 @@ export async function POST(request: NextRequest) {
     recordFailure("prize_expiration", error);
   }
 
+  // After 30 full days, transfer the redemption right from the consumer to
+  // the issuing store. A pre-existing payout is never expired or reassigned.
+  let couponRedemptionsExpired = 0;
+  try {
+    const expiredCoupons = await authPrisma.$queryRaw<Array<{ id: string }>>`
+      SELECT c."id"
+      FROM "Coupon" c
+      WHERE c."status" = 'WINNER'
+        AND c."customerRedemptionDeadline" IS NOT NULL
+        AND c."customerRedemptionDeadline" <= ${now}
+        AND NOT EXISTS (
+          SELECT 1 FROM "CouponPayout" payout WHERE payout."couponId" = c."id"
+        )
+      ORDER BY c."customerRedemptionDeadline" ASC, c."id" ASC
+      LIMIT 500
+    `;
+    for (const candidate of expiredCoupons) {
+      await authPrisma.$transaction(async (tx) => {
+        const changed = await tx.$queryRaw<Array<{ id: string; storeId: string; deadline: Date }>>`
+          UPDATE "Coupon" c
+          SET "status" = 'STORE_CLAIMABLE'
+          WHERE c."id" = ${candidate.id}
+            AND c."status" = 'WINNER'
+            AND c."customerRedemptionDeadline" IS NOT NULL
+            AND c."customerRedemptionDeadline" <= ${now}
+            AND NOT EXISTS (
+              SELECT 1 FROM "CouponPayout" payout WHERE payout."couponId" = c."id"
+            )
+          RETURNING c."id", c."storeId", c."customerRedemptionDeadline" AS "deadline"
+        `;
+        const coupon = changed[0];
+        if (!coupon) return;
+        await tx.auditEvent.create({ data: {
+          action: "COUPON_CUSTOMER_REDEMPTION_EXPIRED",
+          entityType: "Coupon",
+          entityId: coupon.id,
+          metadata: {
+            storeId: coupon.storeId,
+            deadline: coupon.deadline.toISOString(),
+            expiredAt: now.toISOString(),
+            rule: "30 dias corridos após a conclusão do sorteio do lote",
+            storeOfOriginRetainsClaimRight: true,
+          },
+        } });
+        couponRedemptionsExpired += 1;
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    }
+  } catch (error) {
+    recordFailure("coupon_redemption_expiration", error);
+  }
+
   return NextResponse.json({
-    ok: failures === 0, created, closed, drawn, prizesSettled, prizesExpired, failures, timeZone: TIME_ZONE,
+    ok: failures === 0, created, closed, drawn, prizesSettled, prizesExpired, couponRedemptionsExpired, failures, timeZone: TIME_ZONE,
     pixChecked, pixConfirmed, pixNeedsReconciliation,
     paidPurchasesChecked, paidPurchasesAllocated, paidPurchasesWaiting, errorDetails,
   }, {

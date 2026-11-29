@@ -1,12 +1,12 @@
 # Benchmark: impressão térmica Bluetooth no iPhone
 
 Data da análise: 2026-10-31  
-Projeto: Super Quina  
+Projeto: aplicativo legado de impressão  
 Impressora observada: EY-58T1  
 Aplicativo de referência: eLabel (Xiamen Rongta Technology)
 
 ## Objetivo
-Imprimir o recibo do Super Quina diretamente na impressora térmica Bluetooth a partir do iPhone, sem AirPrint, sem abrir o eLabel para montar o documento e sem alterar o fluxo de confirmação do pagamento.
+Imprimir o recibo do aplicativo legado de impressão diretamente na impressora térmica Bluetooth a partir do iPhone, sem AirPrint, sem abrir o eLabel para montar o documento e sem alterar o fluxo de confirmação do pagamento.
 
 ## Evidências já observadas
 - O eLabel encontra a EY-58T1 e informa estado **Conectado**.

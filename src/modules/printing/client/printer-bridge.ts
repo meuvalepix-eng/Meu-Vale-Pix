@@ -1,7 +1,7 @@
 export type PairedPrinter = { id: string; name: string };
 export type PrinterConnectionResult = { connected: boolean; deviceId: string; name: string };
 export type PrinterWriteResult = { bytesWritten: number };
-export interface SuperQuinaPrinterBridge {
+export interface PrinterBridge {
   openBluetoothSettings(): Promise<{ opened: boolean }>;
   listPairedDevices(): Promise<{ devices: PairedPrinter[] }>;
   connect(options: { deviceId: string }): Promise<PrinterConnectionResult>;
@@ -17,13 +17,13 @@ declare global {
 }
 
 const unsupported = async (): Promise<never> => {
-  throw new Error("A configuração Bluetooth é controlada pelo aplicativo Super Sena. Use o botão Impressora do aplicativo.");
+  throw new Error("A configuração Bluetooth é controlada pelo aplicativo Meu Vale Pix. Use o botão Impressora do aplicativo.");
 };
 
 /** Compatibility surface for the legacy settings component; Capacitor is no longer used. */
-export function getSuperQuinaPrinter(): SuperQuinaPrinterBridge {
+export function getPrinterBridge(): PrinterBridge {
   if (typeof window === "undefined" || !window.AndroidPrinter) {
-    throw new Error("A impressão Bluetooth está disponível somente no aplicativo Super Sena.");
+    throw new Error("A impressão Bluetooth está disponível somente no aplicativo Meu Vale Pix.");
   }
   return {
     openBluetoothSettings: unsupported,

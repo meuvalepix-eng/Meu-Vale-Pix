@@ -1,22 +1,27 @@
-# Super Sena
+# Meu Vale Pix — Plataforma de Benefícios
 
-Aplicação web de apostas numéricas com sorteios de seis algarismos, de `000000` a `999999`, preservando zeros à esquerda.
+Plataforma promocional para estabelecimentos comerciais. A loja registra o valor integral da compra e emite um cupom individual com QR Code para o consumidor.
 
-Inclui áreas pública, jogador, cambista e administrador; apostas numéricas; Pix via Mercado Pago; carteira; vendas em dinheiro; comissões; recibos digitais e térmicos; consulta pública por QR Code; agendador de rodadas e apuração idempotente.
+O valor da compra fica associado ao cupom e serve de referência para o prêmio. O percentual configurado para a loja calcula separadamente o valor devido à plataforma. Não há apostas por dezenas, centenas ou outras faixas numéricas.
 
-O produto utiliza banco de dados próprio. Não importar nem manter histórico, cadastros, apostas, vendas, sorteios, resultados, prêmios, saldos ou comissões do sistema de placas.
+## Documento funcional de referência
 
-## Regras vigentes
+O documento de referência deste desenvolvimento é [docs/IDEIAS_PLATAFORMA_BENEFICIOS.md](docs/IDEIAS_PLATAFORMA_BENEFICIOS.md).
 
-A especificação funcional está em [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md) e as regras comerciais detalhadas em [docs/PRODUCT_RULES.md](docs/PRODUCT_RULES.md). Em caso de divergência, validar a regra com o responsável pelo produto antes de alterar a implementação.
+A documentação e os fluxos antigos de jogos permanecem isolados como legado e não devem orientar novas funcionalidades da Plataforma de Benefícios. Não misturar regras de apostas, rodadas ou resultados numéricos com cupons. Os grupos de sorteio promocional são independentes por loja; várias maquininhas do mesmo estabelecimento alimentam o mesmo grupo.
 
-## Configuração e operação
+O documento registra decisões e pendências; funcionalidades descritas como não aprovadas, não validadas ou ainda pendentes não devem ser consideradas prontas para produção.
 
-- Copie `.env.example` apenas como referência; nunca publique credenciais reais.
-- Em produção, configure as variáveis no painel do serviço e use a URL PostgreSQL fornecida pelo provedor.
-- Consulte [docs/HYDRO-PRODUCTION-CHECKLIST.md](docs/HYDRO-PRODUCTION-CHECKLIST.md) antes de iniciar ou atualizar o serviço.
-- O deploy executa `prisma migrate deploy` antes de iniciar o servidor. O banco precisa estar acessível e a variável `DATABASE_URL` válida.
+## Áreas do produto
 
-## APK Android do cambista
+- Administração geral: lojas, parâmetros econômicos, regras de lotes e indicadores globais.
+- Loja: acompanhamento do estabelecimento, acessos operacionais, cobranças e chave Pix.
+- Maquininha: registro do valor da compra, emissão e resgate de cupons.
+- Consumidor: consulta do cupom e do resultado por QR Code.
 
-O aplicativo nativo está em `android-app/`. O APK será tratado em uma etapa separada; as correções desta auditoria não alteram arquivos Android nem workflows de APK.
+## Desenvolvimento e operação
+
+- Nunca publique credenciais reais ou dados de consumidores.
+- Valide o schema Prisma e as migrações antes de qualquer deploy.
+- Testes unitários não substituem testes de integração PostgreSQL, concorrência ou carga.
+- Não declare capacidade de produção ou de grande escala sem evidências reproduzíveis.

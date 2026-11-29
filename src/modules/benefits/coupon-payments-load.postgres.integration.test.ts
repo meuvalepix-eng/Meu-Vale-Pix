@@ -24,8 +24,8 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
     if (!databaseUrl) throw new Error("DATABASE_URL is required for coupon payment load tests");
     const parsed = new URL(databaseUrl);
     if (!["localhost", "127.0.0.1", "::1", "postgres"].includes(parsed.hostname)
-      || parsed.pathname.replace(/^\//, "").split("?")[0] !== "superquina_test") {
-      throw new Error("Refusing to run coupon payment load tests outside local superquina_test");
+      || parsed.pathname.replace(/^\//, "").split("?")[0] !== "meuvalepix_test") {
+      throw new Error("Refusing to run coupon payment load tests outside local meuvalepix_test");
     }
   }
 
@@ -118,7 +118,10 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
       await authPrisma.storePixKey.deleteMany({ where: { storeId: { in: storeIds } } });
       await authPrisma.store.deleteMany({ where: { id: { in: storeIds } } });
     }
-    if (userIds.length) await authPrisma.user.deleteMany({ where: { id: { in: userIds } } });
+    if (userIds.length) {
+      await authPrisma.auditEvent.deleteMany({ where: { actorId: { in: userIds } } });
+      await authPrisma.user.deleteMany({ where: { id: { in: userIds } } });
+    }
     if (batchId) await authPrisma.couponBatch.deleteMany({ where: { id: batchId } });
     await authPrisma.$disconnect();
     if (previousPixEncryptionKey === undefined) delete process.env.STORE_PIX_KEY_ENCRYPTION_KEY;
@@ -166,6 +169,47 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
     expect(providerMocks.createAsaasPixTransfer).toHaveBeenCalledTimes(LOAD * 2);
     expect(new Set(providerMocks.createAsaasPixTransfer.mock.calls.map(([input]) => input.externalReference)).size).toBe(LOAD * 2);
   }, 180_000);
+
+  it("routes a customer goods redemption to the validated issuing-store Pix key", async () => {
+    const store = await authPrisma.store.findFirstOrThrow({
+      where: { id: { in: storeIds } },
+      select: { id: true, users: { where: { role: "CASHIER" }, select: { id: true }, take: 1 } },
+    });
+    const coupon = await authPrisma.coupon.create({
+      data: {
+        publicCode: `it-coupon-goods-${suffix}`,
+        idempotencyKey: `it-coupon-goods-idem-${suffix}`,
+        storeId: store.id,
+        issuedById: store.users[0]!.id,
+        batchId,
+        purchaseAmountCents: 4321,
+        commissionRateBasisPoints: 1000,
+        platformFeeCents: 432,
+        status: "WINNER",
+        customerRedemptionDeadline: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      },
+      select: { id: true },
+    });
+    couponIds.push(coupon.id);
+
+    const payout = await startCouponPixPayout({
+      couponId: coupon.id,
+      storeId: store.id,
+      actorId: store.users[0]!.id,
+      kind: "CUSTOMER_REDEMPTION",
+      method: "GOODS",
+    });
+
+    expect(payout.kind).toBe("CUSTOMER_REDEMPTION");
+    expect(payout.method).toBe("GOODS");
+    expect(payout.amountCents).toBe(4321);
+    expect(payout.pixKeyMasked).toBe("p***@example.test");
+    expect(providerMocks.createAsaasPixTransfer).toHaveBeenLastCalledWith(expect.objectContaining({
+      amountCents: 4321,
+      pixKey: `payout-store-${suffix}@example.test`,
+      pixKeyType: "EMAIL",
+    }));
+  });
 
   it("creates 300 independent store batch charges concurrently without mixing store balances", async () => {
     const storeBatch = await authPrisma.couponBatch.create({
@@ -247,6 +291,7 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
       await authPrisma.storeBilling.deleteMany({ where: { storeId: { in: stores.map((store) => store.id) } } });
       await authPrisma.coupon.deleteMany({ where: { id: { in: stores.map((store) => store.couponId) } } });
       await authPrisma.store.deleteMany({ where: { id: { in: stores.map((store) => store.id) } } });
+      await authPrisma.auditEvent.deleteMany({ where: { actorId: { in: stores.map((store) => store.adminId) } } });
       await authPrisma.user.deleteMany({ where: { id: { in: stores.map((store) => store.adminId) } } });
       await authPrisma.couponBatch.deleteMany({ where: { id: storeBatch.id } });
     }

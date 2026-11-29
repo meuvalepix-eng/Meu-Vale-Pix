@@ -49,7 +49,7 @@ describe("Mercado Pago order parsing", () => {
       status_detail: "accredited",
       total_amount: "12.50",
       currency: "BRL",
-      external_reference: "superquina_purchase_purchase123",
+      external_reference: "meuvalepix_purchase_purchase123",
       transactions: {
         payments: [{
           amount: "12.50",
@@ -70,7 +70,7 @@ describe("Mercado Pago order parsing", () => {
       statusDetail: "accredited",
       qrCode: "000201pix-copy-paste",
       qrCodeBase64: "aGVsbG8=",
-      externalReference: "superquina_purchase_purchase123",
+      externalReference: "meuvalepix_purchase_purchase123",
       currency: "BRL",
       amountCents: 1250,
       paymentStatus: "approved",
@@ -99,7 +99,7 @@ describe("Mercado Pago order parsing", () => {
     try {
       const first = syntheticPayerEmail("player-123");
       expect(first).toBe(syntheticPayerEmail("player-123"));
-      expect(first).toMatch(/^jogador-[a-f0-9]{20}@superquina\.com$/);
+      expect(first).toMatch(/^jogador-[a-f0-9]{20}@meuvalepix\.com\.br$/);
       expect(first).not.toContain("player-123");
     } finally {
       if (originalDomain === undefined) delete process.env.MERCADOPAGO_PAYER_EMAIL_DOMAIN;
@@ -150,7 +150,7 @@ describe("Mercado Pago Pix order creation", () => {
 
   it("returns and preserves the provider order ID when QR data is not ready yet", async () => {
     vi.stubEnv("MERCADOPAGO_ACCESS_TOKEN", "test-access-token");
-    vi.stubEnv("MERCADOPAGO_PAYER_EMAIL_DOMAIN", "superquina.com");
+    vi.stubEnv("MERCADOPAGO_PAYER_EMAIL_DOMAIN", "meuvalepix.com.br");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({

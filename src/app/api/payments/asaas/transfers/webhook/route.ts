@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { authPrisma } from "@/lib/auth/session";
 import { decryptStorePixKey } from "@/lib/wallet/store-pix-key";
@@ -67,9 +67,11 @@ export async function POST(request: NextRequest) {
     const payout = await authPrisma.couponPayout.findUnique({
       where: { externalReference },
       select: {
-        id: true, couponId: true, storeId: true, requestedById: true, kind: true, status: true,
+        id: true, couponId: true, storeId: true, requestedById: true, kind: true, method: true, status: true,
         amountCents: true, providerTransferId: true, pixKeyCiphertext: true,
-        pixKeyType: true, coupon: { select: { status: true } },
+        pixKeyType: true, pixKeyMasked: true,
+        store: { select: { name: true } },
+        coupon: { select: { status: true, publicCode: true, batch: { select: { sequenceNumber: true } } } },
       },
     });
     if (!payout) return response({ error: "Operação de prêmio não localizada." }, 503);
@@ -142,6 +144,44 @@ export async function POST(request: NextRequest) {
             providerStatus: status, providerReceiptUrl: transfer.transactionReceiptUrl ?? null,
             providerFailureReason: null, paidAt: new Date(),
           },
+        });
+
+        // Persist the immutable receipt in the same transaction as payment confirmation.
+        // The unique payoutId makes receipt creation idempotent across repeated webhooks.
+        const receiptCode = "MVP-" + randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase();
+        const confirmedAt = new Date();
+        const receiptDescription = payout.kind === "STORE_EXPIRED_CLAIM"
+          ? "Saque do prêmio não resgatado pelo consumidor no prazo de 30 dias, realizado pela loja."
+          : payout.method === "GOODS"
+            ? "Prêmio resgatado em mercadoria; o pagamento correspondente foi transferido à loja."
+            : "Valor integral do prêmio transferido ao consumidor por Pix.";
+        const receiptSnapshot = {
+          version: 1,
+          receiptCode,
+          status: "PAID",
+          storeName: payout.store.name,
+          couponCode: payout.coupon.publicCode,
+          batchNumber: payout.coupon.batch.sequenceNumber,
+          amountCents: payout.amountCents,
+          operationKind: payout.kind,
+          method: payout.method,
+          description: receiptDescription,
+          destinationMasked: payout.pixKeyMasked,
+          provider: "ASAAS",
+          providerTransferId: transferId,
+          confirmedAt: confirmedAt.toISOString(),
+          digitalOnly: payout.kind === "STORE_EXPIRED_CLAIM",
+        };
+        await tx.couponPayoutReceipt.upsert({
+          where: { payoutId: payout.id },
+          create: {
+            payoutId: payout.id,
+            storeId: payout.storeId,
+            receiptCode,
+            version: 1,
+            snapshot: receiptSnapshot,
+          },
+          update: {},
         });
       } else if (status === "FAILED" || status === "CANCELLED") {
         await tx.couponPayout.update({
