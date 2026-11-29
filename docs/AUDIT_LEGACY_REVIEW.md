@@ -61,15 +61,14 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 
 **Decisões confirmadas pelo responsável do produto:**
 - a comissão da plataforma é global e compartilhada por todas as lojas;
-- existem sete faixas fixas de valor de compra: R$ 1,00–R$ 20,00; acima de R$ 20,00–R$ 50,00; acima de R$ 50,00–R$ 100,00; acima de R$ 100,00–R$ 200,00; acima de R$ 200,00–R$ 400,00; acima de R$ 400,00–R$ 1.000,00; e acima de R$ 1.000,00 sem teto;
-- somente os limites das sete faixas estão definidos. **Nenhum percentual foi definido pelo responsável do produto**; todos os percentuais usados em testes são dados fictícios e temporários de teste;
-- o Administrador Geral será o único responsável por cadastrar os sete percentuais reais, quando forem informados/decididos;
+- existem nove faixas fixas de valor de compra: R$ 1,00–R$ 20,00 (10%); acima de R$ 20,00–R$ 50,00 (9%); acima de R$ 50,00–R$ 100,00 (8%); acima de R$ 100,00–R$ 200,00 (7%); acima de R$ 200,00–R$ 400,00 (6%); acima de R$ 400,00–R$ 600,00 (5%); acima de R$ 600,00–R$ 800,00 (4%); acima de R$ 800,00–R$ 1.000,00 (3%); e acima de R$ 1.000,00 sem teto (2%);
+- os percentuais progressivos de 10% até 2% foram definidos pelo responsável do produto nesta etapa;
 - cadastro e configuração de loja não incluem percentual de comissão nem valor mínimo de compra;
 - a emissão aceita compra a partir de R$ 1,00 e fica bloqueada enquanto a tabela global não estiver integralmente configurada;
 - lote e quantidade de ganhadores são parâmetros operacionais por loja, independentes da comissão global.
 
 **Correções aplicadas nesta branch:**
-- a tela e a API do Administrador Geral apresentam as sete faixas globais e exigem o preenchimento integral antes de salvar;
+- a tela e a API do Administrador Geral apresentam as nove faixas globais progressivas, de 10% a 2%, e exigem o preenchimento integral antes de salvar;
 - os percentuais começam vazios quando ainda não existe configuração global;
 - a emissão valida a configuração global e bloqueia cupons reais enquanto ela estiver ausente ou inválida;
 - cada cupom grava o percentual e o valor calculados no momento da emissão;
