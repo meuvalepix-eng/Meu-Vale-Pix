@@ -46,10 +46,13 @@ export async function GET(request: NextRequest) {
       }),
     ]);
 
+    const now = Date.now();
     return NextResponse.json({
       page, limit, total, pages: Math.ceil(total / limit),
       coupons: coupons.map((coupon) => ({
         ...coupon,
+        nearDeadline: coupon.status === "WINNER" && coupon.customerRedemptionDeadline !== null
+          && coupon.customerRedemptionDeadline.getTime() <= now + 10 * 24 * 60 * 60 * 1000,
         issuedAt: coupon.issuedAt.toISOString(),
         drawnAt: coupon.drawnAt?.toISOString() ?? null,
         customerRedemptionDeadline: coupon.customerRedemptionDeadline?.toISOString() ?? null,
