@@ -18,7 +18,7 @@ type Store = {
 
 const emptyForm = {
   name: "", adminFullName: "", username: "", password: "", whatsapp: "",
-  commissionPercent: "5", minimumPurchaseAmount: "50", couponLimit: "100", storePixKey: "", storePixKeyType: "CPF",
+  commissionPercent: "5", minimumPurchaseAmount: "50", couponLimit: "100", storePixKey: "", storePixKeyType: "CPF", storePixKeyOwnershipConfirmed: false,
 };
 
 const moneyPercent = (value: number) => (value / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
@@ -35,6 +35,7 @@ export function AdminStoreManager() {
   const [editingMinimum, setEditingMinimum] = useState("");
   const [editingPixKey, setEditingPixKey] = useState("");
   const [editingPixKeyType, setEditingPixKeyType] = useState("CPF");
+  const [editingPixKeyOwnershipConfirmed, setEditingPixKeyOwnershipConfirmed] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -65,7 +66,7 @@ export function AdminStoreManager() {
     try {
       const response = await fetch(`/api/admin/stores/${storeId}`, {
         method: "PATCH", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ commissionRateBasisPoints: basisPoints, minimumPurchaseAmountCents: minimumCents, ...(editingPixKey.trim() ? { storePixKey: editingPixKey.trim(), storePixKeyType: editingPixKeyType } : {}) }),
+        body: JSON.stringify({ commissionRateBasisPoints: basisPoints, minimumPurchaseAmountCents: minimumCents, ...(editingPixKey.trim() ? { storePixKey: editingPixKey.trim(), storePixKeyType: editingPixKeyType, storePixKeyOwnershipConfirmed: editingPixKeyOwnershipConfirmed } : {}) }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Não foi possível atualizar o percentual.");
@@ -99,7 +100,7 @@ export function AdminStoreManager() {
           name: form.name, adminFullName: form.adminFullName, username: form.username,
           password: form.password, whatsapp: form.whatsapp,
           commissionRateBasisPoints: Math.round(percent * 100), minimumPurchaseAmountCents: minimumCents, couponLimit: limit,
-          storePixKey: form.storePixKey, storePixKeyType: form.storePixKeyType,
+          storePixKey: form.storePixKey, storePixKeyType: form.storePixKeyType, storePixKeyOwnershipConfirmed: form.storePixKeyOwnershipConfirmed,
         }),
       });
       const body = await response.json();
@@ -149,6 +150,7 @@ export function AdminStoreManager() {
       <label>Chave Pix da loja (para repasses)
         <input value={form.storePixKey} onChange={(event) => setForm({ ...form, storePixKey: event.target.value })} maxLength={200} required />
       </label>
+      <label className="checkbox-label"><input type="checkbox" checked={form.storePixKeyOwnershipConfirmed} onChange={(event) => setForm({ ...form, storePixKeyOwnershipConfirmed: event.target.checked })} /> Confirmo que a titularidade desta chave Pix foi conferida.</label>
       <label>Limite de cupons por ciclo de cobrança
         <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={form.couponLimit} onChange={(event) => setForm({ ...form, couponLimit: event.target.value })} required />
       </label>
@@ -171,10 +173,11 @@ export function AdminStoreManager() {
           <label>Novo percentual (%) <input type="number" inputMode="decimal" min="2" step="0.01" value={editingPercent} onChange={(event) => setEditingPercent(event.target.value)} /></label>
           <label>Compra mínima (R$) <input type="number" inputMode="decimal" min="0.01" step="0.01" value={editingMinimum} onChange={(event) => setEditingMinimum(event.target.value)} /></label>
           <label>Nova chave Pix (opcional; alteração exclusiva do administrador geral) <input value={editingPixKey} onChange={(event) => setEditingPixKey(event.target.value)} maxLength={200} /></label>
+          <label className="checkbox-label"><input type="checkbox" checked={editingPixKeyOwnershipConfirmed} onChange={(event) => setEditingPixKeyOwnershipConfirmed(event.target.checked)} /> Confirmo que a titularidade da nova chave foi conferida.</label>
           <label>Tipo da nova chave <select value={editingPixKeyType} onChange={(event) => setEditingPixKeyType(event.target.value)}><option value="CPF">CPF</option><option value="CNPJ">CNPJ</option><option value="EMAIL">E-mail</option><option value="PHONE">Telefone</option><option value="EVP">Chave aleatória</option></select></label>
           <button type="button" disabled={saving} onClick={() => void saveStorePercent(store.id)}>{saving ? "Salvando…" : "Salvar regras e chave"}</button>
           <button type="button" disabled={saving} onClick={() => { setEditingStoreId(null); setEditingPercent(""); setEditingMinimum(""); setEditingPixKey(""); }}>Cancelar</button>
-        </div> : <div className="round-actions"><button type="button" onClick={() => { setEditingStoreId(store.id); setEditingPercent((store.commissionRateBasisPoints / 100).toFixed(2)); setEditingMinimum((store.minimumPurchaseAmountCents / 100).toFixed(2)); setEditingPixKey(""); setEditingPixKeyType(store.storePixKey?.keyType ?? "CPF"); }}>Alterar regras</button></div> }
+        </div> : <div className="round-actions"><button type="button" onClick={() => { setEditingStoreId(store.id); setEditingPercent((store.commissionRateBasisPoints / 100).toFixed(2)); setEditingMinimum((store.minimumPurchaseAmountCents / 100).toFixed(2)); setEditingPixKey(""); setEditingPixKeyType(store.storePixKey?.keyType ?? "CPF"); setEditingPixKeyOwnershipConfirmed(false); }}>Alterar regras</button></div> }
         <p>Status da loja: {store.status === "ACTIVE" ? "Ativa" : store.status === "BLOCKED" ? "Bloqueada" : "Pendente"} · Acessos vinculados: {store._count.users}</p>
       </article>)}
     </div>}
