@@ -308,23 +308,38 @@ class MainActivity : ComponentActivity() {
 
     inner class AndroidPrinterBridge {
         @JavascriptInterface
-        fun imprimirReciboJson(json: String) {
+        fun imprimirReciboJson(json: String, requestId: String) {
+            val safeRequestId = requestId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(64)
             runOnUiThread {
-                if (json.isBlank() || json.length > 30_000) {
+                if (json.isBlank() || json.length > 30_000 || safeRequestId.isBlank()) {
                     toast("Dados do recibo inválidos.")
                     return@runOnUiThread
                 }
                 lifecycleScope.launch {
                     var bitmap: android.graphics.Bitmap? = null
+                    var success = false
+                    var failure = "Falha ao gerar ou imprimir o recibo."
                     try {
-                        toast("Preparando recibo em alta definição...")
-                        bitmap = ReceiptBitmapGenerator.fromJson(json)
-                        val sent = printer.printBitmap(bitmap, 384)
-                        toast("Recibo enviado à impressora ($sent bytes).")
+                        toast("Imprimindo duas vias do comprovante...")
+                        for (copyLabel in listOf("VIA DO CLIENTE", "VIA DA LOJA")) {
+                            bitmap = ReceiptBitmapGenerator.fromPayoutReceiptJson(json, copyLabel)
+                            printer.printBitmap(bitmap, 384)
+                            bitmap.recycle()
+                            bitmap = null
+                        }
+                        success = true
+                        toast("Duas vias enviadas à impressora.")
                     } catch (error: Exception) {
-                        toast(error.message ?: "Falha ao gerar ou imprimir o recibo.")
+                        failure = error.message ?: failure
+                        toast(failure)
                     } finally {
                         bitmap?.recycle()
+                        val successLiteral = if (success) "true" else "false"
+                        val errorLiteral = org.json.JSONObject.quote(failure)
+                        webView.evaluateJavascript(
+                            "window.dispatchEvent(new CustomEvent('mvp:receipt-print-result',{detail:{requestId:'$safeRequestId',success:$successLiteral,error:$errorLiteral}}));",
+                            null
+                        )
                     }
                 }
             }
