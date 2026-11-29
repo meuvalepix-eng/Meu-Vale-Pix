@@ -134,7 +134,10 @@ export function AdminStoreManager() {
       <label>Percentual devido à plataforma (%)
         <input type="number" inputMode="decimal" min="2" step="0.01" value={form.commissionPercent} onChange={(event) => setForm({ ...form, commissionPercent: event.target.value })} required />
       </label>
-      <label>Compra mínima para gerar cupom (R$)\n        <input type="number" inputMode="decimal" min="0.01" step="0.01" value={form.minimumPurchaseAmount} onChange={(event) => setForm({ ...form, minimumPurchaseAmount: event.target.value })} required />\n      </label>\n      <label>Limite de cupons por ciclo de cobrança
+      <label>Compra mínima para gerar cupom (R$)
+        <input type="number" inputMode="decimal" min="0.01" step="0.01" value={form.minimumPurchaseAmount} onChange={(event) => setForm({ ...form, minimumPurchaseAmount: event.target.value })} required />
+      </label>
+      <label>Limite de cupons por ciclo de cobrança
         <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={form.couponLimit} onChange={(event) => setForm({ ...form, couponLimit: event.target.value })} required />
       </label>
       <div className="round-actions">
@@ -152,7 +155,8 @@ export function AdminStoreManager() {
         <p>Administrador: {store.adminUser.fullName || store.adminUser.username} · Usuário: {store.adminUser.username}</p>
         <p>Percentual: <strong>{moneyPercent(store.commissionRateBasisPoints)}</strong> · Compra mínima: <strong>{(store.minimumPurchaseAmountCents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</strong> · Limite por ciclo: <strong>{store.couponLimit} cupons</strong></p>
         {editingStoreId === store.id ? <div className="round-actions">
-          <label>Novo percentual (%) <input type="number" inputMode="decimal" min="2" step="0.01" value={editingPercent} onChange={(event) => setEditingPercent(event.target.value)} /></label>\n          <label>Compra mínima (R$) <input type="number" inputMode="decimal" min="0.01" step="0.01" value={editingMinimum} onChange={(event) => setEditingMinimum(event.target.value)} /></label>
+          <label>Novo percentual (%) <input type="number" inputMode="decimal" min="2" step="0.01" value={editingPercent} onChange={(event) => setEditingPercent(event.target.value)} /></label>
+          <label>Compra mínima (R$) <input type="number" inputMode="decimal" min="0.01" step="0.01" value={editingMinimum} onChange={(event) => setEditingMinimum(event.target.value)} /></label>
           <button type="button" disabled={saving} onClick={() => void saveStorePercent(store.id)}>{saving ? "Salvando…" : "Salvar regras"}</button>
           <button type="button" disabled={saving} onClick={() => { setEditingStoreId(null); setEditingPercent(""); setEditingMinimum(""); }}>Cancelar</button>
         </div> : <div className="round-actions"><button type="button" onClick={() => { setEditingStoreId(store.id); setEditingPercent((store.commissionRateBasisPoints / 100).toFixed(2)); setEditingMinimum((store.minimumPurchaseAmountCents / 100).toFixed(2)); }}>Alterar regras</button></div> }
