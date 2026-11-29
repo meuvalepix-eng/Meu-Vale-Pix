@@ -1,10 +1,11 @@
-name: Build Unified Super Sena APK
+name: Build Meu Vale Pix Android App
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
+      - work/nova-plataforma-beneficios
       - fix/cambista-apk-isolation-receipt-layout
       - fix/thermal-receipt-match-screen
       - fix/android-thermal-receipt-blank-print
@@ -21,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: unified-super-sena-apk-${{ github.ref }}
+  group: meu-vale-pix-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -50,7 +51,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Cambista-Super-Sena-APK
+          name: Meu-Vale-Pix-Android-APK
           path: android-app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
