@@ -6,6 +6,7 @@ import qrcode from "qrcode-generator";
 type IssuedCoupon = {
   code: string;
   purchaseAmountCents: number;
+  prizeAmountCents: number | null;
   status: "ACTIVE" | "WINNER";
   issuedAt: string;
   redemptionDeadline: string | null;
