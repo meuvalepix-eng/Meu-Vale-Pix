@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 view?.evaluateJavascript("document.documentElement.classList.add('is-apk','is-android');", null)
-                val pagePath = runCatching { Uri.parse(url).path }.getOrNull()
+                val pagePath = runCatching { url?.let { Uri.parse(it).path } }.getOrNull()
                 printerButton.visibility = if (pagePath == "/cashier-app-login") View.VISIBLE else View.GONE
                 view?.evaluateJavascript("""
                     (function () {
