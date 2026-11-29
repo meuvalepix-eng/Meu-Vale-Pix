@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
   try {
     const [coupons, pixKey] = await Promise.all([
       authPrisma.coupon.findMany({
-        where: { storeId: auth.store.id, status: "STORE_CLAIMABLE" },
+        where: { storeId: auth.store.id, status: { in: ["STORE_CLAIMABLE", "STORE_REDEEMED"] } },
         orderBy: [{ customerRedemptionDeadline: "asc" }, { issuedAt: "asc" }],
         take: 100,
         select: {
@@ -50,9 +50,11 @@ export async function GET(request: NextRequest) {
           customerRedemptionDeadline: true,
           batch: { select: { sequenceNumber: true } },
           payout: {
+            where: { kind: "STORE_EXPIRED_CLAIM" },
             select: {
-              id: true, status: true, providerStatus: true, amountCents: true,
+              id: true, kind: true, method: true, status: true, providerStatus: true, amountCents: true,
               pixKeyMasked: true, requestedAt: true, paidAt: true,
+              receipt: { select: { receiptCode: true, version: true, snapshot: true, createdAt: true } },
             },
           },
         },
@@ -75,12 +77,20 @@ export async function GET(request: NextRequest) {
         batchNumber: coupon.batch.sequenceNumber,
         payout: coupon.payout ? {
           id: coupon.payout.id,
+          kind: coupon.payout.kind,
+          method: coupon.payout.method,
           status: coupon.payout.status,
           providerStatus: coupon.payout.providerStatus,
           amountCents: coupon.payout.amountCents,
           destinationMasked: coupon.payout.pixKeyMasked,
           requestedAt: coupon.payout.requestedAt?.toISOString() ?? null,
           paidAt: coupon.payout.paidAt?.toISOString() ?? null,
+          receipt: coupon.payout.receipt ? {
+            receiptCode: coupon.payout.receipt.receiptCode,
+            version: coupon.payout.receipt.version,
+            snapshot: coupon.payout.receipt.snapshot,
+            createdAt: coupon.payout.receipt.createdAt.toISOString(),
+          } : null,
         } : null,
       })),
     }, { headers });
