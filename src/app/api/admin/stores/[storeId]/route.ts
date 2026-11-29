@@ -15,7 +15,8 @@ const updateSchema = z.object({
   minimumPurchaseAmountCents: z.number().int().min(1).max(2147483647),
   storePixKey: z.string().trim().min(3).max(200).optional(),
   storePixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]).optional(),
-}).strict().refine((value) => (value.storePixKey === undefined) === (value.storePixKeyType === undefined), "Informe chave e tipo Pix juntos.");
+  storePixKeyOwnershipConfirmed: z.boolean().optional(),
+}).strict().refine((value) => (value.storePixKey === undefined) === (value.storePixKeyType === undefined) && (value.storePixKey === undefined || value.storePixKeyOwnershipConfirmed !== undefined), "Informe chave, tipo e confirmação de titularidade juntos.");
 
 async function requireAdmin(request: NextRequest) {
   const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
@@ -68,11 +69,11 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         const previousKey = await tx.storePixKey.findUnique({ where: { storeId }, select: { keyMasked: true } });
         const savedKey = await tx.storePixKey.upsert({
           where: { storeId },
-          create: { storeId, keyCiphertext: encryptStorePixKey(parsedPixKey.pixKey), keyMasked: maskPixKey(parsedPixKey.pixKey), keyType: parsedPixKey.pixKeyType, validatedAt: null },
-          update: { keyCiphertext: encryptStorePixKey(parsedPixKey.pixKey), keyMasked: maskPixKey(parsedPixKey.pixKey), keyType: parsedPixKey.pixKeyType, validatedAt: null },
+          create: { storeId, keyCiphertext: encryptStorePixKey(parsedPixKey.pixKey), keyMasked: maskPixKey(parsedPixKey.pixKey), keyType: parsedPixKey.pixKeyType, validatedAt: parsed.data.storePixKeyOwnershipConfirmed ? new Date() : null },
+          update: { keyCiphertext: encryptStorePixKey(parsedPixKey.pixKey), keyMasked: maskPixKey(parsedPixKey.pixKey), keyType: parsedPixKey.pixKeyType, validatedAt: parsed.data.storePixKeyOwnershipConfirmed ? new Date() : null },
           select: { keyMasked: true, keyType: true },
         });
-        pixKeyAudit = { before: previousKey?.keyMasked ?? null, after: savedKey.keyMasked, type: savedKey.keyType };
+        pixKeyAudit = { before: previousKey?.keyMasked ?? null, after: savedKey.keyMasked, type: savedKey.keyType, ownershipVerified: Boolean(parsed.data.storePixKeyOwnershipConfirmed) } as typeof pixKeyAudit;
       }
       await tx.auditEvent.create({ data: {
         actorId: auth.user.id,
