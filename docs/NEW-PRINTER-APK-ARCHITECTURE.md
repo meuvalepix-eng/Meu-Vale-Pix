@@ -1,4 +1,4 @@
-# Arquitetura — aplicativo de impressão Super Quina
+# Arquitetura — aplicativo de impressão aplicativo legado de impressão
 
 > **Arquitetura histórica — 08/11/2026.** Este documento descreve uma proposta anterior baseada em Capacitor e está supersedido pelo APK Kotlin nativo integrado à `main`. Use `android-app/README.md` e os arquivos `MainActivity.kt`, `BluetoothPrinterManager.kt`, `ReceiptBitmapGenerator.kt` e `EscPosHelper.kt` como referência atual.
 
@@ -7,14 +7,14 @@ Data: 08/11/2026
 Status: implementação parcial. Fluxo direto SPP definido; PrintService e chamada ao Print Framework removidos. Perfil por impressora, página de teste e envio em blocos com pausa implementados nesta etapa. Build final e impressão física ainda pendentes.
 
 ## Objetivo e limite
-Criar um aplicativo Android próprio, inspirado no comportamento de configuração de impressoras do RawBT 7.0.2, para uso exclusivo com o site Super Quina. Não copiar código, marca, recursos visuais proprietários nem contornar licenças. O APK terá uma interface de gerenciamento de impressoras e uma WebView para o site. Não terá editor de documentos, editor de imagens, galeria, gerenciador de arquivos, conversor nem impressão genérica de arquivos. O recibo oficial continuará sendo criado e autorizado pelo site.
+Criar um aplicativo Android próprio, inspirado no comportamento de configuração de impressoras do RawBT 7.0.2, para uso exclusivo com o site aplicativo legado de impressão. Não copiar código, marca, recursos visuais proprietários nem contornar licenças. O APK terá uma interface de gerenciamento de impressoras e uma WebView para o site. Não terá editor de documentos, editor de imagens, galeria, gerenciador de arquivos, conversor nem impressão genérica de arquivos. O recibo oficial continuará sendo criado e autorizado pelo site.
 
 ## Decisão técnica: um único caminho de impressão
 A implementação anterior continha dois caminhos concorrentes. Nesta etapa, o manifesto deixou de registrar o PrintService e a ponte Capacitor deixou de expor printCurrentWebView(). Os arquivos órfãos do PrintService e a antiga atividade de configuração foram removidos do branch; o manifesto não registra atividade de impressão.
 
 O caminho escolhido é plugin Capacitor + encoder ESC/POS oficial + Bluetooth Classic SPP:
 1. O site autentica o usuário e disponibiliza o DTO oficial de recibo confirmado.
-2. O encoder ESC/POS do Super Quina gera os bytes.
+2. O encoder ESC/POS do aplicativo legado de impressão gera os bytes.
 3. O usuário escolhe a impressora e seu perfil salvo.
 4. O plugin nativo conecta por RFCOMM/SPP e transmite os bytes.
 5. O resultado de transporte é registrado no fluxo de impressão existente.
@@ -57,7 +57,7 @@ Primeiro perfil funcional: ESC/POS geral. Outros perfis só podem ser ativados a
 - Perfis são persistidos por endereço Bluetooth; cada impressora mantém sua própria largura, quantidade de colunas e seleção da fonte ESC/POS A/B.
 - O plugin envia em blocos de 256 bytes com pausa de 30 ms entre blocos; é uma proteção conservadora inicial, que precisa ser ajustada com a impressora real.
 - ThermalReceipt é o componente visual do recibo; a ponte printCurrentWebView() foi removida das interfaces e do plugin nativo.
-- A antiga classe SuperQuinaPrintService.java, o XML correspondente e PrinterSetupActivity.java foram removidos; a antiga orientação para habilitar serviço de impressão não permanece no APK.
+- A antiga classe PrinterBridgeLegadoPrintService.java, o XML correspondente e PrinterSetupActivity.java foram removidos; a antiga orientação para habilitar serviço de impressão não permanece no APK.
 - O perfil da impressora é carregado pela interface e aplicado ao encoder; a configuração fica individual por dispositivo pareado.
 - A tela nativa atual só solicita permissão e não implementa o gerenciador mostrado nas imagens.
 - Não há evidência de build Android ou teste físico aprovado nesta etapa.
