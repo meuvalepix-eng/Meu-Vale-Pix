@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   transaction: vi.fn(), lineFindUnique: vi.fn(), ledgerCreate: vi.fn(), lineUpdate: vi.fn(), auditCreate: vi.fn(),
 }));
 vi.mock("@/lib/auth/session", () => ({
-  getSessionUser: mocks.getSessionUser, SESSION_COOKIE: "superquina_session",
+  getSessionUser: mocks.getSessionUser, SESSION_COOKIE: "meu_vale_pix_session",
   authPrisma: {
     $queryRaw: mocks.queryRaw,
     numericParticipationLine: { findMany: mocks.lineFindMany },
@@ -22,7 +22,7 @@ import { GET, POST } from "./route";
 
 function request(method = "GET", body?: unknown, origin = "https://example.test") {
   return new NextRequest("https://example.test/api/admin/prize-credit-reconciliation", {
-    method, headers: { cookie: "superquina_session=session-token", ...(method === "POST" ? { origin, host: "example.test", "content-type": "application/json" } : {}) },
+    method, headers: { cookie: "meu_vale_pix_session=session-token", ...(method === "POST" ? { origin, host: "example.test", "content-type": "application/json" } : {}) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 }
