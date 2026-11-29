@@ -2,6 +2,7 @@ import { AreaShell } from "@/components/area-shell";
 import { StorePixKeyManager } from "@/components/store/store-pix-key-manager";
 import { StoreBillingManager } from "@/components/store/store-billing-manager";
 import { StoreTerminalManager } from "@/components/store/store-terminal-manager";
+import { StoreExpiredCouponClaims } from "@/components/store/store-expired-coupon-claims";
 import { requireRole } from "@/lib/auth/require-role";
 import { authPrisma } from "@/lib/auth/session";
 
@@ -41,6 +42,7 @@ export default async function StorePage() {
         {store?.status === "ACTIVE" && <StoreBillingManager />}
         {store?.status === "ACTIVE" && <StoreTerminalManager />}
         {store?.status === "ACTIVE" && <StorePixKeyManager />}
+        {store?.status === "ACTIVE" && <StoreExpiredCouponClaims />}
       </div>
     </AreaShell>
   );
