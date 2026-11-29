@@ -17,6 +17,15 @@ export default async function StorePage() {
       _count: { select: { users: true } },
     },
   });
+  const queue = store
+    ? await authPrisma.couponQueueState.findUnique({ where: { id: store.id } })
+    : null;
+  const activeGroup = queue?.currentBatchId
+    ? await authPrisma.couponBatch.findUnique({
+        where: { id: queue.currentBatchId },
+        select: { sequenceNumber: true, batchSize: true, winnersPerBatch: true, ruleVersion: true, status: true },
+      })
+    : null;
 
   return (
     <AreaShell title="Loja" username={user.username} description="Administração do estabelecimento.">
@@ -35,7 +44,15 @@ export default async function StorePage() {
                 <article className="round-option"><strong>{store.couponLimit}</strong><br />Limite de cupons por ciclo</article>
                 <article className="round-option"><strong>{store._count.users}</strong><br />Acessos vinculados</article>
               </div>
-              <p>O cadastro da loja e as regras comerciais são administrados pela plataforma. A gestão dos acessos operacionais e das maquininhas será disponibilizada nesta área, conforme as próximas etapas da implantação.</p>
+              <p>O cadastro da loja e as regras comerciais são administrados pela plataforma. Os acessos operacionais e as maquininhas são gerenciados nesta área.</p>
+              <h2>Grupo de sorteio da loja</h2>
+              {activeGroup && queue ? (
+                <div className="round-options">
+                  <article className="round-option"><strong>#{activeGroup.sequenceNumber}</strong><br />Grupo atual</article>
+                  <article className="round-option"><strong>{queue.currentBatchCount}/{activeGroup.batchSize}</strong><br />Compras acumuladas em todas as maquininhas</article>
+                  <article className="round-option"><strong>{activeGroup.winnersPerBatch}</strong><br />Ganhadores ao fechar o grupo</article>
+                </div>
+              ) : <p className="note-inline">O primeiro grupo será criado quando a loja emitir seu primeiro cupom.</p>}
             </>
           )}
         </section>
