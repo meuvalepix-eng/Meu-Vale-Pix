@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: "Informe o valor da compra em centavos e uma chave de idempotência válida." }, { status: 400, headers });
+    return NextResponse.json({ error: "Informe uma compra a partir de R$ 1,00 e uma chave de idempotência válida." }, { status: 400, headers });
   }
 
   try {
