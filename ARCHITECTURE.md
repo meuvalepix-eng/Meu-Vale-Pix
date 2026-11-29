@@ -33,7 +33,7 @@ A aplicação atual é uma plataforma de cupons promocionais com QR Code. A estr
 - Cada lote guarda tamanho, número de ganhadores e versão imutável da regra.
 - Comissão da plataforma: 0,01% a 100%, configurada pelo administrador geral por loja e auditada.
 - Alterações de lote/ganhadores aplicam-se ao próximo lote; o lote em andamento não é alterado.
-- Limite de cobrança conta cupons emitidos, inclusive quando a taxa arredondada do cupom é zero centavo.
+- Limite de cobrança conta somente cupons com valor efetivamente devido à plataforma; cupons cuja taxa arredonda para zero não geram saldo a cobrar e não consomem vagas de cobrança.
 - Cobranças Pix das lojas são independentes dos pagamentos de prêmios.
 - Transferências de prêmios só são baixadas após confirmação confiável do provedor.
 
