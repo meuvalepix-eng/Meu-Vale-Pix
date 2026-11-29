@@ -38,6 +38,7 @@ export function AdminStoreManager() {
   const [editingMinimum, setEditingMinimum] = useState("");
   const [editingBatchSize, setEditingBatchSize] = useState("100");
   const [editingWinners, setEditingWinners] = useState("1");
+  const [editingCouponLimit, setEditingCouponLimit] = useState("100");
   const [editingPixKey, setEditingPixKey] = useState("");
   const [editingPixKeyType, setEditingPixKeyType] = useState("CPF");
   const [editingPixKeyOwnershipConfirmed, setEditingPixKeyOwnershipConfirmed] = useState(false);
@@ -69,6 +70,8 @@ export function AdminStoreManager() {
     if (!Number.isSafeInteger(minimumCents) || minimumCents < 1 || minimumCents > 2147483647) { setError("Informe um valor mínimo de compra válido."); return; }
     const batchSize = Number(editingBatchSize);
     const winners = Number(editingWinners);
+    const couponLimit = Number(editingCouponLimit);
+    if (!Number.isSafeInteger(couponLimit) || couponLimit < 1 || couponLimit > 100000) { setError("Informe um limite de cupons válido."); return; }
     if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 100000 || !Number.isSafeInteger(winners) || winners < 1 || winners > batchSize) {
       setError("O lote deve ter de 1 a 100.000 compras e os ganhadores devem estar entre 1 e o tamanho do lote."); return;
     }
@@ -76,15 +79,32 @@ export function AdminStoreManager() {
     try {
       const response = await fetch(`/api/admin/stores/${storeId}`, {
         method: "PATCH", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ commissionRateBasisPoints: basisPoints, minimumPurchaseAmountCents: minimumCents, couponBatchSize: batchSize, couponWinnersPerBatch: winners, ...(editingPixKey.trim() ? { storePixKey: editingPixKey.trim(), storePixKeyType: editingPixKeyType, storePixKeyOwnershipConfirmed: editingPixKeyOwnershipConfirmed } : {}) }),
+        body: JSON.stringify({ commissionRateBasisPoints: basisPoints, minimumPurchaseAmountCents: minimumCents, couponBatchSize: batchSize, couponWinnersPerBatch: winners, couponLimit, ...(editingPixKey.trim() ? { storePixKey: editingPixKey.trim(), storePixKeyType: editingPixKeyType, storePixKeyOwnershipConfirmed: editingPixKeyOwnershipConfirmed } : {}) }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Não foi possível atualizar o percentual.");
-      setEditingStoreId(null); setEditingPercent(""); setEditingMinimum(""); setEditingBatchSize("100"); setEditingWinners("1"); setEditingPixKey("");
+      setEditingStoreId(null); setEditingPercent(""); setEditingMinimum(""); setEditingBatchSize("100"); setEditingWinners("1"); setEditingCouponLimit("100"); setEditingPixKey("");
       setNotice("Regras atualizadas. O novo percentual e o valor mínimo serão aplicados somente aos próximos cupons.");
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao atualizar o percentual.");
+    } finally { setSaving(false); }
+  }
+
+  async function changeStoreStatus(storeId: string, status: "ACTIVE" | "BLOCKED") {
+    setError(""); setNotice(""); setSaving(true);
+    try {
+      const response = await fetch(`/api/admin/stores/${storeId}/status`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error ?? "Não foi possível alterar o status da loja.");
+      setNotice(status === "BLOCKED" ? "Loja bloqueada. Sessões dos acessos vinculados foram encerradas." : "Loja ativada.");
+      await load();
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Falha ao alterar o status da loja.");
     } finally { setSaving(false); }
   }
 
@@ -195,14 +215,16 @@ export function AdminStoreManager() {
           <label>Compra mínima (R$) <input type="number" inputMode="decimal" min="0.01" step="0.01" value={editingMinimum} onChange={(event) => setEditingMinimum(event.target.value)} /></label>
           <label>Quantidade de compras por lote <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={editingBatchSize} onChange={(event) => setEditingBatchSize(event.target.value)} /></label>
           <label>Quantidade de prêmios/ganhadores por lote <input type="number" inputMode="numeric" min="1" max={editingBatchSize || "1"} step="1" value={editingWinners} onChange={(event) => setEditingWinners(event.target.value)} /></label>
+          <label>Limite de cupons por ciclo de cobrança <input type="number" inputMode="numeric" min="1" max="100000" step="1" value={editingCouponLimit} onChange={(event) => setEditingCouponLimit(event.target.value)} /></label>
           <p className="note-inline">A regra nova será usada no próximo lote desta loja. O lote que já está em andamento mantém a configuração com que começou.</p>
           <label>Nova chave Pix (opcional; alteração exclusiva do administrador geral) <input value={editingPixKey} onChange={(event) => setEditingPixKey(event.target.value)} maxLength={200} /></label>
           <label className="checkbox-label"><input type="checkbox" checked={editingPixKeyOwnershipConfirmed} onChange={(event) => setEditingPixKeyOwnershipConfirmed(event.target.checked)} /> Confirmo que a titularidade da nova chave foi conferida.</label>
           <label>Tipo da nova chave <select value={editingPixKeyType} onChange={(event) => setEditingPixKeyType(event.target.value)}><option value="CPF">CPF</option><option value="CNPJ">CNPJ</option><option value="EMAIL">E-mail</option><option value="PHONE">Telefone</option><option value="EVP">Chave aleatória</option></select></label>
           <button type="button" disabled={saving} onClick={() => void saveStorePercent(store.id)}>{saving ? "Salvando…" : "Salvar regras e chave"}</button>
           <button type="button" disabled={saving} onClick={() => { setEditingStoreId(null); setEditingPercent(""); setEditingMinimum(""); setEditingBatchSize("100"); setEditingWinners("1"); setEditingPixKey(""); }}>Cancelar</button>
-        </div> : <div className="round-actions"><button type="button" onClick={() => { setEditingStoreId(store.id); setEditingPercent((store.commissionRateBasisPoints / 100).toFixed(2)); setEditingMinimum((store.minimumPurchaseAmountCents / 100).toFixed(2)); setEditingBatchSize(String(store.couponBatchSize)); setEditingWinners(String(store.couponWinnersPerBatch)); setEditingPixKey(""); setEditingPixKeyType(store.storePixKey?.keyType ?? "CPF"); setEditingPixKeyOwnershipConfirmed(false); }}>Alterar regras</button></div> }
+        </div> : <div className="round-actions"><button type="button" onClick={() => { setEditingStoreId(store.id); setEditingPercent((store.commissionRateBasisPoints / 100).toFixed(2)); setEditingMinimum((store.minimumPurchaseAmountCents / 100).toFixed(2)); setEditingBatchSize(String(store.couponBatchSize)); setEditingWinners(String(store.couponWinnersPerBatch)); setEditingCouponLimit(String(store.couponLimit)); setEditingPixKey(""); setEditingPixKeyType(store.storePixKey?.keyType ?? "CPF"); setEditingPixKeyOwnershipConfirmed(false); }}>Alterar regras</button></div> }
         <p>Status da loja: {store.status === "ACTIVE" ? "Ativa" : store.status === "BLOCKED" ? "Bloqueada" : "Pendente"} · Acessos vinculados: {store._count.users}</p>
+         <button type="button" disabled={saving || store.status === "PENDING"} onClick={() => void changeStoreStatus(store.id, store.status === "ACTIVE" ? "BLOCKED" : "ACTIVE")}>{store.status === "ACTIVE" ? "Bloquear loja" : "Ativar loja"}</button>
       </article>)}
     </div>}
   </section>;
