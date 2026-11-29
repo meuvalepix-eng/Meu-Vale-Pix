@@ -103,6 +103,10 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
       }
       return;
     }
+    if (appMode) {
+      setPrintMessage("Impressora Bluetooth indisponível. Verifique a conexão da maquininha.");
+      return;
+    }
     window.print();
   }
 
