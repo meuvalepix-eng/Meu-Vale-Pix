@@ -51,6 +51,10 @@ export function CashierCouponLookup() {
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [selectedMethod, setSelectedMethod] = useState<"GOODS" | "PIX" | null>(null);
+  const [customerPixKey, setCustomerPixKey] = useState("");
+  const [customerPixKeyType, setCustomerPixKeyType] = useState<"CPF" | "CNPJ" | "EMAIL" | "PHONE" | "EVP">("CPF");
+  const [submittingPayout, setSubmittingPayout] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const frameRef = useRef<number | null>(null);
@@ -90,6 +94,52 @@ export function CashierCouponLookup() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao consultar o cupom.");
     } finally { setLoading(false); }
+  }
+
+  async function confirmRedemption() {
+    if (!result || !selectedMethod) return;
+    if (selectedMethod === "PIX" && !customerPixKey.trim()) {
+      setError("Informe a chave Pix do consumidor.");
+      return;
+    }
+    setSubmittingPayout(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/cashier/coupons/" + encodeURIComponent(result.coupon.code) + "/payout", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(selectedMethod === "GOODS"
+          ? { method: "GOODS" }
+          : { method: "PIX", customerPix: { pixKey: customerPixKey, pixKeyType: customerPixKeyType } }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error ?? "Não foi possível iniciar o resgate.");
+      setResult((current) => current ? {
+        ...current,
+        redemption: {
+          ...current.redemption,
+          available: false,
+          payout: {
+            kind: "CUSTOMER_REDEMPTION",
+            method: selectedMethod,
+            status: body.payout.status,
+            amountCents: body.payout.amountCents,
+            destinationMasked: body.payout.destinationMasked,
+            providerStatus: body.payout.providerStatus,
+            requestedAt: body.payout.requestedAt,
+            paidAt: null,
+          },
+        },
+      } : current);
+      setCustomerPixKey("");
+      setSelectedMethod(null);
+      setNotice(body.message ?? "Solicitação registrada. Aguarde a confirmação do provedor Pix.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Falha ao solicitar o resgate.");
+    } finally {
+      setSubmittingPayout(false);
+    }
   }
 
   async function startScanner() {
@@ -188,12 +238,47 @@ export function CashierCouponLookup() {
           {result.coupon.redemptionDeadline && <p>Prazo do consumidor: <strong>{new Date(result.coupon.redemptionDeadline).toLocaleString("pt-BR")}</strong></p>}
           {result.redemption.payout && <p>Pagamento: <strong>{result.redemption.payout.status}</strong>{result.redemption.payout.destinationMasked ? " · Destino " + result.redemption.payout.destinationMasked : ""}</p>}
           {result.coupon.status === "WINNER" && result.redemption.available && <>
-            <p>Este prêmio está dentro do prazo e pertence a esta loja.</p>
-            <p>Transferência para a loja: {result.redemption.storePix.available ? "chave validada" : "indisponível — falta validar a titularidade da chave Pix"}.</p>
-            <p>Transferência Pix para o cliente: disponível após a conclusão da etapa de confirmação segura.</p>
+            <p>Prêmio válido para resgate presencial nesta loja. Escolha exatamente uma modalidade:</p>
+            <div className="round-actions cashier-coupon-redemption-options">
+              <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod("GOODS"); setError(""); }}>
+                Saque para a loja
+              </button>
+              <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod("PIX"); setError(""); }}>
+                Transferência Pix para o cliente
+              </button>
+            </div>
+            {selectedMethod === "GOODS" && <div className="round-option">
+              <strong>Resgate por mercadoria</strong>
+              <p>O consumidor recebe mercadorias da loja. A plataforma transfere {money(result.coupon.purchaseAmountCents)} para a chave Pix validada da loja.</p>
+              <p>Destino: <strong>{result.redemption.storePix.available ? result.redemption.storePix.destinationMasked : "Chave da loja sem validação"}</strong></p>
+              {!result.redemption.storePix.available
+                ? <p role="alert" className="note-inline form-feedback-error">Indisponível até a validação da titularidade da chave Pix da loja.</p>
+                : <button type="button" disabled={submittingPayout} onClick={() => void confirmRedemption()}>{submittingPayout ? "Solicitando…" : "Confirmar saque para a loja"}</button>}
+              <button type="button" disabled={submittingPayout} onClick={() => setSelectedMethod(null)}>Cancelar</button>
+            </div>}
+            {selectedMethod === "PIX" && <form className="admin-round-create" onSubmit={(event) => { event.preventDefault(); void confirmRedemption(); }}>
+              <h3>Transferência Pix para o cliente</h3>
+              <label>Tipo da chave Pix
+                <select value={customerPixKeyType} onChange={(event) => setCustomerPixKeyType(event.target.value as typeof customerPixKeyType)}>
+                  <option value="CPF">CPF</option>
+                  <option value="CNPJ">CNPJ</option>
+                  <option value="PHONE">Telefone</option>
+                  <option value="EMAIL">E-mail</option>
+                  <option value="EVP">Chave aleatória</option>
+                </select>
+              </label>
+              <label>Chave Pix do consumidor
+                <input value={customerPixKey} onChange={(event) => setCustomerPixKey(event.target.value)} maxLength={200} autoComplete="off" required />
+              </label>
+              <p>Valor: <strong>{money(result.coupon.purchaseAmountCents)}</strong>. Confira cuidadosamente a chave antes de confirmar.</p>
+              <div className="round-actions">
+                <button type="submit" disabled={submittingPayout || !customerPixKey.trim()}>{submittingPayout ? "Solicitando…" : "Confirmar transferência Pix"}</button>
+                <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod(null); setCustomerPixKey(""); }}>Cancelar</button>
+              </div>
+            </form>}
           </>}
         </article>
-        <p className="note-inline">Esta tela consulta o prêmio. A liquidação só poderá ser confirmada quando a reserva transacional e a conciliação Pix estiverem habilitadas.</p>
+        <p className="note-inline">A solicitação fica em processamento até o provedor confirmar a transferência. O cupom só será baixado após a confirmação e a conferência do destino Pix.</p>
       </>}
     </section>
   );
