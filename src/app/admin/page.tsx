@@ -1,6 +1,7 @@
 import { AreaShell } from "@/components/area-shell";
 import { AdminStoreManager } from "@/components/admin/admin-store-manager";
 import { AdminBenefitsOverview } from "@/components/admin/admin-benefits-overview";
+import { AdminCouponMonitor } from "@/components/admin/admin-coupon-monitor";
 import { requireRole } from "@/lib/auth/require-role";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ export default async function AdminPage() {
     <AreaShell title="Administrador Geral" username={user.username} description="Gestão da plataforma Meu Vale Pix.">
       <div className="admin-page-layout">
         <AdminBenefitsOverview />
+        <AdminCouponMonitor />
         <AdminStoreManager />
       </div>
     </AreaShell>
