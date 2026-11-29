@@ -130,12 +130,13 @@ export function CashierCouponForm() {
           <div className="cashier-coupon-ticket">
             <p><strong>MEU VALE PIX</strong></p>
             <p>Valor da compra: <strong>{money(coupon.purchaseAmountCents)}</strong></p>
+            {coupon.prizeAmountCents !== null && <p>Prêmio por ganhador: <strong>{money(coupon.prizeAmountCents)}</strong></p>}
             {qrDataUrl && <img src={qrDataUrl} alt={`QR Code do cupom ${coupon.code}`} width="240" height="240" />}
             <p><strong>{coupon.code}</strong></p>
             <p>Leia o QR Code para consultar o resultado do cupom.</p>
           </div>
-          <p>Lote global: <strong>{batch ? `#${batch.sequenceNumber}` : "Registrado"}</strong></p>
-          <p><strong>{coupon.status === "WINNER" ? "Cupom premiado!" : batch?.status === "DRAWN" ? "Cupom não premiado." : "Aguardando completar o lote global."}</strong></p>
+          <p>Grupo da loja: <strong>{batch ? `#${batch.sequenceNumber}` : "Registrado"}</strong></p>
+          <p><strong>{coupon.status === "WINNER" ? "Cupom premiado!" : batch?.status === "DRAWN" ? "Cupom não premiado." : "Aguardando completar o grupo da loja."}</strong></p>
           {coupon.status === "WINNER" && coupon.redemptionDeadline && <p>Prazo de resgate: <strong>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(coupon.redemptionDeadline))}</strong></p>}
           <a href={couponUrl} target="_blank" rel="noreferrer">Abrir consulta pública do cupom</a>
           <div className="round-actions cashier-coupon-actions">
