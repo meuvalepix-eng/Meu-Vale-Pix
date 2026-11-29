@@ -49,7 +49,7 @@ export function AdminCouponDrawConfig() {
         </div>
         <h3>Grupos em andamento por loja</h3>
         {storeBatches.length ? (
-          <div className="admin-store-draw-list">
+          <div className="round-options">
             {storeBatches.map((batch) => (
               <article className="round-option" key={batch.storeId}>
                 <strong>{batch.storeName}</strong><br />
