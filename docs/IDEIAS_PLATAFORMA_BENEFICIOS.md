@@ -1046,3 +1046,20 @@ A primeira etapa da mudança foi implementada na branch `work/nova-plataforma-be
 - A migração mantém os lotes e a fila globais antigos com `storeId = NULL`; eles não são repartidos nem sorteados novamente. Novas emissões passam a usar filas por loja.
 
 **Limites desta etapa:** os parâmetros ainda usam a configuração geral já existente como padrão e a tela continua somente de consulta, pois o catálogo de aprovações econômicas ainda não foi construído. Os valores atuais não devem ser tratados como decisão comercial definitiva. Também não foi feito deploy nem aplicado qualquer migration em banco de produção. Antes de liberar, é obrigatório validar o schema, aplicar a migration em ambiente de teste, executar testes unitários e de integração PostgreSQL, revisar as telas que exibem o valor do prêmio e validar concorrência com várias maquininhas por loja.
+
+### 16.5. Comprovante físico de pagamento do prêmio na maquininha
+
+- O comprovante físico automático emitido pela impressora térmica da maquininha é o comprovante do pagamento do prêmio ao consumidor, seja pela modalidade de transferência Pix ao cliente, seja pela modalidade de saque para a loja com entrega de mercadoria.
+- A maquininha só pode imprimir esse comprovante depois que o servidor receber e validar a confirmação definitiva do Pix pelo provedor. A escolha da modalidade, o toque em Confirmar, a criação da solicitação, o envio ao provedor ou um estado pendente/ambíguo não autorizam a impressão.
+- Se o provedor ainda não confirmou o pagamento, a operação permanece em processamento e nenhum comprovante de pagamento pode ser impresso. A interface deve informar que o pagamento ainda não foi confirmado.
+- Depois da confirmação, o servidor disponibiliza um único trabalho de impressão automática vinculado à operação paga. A idempotência deve impedir que reenvios, atualizações de tela ou repetição de webhook criem comprovantes automáticos duplicados.
+- O comprovante deve identificar a operação, o cupom/prêmio, a modalidade efetivamente concluída, o valor, a loja, a maquininha/operador quando disponíveis e a data/hora da confirmação, sem expor a chave Pix completa nem dados sigilosos.
+- Falha da impressora não desfaz nem reabre o pagamento. O estado da impressão deve ser auditável e permitir tratamento operacional sem realizar uma segunda transferência Pix.
+
+### 16.6. Prêmio não resgatado após 30 dias: procedimento exclusivo do administrador
+
+- Ao completar o prazo de 30 dias sem resgate pelo consumidor, o prêmio passa a poder ser tratado pelo administrador da loja emissora, conforme a regra de expiração já definida.
+- Esse procedimento é realizado exclusivamente no painel administrativo da loja, acessível pelo celular do administrador. Não deve aparecer como opção de resgate na maquininha nem ser executado pelo operador de caixa.
+- Quando o administrador efetivar o recebimento/saque do prêmio expirado, o sistema gera um comprovante digital da operação no próprio painel, com valor, cupom, loja, administrador responsável, data/hora e identificador da transação.
+- Esse comprovante é digital e serve para consulta e auditoria. Não deve criar trabalho de impressão, não deve ser enviado à impressora da maquininha e não depende de impressora física.
+- O procedimento administrativo deve ser idempotente, auditável e separado do fluxo de pagamento ao consumidor. A expiração, por si só, não comprova que o administrador recebeu o valor; a baixa deve seguir a confirmação confiável da operação financeira aplicável.
