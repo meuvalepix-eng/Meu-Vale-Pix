@@ -21,6 +21,7 @@ const createSchema = z.object({
   couponLimit: z.number().int().min(1).max(100000).default(100),
   storePixKey: z.string().trim().min(3).max(200),
   storePixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]),
+  storePixKeyOwnershipConfirmed: z.boolean().default(false),
 }).strict();
 
 async function requireAdmin(request: NextRequest) {
@@ -103,7 +104,7 @@ export async function POST(request: NextRequest) {
         select: { id: true, name: true, status: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponLimit: true, createdAt: true },
       });
       const pixKey = await tx.storePixKey.create({
-        data: { storeId: createdStore.id, keyCiphertext: encryptStorePixKey(parsedPixKey.pixKey), keyMasked: maskPixKey(parsedPixKey.pixKey), keyType: parsedPixKey.pixKeyType, validatedAt: null },
+        data: { storeId: createdStore.id, keyCiphertext: encryptStorePixKey(parsedPixKey.pixKey), keyMasked: maskPixKey(parsedPixKey.pixKey), keyType: parsedPixKey.pixKeyType, validatedAt: parsed.data.storePixKeyOwnershipConfirmed ? new Date() : null },
         select: { id: true, keyMasked: true, keyType: true },
       });
       await tx.auditEvent.create({
@@ -113,7 +114,7 @@ export async function POST(request: NextRequest) {
             name: createdStore.name, adminUserId: adminUser.id, adminUsername: adminUser.username,
             adminFullName: adminUser.fullName, adminWhatsapp: adminUser.whatsapp,
             commissionRateBasisPoints: createdStore.commissionRateBasisPoints, minimumPurchaseAmountCents: createdStore.minimumPurchaseAmountCents, couponLimit: createdStore.couponLimit,
-            storePixKeyMasked: pixKey.keyMasked, storePixKeyType: pixKey.keyType,
+            storePixKeyMasked: pixKey.keyMasked, storePixKeyType: pixKey.keyType, storePixKeyOwnershipVerified: Boolean(parsed.data.storePixKeyOwnershipConfirmed),
           },
         },
       });
