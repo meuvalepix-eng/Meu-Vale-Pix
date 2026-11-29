@@ -82,7 +82,6 @@ export async function GET(request: NextRequest, context: RouteContext) {
         },
         customerPix: { available: withinCustomerWindow },
         storeClaim: { available: coupon.status === "STORE_CLAIMABLE" && !coupon.payout && Boolean(storePixKey?.validatedAt), destinationMasked: storePixKey?.validatedAt ? storePixKey.keyMasked : null },
-        storeClaim: { available: coupon.status === "STORE_CLAIMABLE" && !coupon.payout && Boolean(storePixKey?.validatedAt), destinationMasked: storePixKey?.validatedAt ? storePixKey.keyMasked : null },
         payout: coupon.payout ? {
           kind: coupon.payout.kind,
           method: coupon.payout.method,
