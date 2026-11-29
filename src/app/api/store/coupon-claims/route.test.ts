@@ -56,7 +56,7 @@ describe("store expired coupon claims", () => {
       where: { adminUserId: "store-admin-1" }, select: { id: true, status: true },
     });
     expect(mocks.findCoupons).toHaveBeenCalledWith(expect.objectContaining({
-      where: { storeId: "store-1", status: "STORE_CLAIMABLE" },
+      where: { storeId: "store-1", status: { in: ["STORE_CLAIMABLE", "STORE_REDEEMED"] } },
     }));
     expect(await response.json()).toMatchObject({
       storePix: { validated: true, destinationMasked: "lo***@example.test" },
