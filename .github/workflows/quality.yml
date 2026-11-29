@@ -1,5 +1,5 @@
 name: Meu Vale Pix quality checks
-# Runs full validation for every PR update before integration.
+# Runs application, database and test validation. Android packaging is a final release step.
 
 on:
   workflow_dispatch:
@@ -49,7 +49,6 @@ jobs:
             exit 1
           fi
 
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -84,22 +83,3 @@ jobs:
 
       - name: Build production application
         run: npm run build
-
-      - name: Set up Java for Android APK
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Set up Gradle for Android APK
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.7"
-
-      - name: Build cashier Android APK
-        run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
-          gradle -p android-app assembleDebug
