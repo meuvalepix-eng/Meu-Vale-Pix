@@ -1087,3 +1087,14 @@ Exemplos válidos: lote de 100 compras com 2 ganhadores; lote de 50 compras com 
 - Os registros históricos e as regras de outras lojas permanecem inalterados. O administrador geral pode configurar uma loja sem alterar as demais.
 
 **Implementação inicial nesta branch:** campos individuais na tabela Store, migration de banco com herança inicial da regra global vigente para lojas existentes, leitura das regras no serviço de emissão, edição pela API administrativa de loja e auditoria da alteração. A tela de administração exibe lote, prêmios e versão por estabelecimento.
+
+### 16.7. Configuração comercial e de sorteio individual por loja
+
+- O administrador geral pode cadastrar e editar as regras de cada loja individualmente, inclusive depois de a loja estar ativa.
+- O percentual negociado com a loja é próprio daquela loja, não é herdado dinamicamente de uma taxa global. A tela administrativa permite editar e salvar o percentual; o servidor valida e persiste o valor em pontos-base, registra auditoria antes/depois e utiliza o percentual daquela loja ao calcular a parcela da plataforma em cada novo cupom.
+- O percentual configurável fica entre 0,01% e 100%, com até duas casas decimais. A validação ocorre tanto na interface quanto na API; a API é a autoridade final.
+- O administrador geral também configura, por loja, o valor mínimo de cada compra que pode gerar cupom, o número de compras que fecha um lote e o número de ganhadores daquele lote.
+- O servidor lê as regras da loja dentro da transação de emissão, sob bloqueio da linha da loja. Todas as maquininhas da mesma loja compartilham a fila e as regras; lojas diferentes não compartilham configuração nem lote.
+- Cada lote guarda seu próprio tamanho, quantidade de ganhadores e versão da regra. Alterações realizadas durante um lote não alteram retroativamente o lote aberto; passam a valer no próximo lote da loja.
+- O percentual e o valor mínimo são registrados em cada cupom emitido, preservando o cálculo aplicado naquela compra. Alterações posteriores não recalculam cupons anteriores.
+- Toda alteração administrativa é registrada em auditoria com os valores anteriores e posteriores e o administrador responsável.
