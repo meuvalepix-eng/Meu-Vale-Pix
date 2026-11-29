@@ -58,6 +58,7 @@ export async function POST(request: NextRequest) {
           data: {
             status: "PAID",
             providerPaymentId: payment.id,
+            ...(payment.pixQrCodeId && !billing.providerQrCodeId ? { providerQrCodeId: payment.pixQrCodeId } : {}),
             lastProviderStatus: payment.status,
             paidAt: new Date(),
           },
