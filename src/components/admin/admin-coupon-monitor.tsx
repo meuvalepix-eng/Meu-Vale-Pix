@@ -12,8 +12,9 @@ type CouponRow = {
   customerRedemptionDeadline: string | null;
   redeemedAt: string | null;
   storeClaimedAt: string | null;
-  store: { id: string; name: string };
-  batch: { sequenceNumber: number; averagePurchaseAmountCents: number | null; status: string };
+  store: { id: string; name: string } | null;
+  batch: { sequenceNumber: number; averagePurchaseAmountCents: number | null; status: string } | null;
+  nearDeadline: boolean;
   payout: null | {
     kind: string; method: string | null; status: string; amountCents: number;
     providerFailureReason: string | null; requestedAt: string | null; paidAt: string | null; updatedAt: string;
@@ -36,16 +37,17 @@ export function AdminCouponMonitor() {
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
   const [error, setError] = useState("");
 
-  const load = useCallback(async (nextPage = 1) => {
+  const load = useCallback(async (nextPage = 1, filterStatus = appliedStatus, filterCode = appliedCode) => {
     setLoading(true);
     setError("");
     try {
       const params = new URLSearchParams({ page: String(nextPage), limit: "30" });
-      if (appliedStatus) params.set("status", appliedStatus);
-      if (appliedCode.trim()) params.set("code", appliedCode.trim());
+      if (filterStatus) params.set("status", filterStatus);
+      if (filterCode.trim()) params.set("code", filterCode.trim());
       const response = await fetch(`/api/admin/coupons?${params}`, { cache: "no-store" });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Não foi possível consultar os cupons.");
@@ -53,6 +55,7 @@ export function AdminCouponMonitor() {
       setPage(body.page);
       setPages(body.pages);
       setTotal(body.total);
+      setSearched(true);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao consultar cupons.");
     } finally {
@@ -60,13 +63,11 @@ export function AdminCouponMonitor() {
     }
   }, [appliedStatus, appliedCode]);
 
-  useEffect(() => { void load(1); }, [load]);
-
   return (
     <section className="feature-card admin-coupon-monitor" aria-labelledby="admin-coupon-monitor-heading">
       <span className="feature-label">Consulta global</span>
       <h2 id="admin-coupon-monitor-heading">Cupons e premiações</h2>
-      <form className="admin-round-create" onSubmit={(event) => { event.preventDefault(); setAppliedStatus(status); setAppliedCode(code); setPage(1); }}>
+      <form className="admin-round-create" onSubmit={(event) => { event.preventDefault(); setAppliedStatus(status); setAppliedCode(code); setPage(1); void load(1, status, code); }}>
         <label>Código do cupom
           <input value={code} onChange={(event) => setCode(event.target.value)} maxLength={24} />
         </label>
@@ -85,19 +86,17 @@ export function AdminCouponMonitor() {
       </form>
       <p className="note-inline">{total.toLocaleString("pt-BR")} cupons encontrados.</p>
       {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
-      {loading ? <p>Carregando…</p> : coupons.length === 0 ? <p>Nenhum cupom encontrado.</p> : (
+      {loading ? <p>Carregando…</p> : coupons.length === 0 ? <p>{searched ? "Nenhum cupom encontrado." : "Use Consultar para carregar os cupons."}</p> : (
         <div className="admin-round-list">
           {coupons.map((coupon) => {
             const deadline = coupon.customerRedemptionDeadline ? new Date(coupon.customerRedemptionDeadline) : null;
-            const nearDeadline = coupon.status === "WINNER" && deadline !== null
-              && deadline.getTime() <= Date.now() + 10 * 24 * 60 * 60 * 1000;
             return (
               <article className="round-option" key={coupon.id}>
-                <strong>{coupon.store.name} · {labels[coupon.status] ?? coupon.status}</strong>
-                <p>Cupom: <strong>{coupon.publicCode}</strong> · Grupo #{coupon.batch.sequenceNumber}</p>
-                <p>Compra: <strong>{money(coupon.purchaseAmountCents)}</strong> · Prêmio: <strong>{coupon.batch.averagePurchaseAmountCents === null ? "A calcular" : money(coupon.batch.averagePurchaseAmountCents)}</strong></p>
+                <strong>{coupon.store?.name ?? "Histórico sem loja vinculada"} · {labels[coupon.status] ?? coupon.status}</strong>
+                <p>Cupom: <strong>{coupon.publicCode}</strong> · {coupon.batch ? `Grupo #${coupon.batch.sequenceNumber}` : "Registro histórico"}</p>
+                <p>Compra: <strong>{money(coupon.purchaseAmountCents)}</strong> · Prêmio: <strong>{coupon.batch?.averagePurchaseAmountCents == null ? "—" : money(coupon.batch.averagePurchaseAmountCents)}</strong></p>
                 <p>Emitido: {date(coupon.issuedAt)} · Sorteado: {date(coupon.drawnAt)}</p>
-                {deadline && <p>Prazo do cliente: <strong>{date(coupon.customerRedemptionDeadline)}</strong>{nearDeadline ? " · Atenção: prazo próximo" : ""}</p>}
+                {deadline && <p>Prazo do cliente: <strong>{date(coupon.customerRedemptionDeadline)}</strong>{coupon.nearDeadline ? " · Atenção: prazo próximo ou vencido" : ""}</p>}
                 {coupon.payout && <p>Pagamento: <strong>{coupon.payout.status}</strong> · {money(coupon.payout.amountCents)} · Atualizado: {date(coupon.payout.updatedAt)}</p>}
                 {coupon.payout?.status === "FAILED" && <p role="alert" className="form-feedback-error">Falha: {coupon.payout.providerFailureReason ?? "Revisão necessária"}</p>}
                 {coupon.redeemedAt && <p>Resgatado em: {date(coupon.redeemedAt)}</p>}
