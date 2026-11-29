@@ -29,7 +29,7 @@ export function AdminPlatformCommission() {
         const body = await response.json();
         if (!response.ok) throw new Error(body.error ?? "Não foi possível carregar os percentuais.");
         if (!active) return;
-        setRates(body.bands.map((band: { percent: number | null }) => band.percent === null ? "" : String(band.percent)));
+        setRates(body.bands.map((band: { percent: number | null }, index: number) => band.percent === null ? String(10 - index) : String(band.percent)));
         setConfigured(Boolean(body.configured));
       })
       .catch((reason) => { if (active) setError(reason instanceof Error ? reason.message : "Falha ao carregar a tabela."); })
