@@ -1,14 +1,14 @@
 # Meu Vale Pix — aplicativo Android
 
-O APK é exclusivo para cambistas. Ao iniciar, abre diretamente `/cashier-app-login`, aceita somente usuários com perfil `CASHIER` e, após a autenticação, entra em `/cashier?app=1`.
+O APK é exclusivo para a operação das maquininhas. Ao iniciar, abre diretamente `/cashier-app-login`, aceita somente usuários com perfil `CASHIER` e, após a autenticação, entra em `/cashier?app=1`.
 
 ## Isolamento da navegação
 
 - O WebView não abre a página inicial do site.
-- A navegação de documentos fica limitada à tela de login do cambista, à área do cambista em modo aplicativo e à alteração obrigatória de senha nesse mesmo modo.
+- A navegação de documentos fica limitada à tela de login do operador da maquininha, à área do operador da maquininha em modo aplicativo e à alteração obrigatória de senha nesse mesmo modo.
 - Links para a página inicial, jogadores, administração e outros caminhos são bloqueados dentro do APK.
-- O bloqueio é somente de navegação de páginas. Requisições Fetch/XHR, APIs de cambista, autenticação, pagamentos, Pix, imagens e demais recursos do site continuam disponíveis no mesmo domínio.
-- A tela de login e a área do cambista usam cabeçalho sem link para a página inicial.
+- O bloqueio é somente de navegação de páginas. Requisições Fetch/XHR, APIs de operador da maquininha, autenticação, pagamentos, Pix, imagens e demais recursos do site continuam disponíveis no mesmo domínio.
+- A tela de login e a área do operador da maquininha usam cabeçalho sem link para a página inicial.
 
 ## Impressão térmica
 
@@ -23,7 +23,7 @@ O APK é exclusivo para cambistas. Ao iniciar, abre diretamente `/cashier-app-lo
 ## Ícone e identificação
 
 - Nome exibido no Android: **Meu Vale Pix**.
-- O ícone do APK é gerado durante o build a partir de `android-app/app/src/main/res/drawable/ic_launcher.xml`; o Gradle cria uma versão quadrada com margem interna para o launcher.
+- O launcher utiliza diretamente o vetor nativo `android-app/app/src/main/res/drawable/ic_launcher.xml`; não há geração de imagem de marca durante o build.
 - Versão Android: `1.8.0` (código 10). O identificador do pacote foi migrado para `br.com.meuvalepix.app`; a instalação anterior é reconhecida como outro aplicativo e requer instalação limpa.
 
 ## Bluetooth
