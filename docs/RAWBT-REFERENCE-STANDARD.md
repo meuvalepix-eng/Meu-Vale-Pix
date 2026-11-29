@@ -2,14 +2,14 @@
 
 Data da auditoria: 08/11/2026  
 Arquivo de referência: `RawBT.apk` (5.747.888 bytes)  
-Objetivo: transformar a arquitetura e o comportamento observável do RawBT em uma lista de verificação para auditar o Super Quina. Este documento descreve requisitos e evidências, não autoriza copiar código, recursos, marca ou componentes proprietários.
+Objetivo: transformar a arquitetura e o comportamento observável do RawBT em uma lista de verificação para auditar o aplicativo legado de impressão. Este documento descreve requisitos e evidências, não autoriza copiar código, recursos, marca ou componentes proprietários.
 
 ## Regras da auditoria
 
 - O RawBT é a referência primária de arquitetura e comportamento.
-- O APK Super Quina enviado é apenas uma amostra para comparação, não define o padrão.
+- O APK aplicativo legado de impressão enviado é apenas uma amostra para comparação, não define o padrão.
 - Distinguir sempre: **confirmado no APK**, **inferido**, **ainda não verificado em execução**.
-- Não implementar recurso só porque existe no RawBT: primeiro classificar se é necessário para o cenário Super Quina (site + recibo oficial + impressora térmica Bluetooth).
+- Não implementar recurso só porque existe no RawBT: primeiro classificar se é necessário para o cenário aplicativo legado de impressão (site + recibo oficial + impressora térmica Bluetooth).
 - Não alterar a branch `main`, regras financeiras ou o fluxo de pagamentos.
 - Não considerar um recurso concluído sem teste reproduzível no Android e, quando envolver impressão, saída física na impressora.
 
@@ -76,15 +76,15 @@ Objetivo: transformar a arquitetura e o comportamento observável do RawBT em um
 - [ ] QR Code e códigos de barras usam comandos compatíveis ou rasterização.
 - [ ] Imagens convertidas com largura/DPI corretos.
 - [ ] Avanço final e corte só quando aplicável.
-- [ ] Não imprimir conteúdo de demonstração ou marca de terceiros no recibo Super Quina.
+- [ ] Não imprimir conteúdo de demonstração ou marca de terceiros no recibo aplicativo legado de impressão.
 
 ## 5. Camada de transporte
 
 **Padrão observado**
 - O RawBT tem abstrações de impressão e várias classes de transporte/protocolo no DEX.
-- A presença de classes de BLE, USB, rede ou outros drivers não prova que todos sejam necessários ao cenário Super Quina.
+- A presença de classes de BLE, USB, rede ou outros drivers não prova que todos sejam necessários ao cenário aplicativo legado de impressão.
 
-**Checklist para o primeiro escopo Super Quina**
+**Checklist para o primeiro escopo aplicativo legado de impressão**
 - [ ] Bluetooth Classic RFCOMM/SPP.
 - [ ] Permissões e ciclo de vida Android corretos.
 - [ ] Seleção do dispositivo e conexão com serviço serial suportado.
@@ -106,7 +106,7 @@ Objetivo: transformar a arquitetura e o comportamento observável do RawBT em um
 - [ ] Mensagens de permissão e ativação claras.
 - [ ] A configuração não deve exigir criar ou editar manualmente o recibo.
 
-## 7. Integração com o site Super Quina
+## 7. Integração com o site aplicativo legado de impressão
 
 **Adaptação necessária — não é uma exigência do RawBT**
 - O recibo oficial continua sendo criado, exibido e autorizado pelo site.
@@ -142,14 +142,14 @@ Objetivo: transformar a arquitetura e o comportamento observável do RawBT em um
 ## 9. Escopo que não precisa ser reproduzido inicialmente
 
 - BLE, USB, Wi-Fi/rede e protocolos especializados, salvo necessidade comprovada.
-- Drivers de fabricantes que não sejam o modelo térmico usado no Super Quina.
+- Drivers de fabricantes que não sejam o modelo térmico usado no aplicativo legado de impressão.
 - Recursos comerciais, contas, anúncios, marca, telemetria ou demonstrações do RawBT.
 - Funções de edição/compartilhamento genérico que não façam parte do fluxo de recibo do site.
 
 ## 10. Critério de aprovação
 
 Um item só passa a **Conforme** quando:
-1. há implementação correspondente no Super Quina;
+1. há implementação correspondente no aplicativo legado de impressão;
 2. a implementação está ligada ao fluxo real, não apenas a uma classe/arquivo isolado;
 3. há evidência de build e execução;
 4. para impressão, o recibo real sai fisicamente com largura, escala, acentos e QR corretos.
@@ -161,4 +161,4 @@ Estados permitidos na comparação: **Conforme**, **Parcial**, **Ausente**, **N�
 
 As imagens do RawBT mostram: cadastro com Bluetooth, Wi-Fi/Ethernet, USB e AIDL para terminais POS; famílias de papel 110 mm Roll, 58 mm Roll, 58 mm Roll Max, 80 mm Roll, 80 mm Roll Max, A4 e variantes contínuas; seleção da impressora por nome e endereço Bluetooth; Bluetooth e BLE; seleção de driver ESC/POS geral, GS v 0 only, Peripage, Paperang, CPCL, EPL, TSPL, ZPL e raw transfer; botão de teste; campos de nome e descrição.
 
-As imagens comprovam a presença dessas opções na interface observada, mas não que todos os protocolos funcionem com a impressora Super Quina. O Super Quina deve habilitar somente métodos, tamanhos e drivers implementados e testados. Editores de texto, documentos e imagens ficam excluídos.
+As imagens comprovam a presença dessas opções na interface observada, mas não que todos os protocolos funcionem com a impressora aplicativo legado de impressão. O aplicativo legado de impressão deve habilitar somente métodos, tamanhos e drivers implementados e testados. Editores de texto, documentos e imagens ficam excluídos.
