@@ -157,8 +157,8 @@ export function ThermalReceipt({
     <div className="thermal-receipt-print-root">
       <article id={"thermal-receipt-" + receiptCode} className="thermal-receipt" aria-label={"Recibo " + receiptCode}>
         <header className="thermal-receipt-header">
-          <strong className="thermal-receipt-brand">SUPER SENA</strong>
-          <span>COMPROVANTE DE APOSTA</span>
+          <strong className="thermal-receipt-brand">MEU VALE PIX</strong>
+          <span>COMPROVANTE</span>
         </header>
 
         <div className="thermal-receipt-divider" />
