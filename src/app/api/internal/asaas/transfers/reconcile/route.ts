@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
   const attempts = await authPrisma.couponPayoutTransferAttempt.findMany({
     where: { status: { in: ["PROCESSING", "UNKNOWN"] } },
     include: {
-      payout: { select: { id: true, status: true, providerTransferId: true } },
+      payout: { select: { id: true, status: true, providerTransferId: true, transferAttempts: { select: { providerTransferId: true } } } },
     },
     orderBy: { requestedAt: "asc" },
     take: 100,
@@ -37,10 +37,17 @@ export async function POST(request: NextRequest) {
       let transferId = attempt.providerTransferId;
       if (!transferId) {
         if (!attempt.requestedAt) { errors++; continue; }
-        const matches = await findAsaasTransfersByExternalReference({
+        const allMatches = await findAsaasTransfersByExternalReference({
           externalReference: attempt.externalReference,
           requestedAt: attempt.requestedAt,
         });
+        // The same business reference is intentionally reused across retries.
+        // Exclude transfers already linked to another recorded attempt before
+        // deciding whether one unlinked candidate belongs to this attempt.
+        const knownTransferIds = new Set(attempt.payout.transferAttempts
+          .filter((row) => row.providerTransferId && row.providerTransferId !== attempt.providerTransferId)
+          .map((row) => row.providerTransferId as string));
+        const matches = allMatches.filter((row) => row.id && !knownTransferIds.has(row.id));
         if (matches.length > 1) {
           ambiguous++;
           await authPrisma.couponPayoutTransferAttempt.updateMany({
