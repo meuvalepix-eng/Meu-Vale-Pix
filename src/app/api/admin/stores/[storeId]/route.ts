@@ -68,7 +68,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         where: { id: storeId },
         data: {
           couponDrawMode: parsed.data.couponDrawMode,
-          ...(parsed.data.couponDrawMode === "INDIVIDUAL" ? { couponBatchSize: parsed.data.couponBatchSize!, couponWinnersPerBatch: parsed.data.couponWinnersPerBatch! } : {}),
+          couponBatchSize: parsed.data.couponDrawMode === "INDIVIDUAL" ? parsed.data.couponBatchSize! : null,
+          couponWinnersPerBatch: parsed.data.couponDrawMode === "INDIVIDUAL" ? parsed.data.couponWinnersPerBatch! : null,
           couponLimit: parsed.data.couponLimit,
           commissionRateBasisPoints: parsed.data.commissionRateBasisPoints,
           ...((parsed.data.couponDrawMode === "INDIVIDUAL" && (previous.couponBatchSize !== parsed.data.couponBatchSize || previous.couponWinnersPerBatch !== parsed.data.couponWinnersPerBatch))
