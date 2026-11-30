@@ -39,7 +39,8 @@ export function AdminCouponMonitor() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
-  const [error, setError] = useState("");\n  const [retryingPayoutId, setRetryingPayoutId] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [retryingPayoutId, setRetryingPayoutId] = useState<string | null>(null);
 
   const load = useCallback(async (nextPage = 1, filterStatus = appliedStatus, filterCode = appliedCode) => {
     setLoading(true);
