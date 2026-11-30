@@ -119,13 +119,14 @@ describe("Asaas coupon transfer webhook", () => {
   });
 
   it("creates a digital-only receipt for a store abandoned-prize claim", async () => {
-    mocks.findPayout.mockResolvedValueOnce({
-      id: "payout-1", couponId: "coupon-1", storeId: "store-1", requestedById: "store-admin-1",
-      kind: "STORE_EXPIRED_CLAIM", status: "PROCESSING", amountCents: 2500,
-      providerTransferId: "transfer-1", pixKeyCiphertext: "ciphertext", pixKeyType: "EMAIL",
-      pixKeyMasked: "lo***@example.test", method: "PIX",
-      store: { name: "Loja Teste" },
-      coupon: { status: "STORE_CLAIMABLE", publicCode: "CUPOM-TESTE", batch: { sequenceNumber: 3 } },
+    mocks.findAttempt.mockResolvedValueOnce({
+      id: "attempt-1", payoutId: "payout-1", attemptNumber: 1, externalReference: "coupon-payout-1",
+      status: "PROCESSING", amountCents: 2500, providerTransferId: "transfer-1",
+      pixKeyCiphertext: "ciphertext", pixKeyType: "EMAIL", pixKeyMasked: "lo***@example.test",
+      payout: { id: "payout-1", couponId: "coupon-1", storeId: "store-1", requestedById: "store-admin-1",
+        kind: "STORE_EXPIRED_CLAIM", status: "PROCESSING", amountCents: 2500, method: "PIX",
+        store: { name: "Loja Teste" },
+        coupon: { status: "STORE_CLAIMABLE", publicCode: "CUPOM-TESTE", batch: { sequenceNumber: 3 } } },
     });
     mocks.getTransfer.mockResolvedValueOnce({
       id: "transfer-1", status: "DONE", externalReference: "coupon-payout-1",
