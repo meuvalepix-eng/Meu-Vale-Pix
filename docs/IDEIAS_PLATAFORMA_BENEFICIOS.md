@@ -58,7 +58,7 @@ Regras operacionais comuns:
 - A mudança de modalidade não move cupons já emitidos nem altera lotes abertos. Ela vale somente para novos cupons, a partir do próximo lote compatível; lotes em andamento terminam com os participantes e regras originais.
 - O fechamento do lote é transacional. No modo exclusivo, a contagem é por loja; no modo compartilhado, a contagem é global entre as lojas participantes.
 - O servidor escolhe a quantidade configurada de ganhadores, sem repetição de cupom, e grava o resultado e o snapshot das regras.
-- O valor do prêmio e a responsabilidade financeira por seu pagamento precisam ter uma regra explícita para o modo compartilhado. **O sorteio compartilhado não pode ser ativado em produção enquanto essa regra não estiver definida e implementada**, pois o fluxo atual vincula o pagamento à loja de origem do cupom vencedor.
+- **A plataforma é sempre a responsável financeira pelo pagamento integral do prêmio**, tanto nos sorteios exclusivos quanto no sorteio geral compartilhado. A loja não paga o prêmio nem assume responsabilidade financeira por ele. A comissão de cada cupom é a contribuição da loja à plataforma e permanece vinculada à loja/cupom de origem. No sorteio geral, o lote e a apuração são comuns, mas cada cupom preserva sua loja de origem para atendimento e resgate.
 - A emissão é idempotente: repetir uma solicitação por falha de rede não cria cupom duplicado.
 - A concorrência deve ser serializada por fila/grupo, sem bloquear desnecessariamente filas independentes.
 
@@ -113,7 +113,7 @@ O administrador da loja tem acesso somente aos dados do próprio estabelecimento
 - Consultar cupons, lotes, resultados, resgates e histórico.
 - Gerar e acompanhar cobranças Pix da própria loja.
 - Administrar a chave Pix do estabelecimento conforme validação exigida.
-- Consultar prêmios que, após 30 dias sem resgate pelo consumidor, se tornem disponíveis exclusivamente à loja emissora.
+- Consultar prêmios pendentes de resgate na loja de origem e prêmios expirados, mantendo a plataforma como responsável pelo custeio.
 
 O saque administrativo de prêmio expirado é separado do resgate feito pela maquininha e deve gerar comprovante digital e auditoria.
 
@@ -145,6 +145,10 @@ São fluxos financeiros separados.
 
 ### Pagamento de prêmio
 
+- A plataforma é a única responsável financeira pelo prêmio e realiza o pagamento integral. A loja não desembolsa o prêmio.
+- O cliente comparece à loja de origem do cupom premiado. A maquininha da própria loja valida o cupom e inicia o fluxo autorizado de recebimento/saque.
+- A loja recebe o cliente e opera a maquininha; isso não transforma a loja em pagadora nem altera a origem dos recursos do prêmio.
+- A comissão por cupom é uma obrigação separada da loja perante a plataforma e não é uma contribuição específica para aquele ganhador.
 - O pagamento é reservado com referência externa única e idempotência.
 - O sistema consulta o estado canônico do Asaas e só marca como pago após confirmação.
 - Webhook e worker de reconciliação são complementares.
@@ -153,8 +157,10 @@ São fluxos financeiros separados.
 
 ## 10. Prazo de resgate
 
-- O consumidor tem 30 dias corridos após a conclusão do lote para resgatar o prêmio na loja emissora.
-- Ao vencer o prazo sem pagamento/resgate, o direito passa à loja emissora.
+- O consumidor tem 30 dias corridos após a conclusão do lote para comparecer à loja de origem do cupom e solicitar o resgate.
+- A loja de origem é o ponto de atendimento e validação do cupom; ela não é a pagadora do prêmio.
+- O prêmio é custeado e pago pela plataforma. A maquininha autorizada da loja registra a solicitação, valida o cupom e encaminha a operação de recebimento conforme o fluxo de saque definido.
+- Ao vencer o prazo sem resgate, aplica-se a regra de destinação do prêmio expirado, sem transferir à loja a obrigação de financiar o prêmio.
 - A rotina de manutenção só pode expirar cupons promocionais; não pode criar, fechar ou sortear rodadas numéricas.
 - A expiração e o eventual saque pela loja devem ser auditáveis e não podem apagar o cupom.
 
@@ -172,7 +178,7 @@ São fluxos financeiros separados.
 - Documentos antigos estão em histórico e não são especificação operacional.
 ## 11.1 Modalidade de sorteio por loja
 
-O proprietário escolhe, durante o cadastro ou alteração da loja, se deseja participar somente dos sorteios próprios ou integrar a fila geral compartilhada. A decisão fica registrada no cadastro e na auditoria do Administrador Geral. A troca vale apenas para novas emissões; cupons e lotes existentes preservam o grupo original. Lojas exclusivas nunca compartilham lotes com lojas participantes do grupo geral. A fila compartilhada só poderá fechar lotes e pagar prêmios depois que a regra de custeio e responsabilidade financeira dos prêmios estiver definida e implementada.
+O proprietário escolhe, durante o cadastro ou alteração da loja, se deseja participar somente dos sorteios próprios ou integrar a fila geral compartilhada. A decisão fica registrada no cadastro e na auditoria do Administrador Geral. A troca vale apenas para novas emissões; cupons e lotes existentes preservam o grupo original. Lojas exclusivas nunca compartilham lotes com lojas participantes do grupo geral. No sorteio geral, os cupons são reunidos em lotes comuns, mas cada um mantém a loja de origem. A plataforma paga integralmente o prêmio; a loja de origem é apenas o local de atendimento, validação e operação do resgate pela maquininha. A comissão de cada cupom é cobrada da respectiva loja conforme sua taxa configurada.
 
 ## 11.2 Comissão individual por loja
 
