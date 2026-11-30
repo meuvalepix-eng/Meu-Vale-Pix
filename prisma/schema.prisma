@@ -203,7 +203,7 @@ model Store {
   commissionRateBasisPoints Int
   couponDrawMode            CouponDrawMode @default(INDIVIDUAL)
   couponLimit              Int           @default(100)
-  /// Active configuration for future per-store coupon batches.
+  /// Active configuration for future individual batches; ignored for shared-mode stores.
   couponBatchSize          Int           @default(100)
   couponWinnersPerBatch    Int           @default(1)
   couponDrawRuleVersion    Int           @default(1)
@@ -686,7 +686,7 @@ model PrizePaymentBatchItem {
 
 
 model CouponQueueState {
-  /// "global" is retained for the read-only legacy queue; new queues use the store ID.
+  /// "global" is the active shared queue; store IDs identify isolated individual queues.
   id                    String   @id
   storeId               String?  @unique
   currentBatchId        String?
@@ -710,7 +710,7 @@ model CouponDrawConfig {
 
 model CouponBatch {
   id                         String            @id @default(cuid())
-  /// Null only for batches created by the historical global queue.
+  /// Null for batches in the shared global queue; individual batches reference their store.
   storeId                    String?
   sequenceNumber             Int
   status                     CouponBatchStatus @default(OPEN)
