@@ -128,16 +128,14 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
       },
     });
     storeIds.push(store.id);
-    const cashiers = await Promise.all(Array.from({ length: 4 }, async (_, index) => {
-      const id = `it-same-store-cashier-${suffix}-${index}`;
-      userIds.push(id);
-      await authPrisma.user.create({ data: { id, username: id, passwordHash: "integration-test", role: "CASHIER", storeId: store.id } });
-      return id;
-    }));
+    // Four physical terminals share the same single CASHIER account for this store.
+    const cashierId = `it-same-store-cashier-${suffix}`;
+    userIds.push(cashierId);
+    await authPrisma.user.create({ data: { id: cashierId, username: cashierId, passwordHash: "integration-test", role: "CASHIER", storeId: store.id } });
 
     const results = await Promise.allSettled(Array.from({ length: 40 }, (_, index) =>
       issueCoupon({
-        issuedById: cashiers[index % cashiers.length]!,
+        issuedById: cashierId,
         idempotencyKey: `it-same-store-race-${suffix}-${index}`,
         purchaseAmountCents: 3000,
       })
