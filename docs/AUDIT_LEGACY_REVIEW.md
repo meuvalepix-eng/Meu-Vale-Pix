@@ -129,10 +129,9 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 
 1. **Cobrança Pix da loja com resposta incerta:** os novos QR Codes estáticos não expiram após 30 minutos, e a conciliação procura pagamentos por referência externa. A documentação atual do Asaas descreve a criação do QR estático e a consulta dos pagamentos recebidos por `pixQrCodeId`, mas não documenta uma operação de leitura/listagem do QR estático por `externalReference`. Se o Asaas criou o QR e a resposta se perdeu antes de salvar o ID/payload, a aplicação não consegue reconstruir o QR não pago. A cobrança deve permanecer em estado incerto, bloquear uma nova cobrança para a mesma loja e exigir conciliação/manual com o provedor; não criar outro QR automaticamente. A confirmação de pagamento deve continuar sendo feita pelo webhook/consulta canônica do Asaas.
 2. **Transferência de prêmio FAILED:** o webhook consulta o estado canônico no Asaas e registra FAILED/CANCELLED; a conciliação automática não reenvia transferências. O histórico separado por tentativa, a autorização ADMIN, a consulta canônica de falha terminal, o bloqueio de concorrência e a proteção contra webhooks atrasados estão implementados nesta branch. O desenho e o comportamento atual estão registrados em `docs/COUPON_PAYOUT_FAILED_REVIEW.md`. Ainda falta validar o fluxo ponta a ponta no Asaas Sandbox.
-3. **Identificação física da maquininha:** a emissão registra usuário operacional e loja, mas a identidade persistente do equipamento ainda precisa ser definida sem prender o APK a uma loja.
-4. **Cobertura concorrente:** foram adicionados testes específicos de várias maquininhas da mesma loja disputando as últimas vagas. O workflow 46321162238 aprovou os testes PostgreSQL de integração, incluindo 40 solicitações simultâneas disputando 10 vagas e 1.000 emissões em 20 lojas.
-5. **Validação física da impressão:** o Kotlin compilou, mas ainda é necessário testar câmera, Bluetooth, papel 58 mm, impressão do cupom e comprovante de saque em hardware real.
-6. **Documentação histórica:** os documentos antigos foram identificados e sinalizados; alguns arquivos técnicos ainda devem ser classificados individualmente antes de qualquer exclusão.
+3. **Cobertura concorrente:** foram adicionados testes específicos de várias maquininhas da mesma loja disputando as últimas vagas. O workflow 46321162238 aprovou os testes PostgreSQL de integração, incluindo 40 solicitações simultâneas disputando 10 vagas e 1.000 emissões em 20 lojas.
+4. **Validação física da impressão:** o Kotlin compilou, mas ainda é necessário testar câmera, Bluetooth, papel 58 mm, impressão do cupom e comprovante de saque em hardware real.
+5. **Documentação histórica:** os documentos antigos foram identificados e sinalizados; alguns arquivos técnicos ainda devem ser classificados individualmente antes de qualquer exclusão.
 
 ## Limites desta etapa
 
@@ -158,3 +157,13 @@ A decisão de produto foi atualizada em 29/11/2026 e substitui a descrição ant
 - A plataforma custeia integralmente os prêmios em ambos os modelos; a loja de origem permanece como local de atendimento e validação.
 
 As seções anteriores que descrevem exclusivamente filas por loja ou a remoção definitiva da configuração global devem ser lidas como registro da etapa intermediária, não como regra operacional vigente. A fonte de verdade atual é `docs/IDEIAS_PLATAFORMA_BENEFICIOS.md`.
+
+
+## 11. Acesso operacional compartilhado por loja — atualização de 30/11/2026
+
+- O projeto está em desenvolvimento; não há contas operacionais de lojas criadas ou utilizadas na prática e não há histórico real de maquininhas a migrar.
+- Cada loja terá um único usuário operacional (`CASHIER`), criado pelo `STORE_ADMIN` no painel da própria loja.
+- O mesmo login e senha poderão ser usados simultaneamente em todas as maquininhas da loja. Não haverá cadastro, aprovação, pareamento nem identidade individual de aparelho.
+- O administrador da loja poderá alterar o login, a senha ou ambos diretamente no painel, sem aprovação externa. Se deixar a senha em branco na edição, a senha atual será mantida.
+- As alterações feitas nesta etapa existem somente no código da branch; não foram testadas em operação real nem em aparelhos físicos. Não há migração de contas reais a executar.
+- Permanecem as verificações básicas no servidor: senha armazenada com hash, conta ativa, vínculo com a loja e autorização por perfil.
