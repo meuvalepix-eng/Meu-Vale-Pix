@@ -9,58 +9,80 @@ export const dynamic = "force-dynamic";
 
 function authorized(request: NextRequest) {
   const expected = process.env.ASAAS_RECONCILIATION_TOKEN?.trim();
-  const received = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  const received = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "");
   if (!expected || expected.length < 32 || !received) return false;
   const a = Buffer.from(received), b = Buffer.from(expected);
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Recovers uncertain transfer POSTs by exact externalReference, then uses the same webhook processor. */
+/** Reconciles each stored provider attempt independently; this endpoint never creates transfers. */
 export async function POST(request: NextRequest) {
   if (!authorized(request)) return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
   const token = process.env.ASAAS_WEBHOOK_TOKEN?.trim();
   if (!token || token.length < 32) return NextResponse.json({ error: "Webhook Asaas não configurado." }, { status: 503 });
 
-  const rows = await authPrisma.couponPayout.findMany({
+  const attempts = await authPrisma.couponPayoutTransferAttempt.findMany({
     where: { status: { in: ["PROCESSING", "UNKNOWN"] } },
-    select: { id: true, externalReference: true, providerTransferId: true, requestedAt: true },
+    include: {
+      payout: { select: { id: true, status: true, providerTransferId: true } },
+    },
     orderBy: { requestedAt: "asc" },
     take: 100,
   });
 
   let checked = 0, recovered = 0, confirmed = 0, ambiguous = 0, errors = 0;
-  for (const payout of rows) {
+  for (const attempt of attempts) {
     checked++;
     try {
-      let transferId = payout.providerTransferId;
+      let transferId = attempt.providerTransferId;
       if (!transferId) {
-        if (!payout.requestedAt) { errors++; continue; }
+        if (!attempt.requestedAt) { errors++; continue; }
         const matches = await findAsaasTransfersByExternalReference({
-          externalReference: payout.externalReference,
-          requestedAt: payout.requestedAt,
+          externalReference: attempt.externalReference,
+          requestedAt: attempt.requestedAt,
         });
         if (matches.length > 1) {
           ambiguous++;
-          await authPrisma.couponPayout.updateMany({
-            where: { id: payout.id, providerTransferId: null },
-            data: { status: "UNKNOWN", providerStatus: "AMBIGUOUS_PROVIDER_MATCH" },
+          await authPrisma.couponPayoutTransferAttempt.updateMany({
+            where: { id: attempt.id, providerTransferId: null },
+            data: { status: "UNKNOWN", providerStatus: "AMBIGUOUS_PROVIDER_MATCH", lastReconciledAt: new Date() },
           });
           await authPrisma.auditEvent.create({
             data: {
               action: "COUPON_PAYOUT_PROVIDER_MATCH_AMBIGUOUS",
-              entityType: "CouponPayout", entityId: payout.id,
-              metadata: { matchCount: matches.length, provider: "ASAAS" },
+              entityType: "CouponPayoutTransferAttempt", entityId: attempt.id,
+              metadata: { payoutId: attempt.payoutId, attemptNumber: attempt.attemptNumber, matchCount: matches.length, provider: "ASAAS" },
             },
           });
           continue;
         }
         transferId = matches[0]?.id ?? null;
-        if (!transferId) continue;
-        const attached = await authPrisma.couponPayout.updateMany({
-          where: { id: payout.id, providerTransferId: null },
-          data: { providerTransferId: transferId, provider: "ASAAS", status: "PROCESSING" },
+        if (!transferId) {
+          await authPrisma.couponPayoutTransferAttempt.updateMany({
+            where: { id: attempt.id, providerTransferId: null, status: { in: ["PROCESSING", "UNKNOWN"] } },
+            data: { lastReconciledAt: new Date() },
+          });
+          continue;
+        }
+        const attached = await authPrisma.$transaction(async (tx) => {
+          const latest = await tx.couponPayoutTransferAttempt.findFirst({
+            where: { payoutId: attempt.payoutId },
+            orderBy: { attemptNumber: "desc" },
+            select: { id: true },
+          });
+          const result = await tx.couponPayoutTransferAttempt.updateMany({
+            where: { id: attempt.id, providerTransferId: null, status: { in: ["PROCESSING", "UNKNOWN"] } },
+            data: { providerTransferId: transferId, provider: "ASAAS", status: "PROCESSING", lastReconciledAt: new Date() },
+          });
+          if (result.count === 1 && latest?.id === attempt.id) {
+            await tx.couponPayout.updateMany({
+              where: { id: attempt.payoutId, status: { in: ["PROCESSING", "UNKNOWN"] } },
+              data: { providerTransferId: transferId, provider: "ASAAS", status: "PROCESSING" },
+            });
+          }
+          return result.count;
         });
-        if (attached.count !== 1) continue;
+        if (attached !== 1) continue;
         recovered++;
       }
 
@@ -70,7 +92,7 @@ export async function POST(request: NextRequest) {
         body: JSON.stringify({
           id: "platform_poll_" + randomUUID(),
           event: "TRANSFER_PENDING",
-          transfer: { id: transferId, externalReference: payout.externalReference },
+          transfer: { id: transferId, externalReference: attempt.externalReference },
         }),
       });
       const response = await processTransferWebhook(webhook);
