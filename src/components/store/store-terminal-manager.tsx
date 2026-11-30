@@ -73,11 +73,11 @@ export function StoreTerminalManager() {
             <input value={username} onChange={(event) => setUsername(event.target.value)} minLength={3} maxLength={24} autoComplete="username" required placeholder="Ex.: minha loja" />
           </label>
           <label>{access ? "Nova senha" : "Senha"}
-            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} maxLength={1024} autoComplete="new-password" required placeholder="Digite a senha" />
+            <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} maxLength={1024} autoComplete="new-password" required={!access} placeholder={access ? "Deixe em branco para manter a senha atual" : "Digite a senha"} />
           </label>
-          <p>Se alterar o login ou a senha, entre nas maquininhas usando os novos dados. O mesmo acesso funciona em todos os aparelhos da loja.</p>
+          <p>Para alterar somente o login, deixe a senha em branco. Se também quiser trocar a senha, informe a nova. Depois, entre nas maquininhas usando os novos dados. O mesmo acesso funciona em todos os aparelhos da loja.</p>
           <div className="round-actions">
-            <button type="submit" disabled={saving || !username.trim() || password.length < 6}>{saving ? "Salvando…" : access ? "Salvar alterações" : "Criar acesso"}</button>
+            <button type="submit" disabled={saving || !username.trim() || (!access && password.length < 6) || (password.length > 0 && password.length < 6)}>{saving ? "Salvando…" : access ? "Salvar alterações" : "Criar acesso"}</button>
             {access && <button type="button" disabled={saving} onClick={() => { setEditing(false); setUsername(access.username); setPassword(""); }}>Cancelar</button>}
           </div>
         </form>
