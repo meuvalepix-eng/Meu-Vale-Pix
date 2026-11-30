@@ -226,6 +226,8 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
           adminUserId: adminId,
           commissionRateBasisPoints: index === 0 ? 500 : 1000,
           couponDrawMode: "SHARED",
+          couponBatchSize: null,
+          couponWinnersPerBatch: null,
         },
       });
       storeIds.push(store.id);
