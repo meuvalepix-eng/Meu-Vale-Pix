@@ -1,4 +1,4 @@
-name: Build Meu Vale Pix Android App
+name: Build Meu Vale Pix Android test APK
 
 # Manual only: generate the APK once the project is declared complete.
 on:
@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: meu-vale-pix-android-release
+  group: meu-vale-pix-android-debug
   cancel-in-progress: false
 
 jobs:
@@ -33,7 +33,7 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Build release APK
+      - name: Build debug APK for device testing
         working-directory: ./android-app
         run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
@@ -42,7 +42,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Meu-Vale-Pix-Android-APK
+          name: Meu-Vale-Pix-Android-Debug-APK
           path: android-app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
