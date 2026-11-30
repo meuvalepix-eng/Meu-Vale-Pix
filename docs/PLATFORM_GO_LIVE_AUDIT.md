@@ -18,11 +18,14 @@ Atualizado em 2026-11-30. Documento de acompanhamento da branch `work/benefits-p
 
 O modelo envolve compras, emissão de cupons, sorteio e prêmio em dinheiro/Pix. A classificação jurídica e o formato permitido precisam ser avaliados por advogado brasileiro especializado e, se aplicável, pela autoridade competente. A regulamentação de promoções comerciais pode exigir autorização prévia e restringir a entrega de prêmios em dinheiro/Pix. Não ativar sorteios reais, cobranças comerciais associadas ou transferências de prêmios antes de obter orientação formal sobre o enquadramento específico do produto.
 
-### 2. Identidade e vínculo da maquininha — decisão de produto e segurança pendente
+### 2. Acesso em várias maquininhas — regra de produto definida
 
-O login autentica um usuário com papel `CASHIER` e vínculo a uma loja. O modelo Prisma inspecionado não contém entidade persistente de dispositivo/terminal nem vínculo de sessão a uma maquininha física. Assim, o código auditado comprova isolamento por usuário/perfil/loja, mas não comprova que uma conta esteja vinculada a um único aparelho ou terminal cadastrado.
+A conta operacional pertence ao usuário da loja, não ao aparelho. O administrador da loja cria o usuário operacional com login e senha; a mesma conta pode ser usada simultaneamente em várias maquininhas, inclusive dez ou mais, sem criar um usuário por aparelho.
 
-Antes da operação, decidir se uma loja poderá usar várias maquininhas e se cada uma terá cadastro, aprovação, revogação e identificação próprios. Só então especificar e implementar pareamento/registro de dispositivo, trilha de auditoria e política de troca de aparelho. Não presumir que o endereço MAC da impressora seja identidade confiável da maquininha.
+O login já cria uma nova sessão independente a cada autenticação. O modelo `Session` permite várias sessões para o mesmo `userId`, e o fluxo de login não revoga sessões anteriores ao entrar novamente. Portanto, o mesmo usuário pode manter sessões simultâneas em diferentes aparelhos. Foi acrescentado teste automatizado para cobrir dois logins simultâneos do mesmo usuário e a criação de tokens de sessão distintos.
+
+Não haverá cadastro, identidade, pareamento ou vínculo individual da maquininha com a plataforma. A autenticação identifica o usuário e sua loja; os cupons continuam vinculados à loja e registram o usuário que os emitiu. As permissões, o estado da conta, o estado da loja e os limites de emissão são verificados no servidor. Impressora Bluetooth, quando usada, é apenas um periférico local de impressão e não identidade da maquininha.
+
 
 ### 3. Homologação física do Android e impressão
 
