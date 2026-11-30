@@ -16,8 +16,15 @@ type CouponRow = {
   batch: { sequenceNumber: number; averagePurchaseAmountCents: number | null; status: string } | null;
   nearDeadline: boolean;
   payout: null | {
+    id: string;
     kind: string; method: string | null; status: string; amountCents: number;
     providerFailureReason: string | null; requestedAt: string | null; paidAt: string | null; updatedAt: string;
+    transferAttempts: {
+      id: string; attemptNumber: number; status: string; providerStatus: string | null;
+      providerFailureReason: string | null; providerTransferId: string | null;
+      requestedAt: string | null; paidAt: string | null; authorizedAt: string | null;
+      authorizationReason: string | null; authorizedBy: { username: string } | null;
+    }[];
   };
 };
 
