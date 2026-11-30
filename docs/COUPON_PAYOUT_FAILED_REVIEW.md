@@ -1,6 +1,6 @@
 # Revisão e reprocessamento seguro de prêmios Pix com falha
 
-Status: fundação de histórico de tentativas criada; fluxo de retry ainda pendente de implementação  
+Status: histórico por tentativa, webhook/conciliação por tentativa e endpoint de retry ADMIN implementados nesta branch; validação automatizada pendente  
 Branch: work/benefits-platform-cleanup  
 Escopo: transferências Pix de prêmios de cupons pela integração Asaas.
 
@@ -12,7 +12,10 @@ Escopo: transferências Pix de prêmios de cupons pela integração Asaas.
 - O estado `DONE` confirma o pagamento; `FAILED` ou `CANCELLED` registra falha e o motivo informado pelo provedor.
 - A conciliação automática procura somente solicitações `PROCESSING` e `UNKNOWN`. Ela recupera transferências incertas por referência externa e não cria novas transferências.
 - A consulta administrativa de cupons já exibe estado, valor, motivo de falha e datas da solicitação/pagamento.
-- O modelo atual `CouponPayout` possui unicidade por cupom (`couponId`), por chave de idempotência e por referência externa. Não existe fluxo administrativo de reprocessamento.
+- `CouponPayout` continua sendo o agregado único por cupom. `CouponPayoutTransferAttempt` guarda cada envio, com chave interna própria, ID de transferência, snapshot do destino e autorização ADMIN.
+- O início da transferência cria a tentativa 1 antes de chamar o Asaas. Webhook e conciliação localizam e atualizam a tentativa pelo `providerTransferId`; não usam a referência compartilhada para decidir qual tentativa atualizar.
+- A rota `POST /api/admin/coupon-payouts/:payoutId/retry` exige ADMIN ativo, motivo, tentativa anterior `FAILED`, ID de transferência e nova consulta canônica ao Asaas confirmando `FAILED` ou `CANCELLED`, valor, referência e destino.
+- O painel global de cupons exibe as tentativas e oferece ação de autorização quando a última tentativa está em falha terminal registrada. O servidor revalida tudo, independentemente da interface.
 
 ## 2. Regra de segurança
 
@@ -27,20 +30,20 @@ Uma nova tentativa só poderá ser autorizada quando:
 
 Estados incertos, ausência de resultado na busca, múltiplas correspondências ou indisponibilidade do Asaas devem permanecer bloqueados para reenvio e seguir para revisão manual.
 
-## 3. Modelo técnico recomendado antes de implementar
+## 3. Modelo de tentativas implementado
 
 Não reutilizar o mesmo ID de transferência nem sobrescrever os dados da tentativa anterior.
 
-Criar histórico de tentativas associado a `CouponPayout` (por exemplo, `CouponPayoutTransferAttempt`) com:
+A tabela `CouponPayoutTransferAttempt` associada a `CouponPayout` contém:
 - número sequencial por solicitação;
-- chave de idempotência e referência externa exclusivas por tentativa;
+- chave interna de idempotência exclusiva por tentativa e referência externa estável compartilhada com o prêmio;
 - provedor, ID da transferência, estado canônico e motivo de falha;
 - valor e snapshot do destino Pix (chave cifrada e máscara, seguindo o padrão atual);
 - datas de criação, envio, última conciliação e conclusão;
 - ADMIN que autorizou a nova tentativa e data/hora;
-- referência de auditoria para a tentativa anterior e para a decisão administrativa.
+- autorização ADMIN e motivo obrigatório registrados na própria tentativa e em auditoria.
 
-A solicitação `CouponPayout` permanece como registro agregado do prêmio. A tentativa original e todas as seguintes permanecem imutáveis como histórico operacional, exceto atualizações de conciliação do próprio estado daquela tentativa. Somente uma tentativa pode estar em estado não terminal por solicitação.
+A solicitação `CouponPayout` permanece como registro agregado do prêmio. A migration cria a tentativa 1 para cada pagamento já existente, preservando seus campos. O estado da tentativa é atualizado apenas pela resposta do provedor, webhook ou conciliação; os dados de autorização e o snapshot do destino não são sobrescritos. O bloqueio transacional por solicitação impede duas autorizações simultâneas.
 
 A identidade estável da intenção de negócio deve ser o ID de `CouponPayout`, preservado em todas as tentativas. Cada tentativa possui seu próprio ID interno e sua própria chave interna de idempotência. A documentação oficial atual do Asaas recomenda manter a mesma `externalReference` para todas as tentativas da mesma intenção de negócio; portanto, a referência externa permanece estável no nível de `CouponPayout` e é copiada para cada tentativa. Ela serve para correlação, não como garantia de idempotência nem como identificador exclusivo de uma tentativa. A conciliação deve priorizar o `providerTransferId` já associado à tentativa. Se precisar recuperar uma criação de resposta incerta pela referência compartilhada e encontrar mais de uma transferência candidata, o resultado é ambíguo e deve permanecer bloqueado para reenvio até revisão segura. A chave interna de idempotência é única por tentativa, mas não substitui a consulta do resultado anterior nem o bloqueio de concorrência. A restrição de uma única solicitação por cupom permanece.
 
@@ -51,8 +54,8 @@ A identidade estável da intenção de negócio deve ser o ID de `CouponPayout`,
 3. Se a tentativa anterior não estiver comprovadamente terminal, a ação de reenvio fica indisponível.
 4. Se houver falha terminal confirmada, o ADMIN pode solicitar uma nova tentativa após conferir valor e destino.
 5. O servidor revalida permissões, bloqueia a solicitação em transação, verifica a tentativa anterior e registra ator, motivo e nova tentativa.
-6. O envio ao Asaas usa uma nova chave de idempotência e uma nova referência externa.
-7. Webhook e conciliação atualizam somente a tentativa correspondente; o prêmio agregado só passa a `PAID` após confirmação canônica `DONE` e validação do destino.
+6. O envio ao Asaas usa uma nova chave interna de idempotência e a mesma `externalReference` estável do prêmio.
+7. Webhook e conciliação atualizam somente a tentativa correspondente; o prêmio agregado só passa a `PAID` após confirmação canônica `DONE` e validação do destino. Eventos de falha de tentativas antigas não rebaixam o estado de uma tentativa mais nova.
 8. Se duas ações administrativas concorrerem, somente uma poderá criar a próxima tentativa.
 
 A tela deve distinguir claramente:
