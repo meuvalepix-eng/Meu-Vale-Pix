@@ -1,6 +1,6 @@
 # Revisão e reprocessamento seguro de prêmios Pix com falha
 
-Status: desenho técnico pendente de implementação  
+Status: fundação de histórico de tentativas criada; fluxo de retry ainda pendente de implementação  
 Branch: work/benefits-platform-cleanup  
 Escopo: transferências Pix de prêmios de cupons pela integração Asaas.
 
@@ -42,7 +42,7 @@ Criar histórico de tentativas associado a `CouponPayout` (por exemplo, `CouponP
 
 A solicitação `CouponPayout` permanece como registro agregado do prêmio. A tentativa original e todas as seguintes permanecem imutáveis como histórico operacional, exceto atualizações de conciliação do próprio estado daquela tentativa. Somente uma tentativa pode estar em estado não terminal por solicitação.
 
-A identidade estável da intenção de negócio deve ser o ID de `CouponPayout`, preservado em todas as tentativas. Cada envio ao provedor também precisa de um identificador de tentativa próprio. Para `externalReference`, usar um formato rastreável que contenha o ID estável da solicitação e o número da tentativa (por exemplo, `payout-<id>-attempt-<n>`), pois a conciliação atual pesquisa por referência exata e considera múltiplas transferências com a mesma referência como ambíguas. A referência por tentativa não deve ser tratada como garantia de idempotência do Asaas. A chave interna de idempotência também é única por tentativa; a restrição de unicidade não substitui a verificação do resultado anterior. A restrição de uma única solicitação por cupom permanece.
+A identidade estável da intenção de negócio deve ser o ID de `CouponPayout`, preservado em todas as tentativas. Cada tentativa possui seu próprio ID interno e sua própria chave interna de idempotência. A documentação oficial atual do Asaas recomenda manter a mesma `externalReference` para todas as tentativas da mesma intenção de negócio; portanto, a referência externa permanece estável no nível de `CouponPayout` e é copiada para cada tentativa. Ela serve para correlação, não como garantia de idempotência nem como identificador exclusivo de uma tentativa. A conciliação deve priorizar o `providerTransferId` já associado à tentativa. Se precisar recuperar uma criação de resposta incerta pela referência compartilhada e encontrar mais de uma transferência candidata, o resultado é ambíguo e deve permanecer bloqueado para reenvio até revisão segura. A chave interna de idempotência é única por tentativa, mas não substitui a consulta do resultado anterior nem o bloqueio de concorrência. A restrição de uma única solicitação por cupom permanece.
 
 ## 4. Fluxo administrativo proposto
 
@@ -81,7 +81,8 @@ A tela deve distinguir claramente:
 
 - Este documento registra o desenho de segurança; não implementa reprocessamento.
 - Nenhuma transferência Pix é disparada por esta revisão.
-- Não se deve liberar uma nova tentativa até implementar o histórico de tentativas, a autorização ADMIN, a conciliação por tentativa e os testes acima.
+- A tabela `CouponPayoutTransferAttempt` e sua migração de backfill foram criadas para preservar a tentativa original de cada prêmio; as rotas atuais ainda não foram migradas para operar por essa tabela.
+- Não se deve liberar uma nova tentativa até implementar a autorização ADMIN, a conciliação por tentativa, a proteção contra webhooks antigos e os testes acima.
 - Não executar deploy, migration em produção, nem alterar secrets sem autorização explícita.
 
 
@@ -92,8 +93,8 @@ Consulta realizada em 29/11/2026 à documentação oficial de transferências e 
 - A criação de transferência Pix usa `POST /v3/transfers`; `externalReference` é documentada como vínculo entre a transferência e o identificador do sistema.
 - O Asaas recomenda guardar o ID retornado e acompanhar a operação por webhooks. Os eventos de transferência podem chegar fora de uma sequência obrigatória e a entrega é pelo menos uma vez.
 - A documentação de retries alerta que timeout ou falha de comunicação não provam que a operação não foi criada; antes de repetir, é necessário consultar o resultado anterior e impedir execuções concorrentes.
-- A documentação consultada não estabelece que `externalReference` funcione como chave de idempotência que impeça duas transferências. Portanto, o sistema não pode depender desse campo como trava contra duplicidade.
-- Para a conciliação por referência exata já existente neste projeto, cada tentativa precisa ser localizável sem confundir transferências antigas e novas. O identificador da intenção de negócio permanece estável internamente; a referência enviada ao Asaas identifica a tentativa específica.
+- A documentação recomenda reutilizar a mesma `externalReference` para tentativas da mesma intenção de negócio, mas não afirma que esse campo impeça a criação de transferências duplicadas.
+- Como a referência externa é estável e pode aparecer em mais de uma transferência ao longo do histórico, ela não identifica uma tentativa isoladamente. O sistema deve manter um registro interno por tentativa e associar o ID retornado pelo Asaas à tentativa correta. Se uma busca por referência retornar múltiplas candidatas sem forma inequívoca de associação, o estado permanece inconclusivo e não pode liberar novo envio.
 
 Fontes oficiais:
 - https://docs.asaas.com/docs/transferencia-para-contas-de-outra-instituicao-pix-ted
