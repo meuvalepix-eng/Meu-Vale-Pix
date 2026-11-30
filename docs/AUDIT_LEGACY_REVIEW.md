@@ -142,3 +142,19 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 - Nenhum APK foi gerado.
 - A branch ainda não foi integrada à main.
 - O reprocessamento administrativo de prêmios Pix com falha continua não implementado; o desenho seguro está documentado em `docs/COUPON_PAYOUT_FAILED_REVIEW.md`.
+
+
+## 10. Atualização funcional — filas individuais e compartilhadas
+
+A decisão de produto foi atualizada em 29/11/2026 e substitui a descrição anterior de filas exclusivamente por loja:
+
+- Cada loja passa a ter uma modalidade explícita: `INDIVIDUAL` ou `SHARED`.
+- A fila individual continua isolada e mantém tamanho e ganhadores configurados por loja.
+- A fila compartilhada reúne cupons de todas as lojas que optaram por ela. Seu tamanho e número de ganhadores são definidos em uma tela global separada do Administrador Geral, nunca no cadastro individual da loja nem por valores fixos no código.
+- A implementação compartilhada recupera a base histórica da fila global do commit `72afbe65510eed72a88dc60407cee1f696c45ca1`.
+- A configuração global começa sem valor operacional; enquanto o Administrador Geral não a definir, a emissão compartilhada é bloqueada com mensagem explícita.
+- A regra de prêmio é idêntica nos dois modelos: soma dos valores de compra dos cupons do lote dividida pela quantidade de cupons. Cada ganhador recebe individualmente a média integral; a quantidade de ganhadores não divide o valor.
+- A comissão continua sendo calculada por cupom, conforme a loja de origem, e não participa do cálculo do prêmio.
+- A plataforma custeia integralmente os prêmios em ambos os modelos; a loja de origem permanece como local de atendimento e validação.
+
+As seções anteriores que descrevem exclusivamente filas por loja ou a remoção definitiva da configuração global devem ser lidas como registro da etapa intermediária, não como regra operacional vigente. A fonte de verdade atual é `docs/IDEIAS_PLATAFORMA_BENEFICIOS.md`.
