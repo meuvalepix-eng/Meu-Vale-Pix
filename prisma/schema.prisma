@@ -203,9 +203,9 @@ model Store {
   commissionRateBasisPoints Int
   couponDrawMode            CouponDrawMode @default(INDIVIDUAL)
   couponLimit              Int           @default(100)
-  /// Active configuration for future individual batches; ignored for shared-mode stores.
-  couponBatchSize          Int           @default(100)
-  couponWinnersPerBatch    Int           @default(1)
+  /// Individual batch settings; null for stores that participate in the shared queue.
+  couponBatchSize          Int?          @default(100)
+  couponWinnersPerBatch    Int?          @default(1)
   couponDrawRuleVersion    Int           @default(1)
   outstandingCouponCount   Int           @default(0)
   adminUserId              String        @unique
