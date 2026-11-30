@@ -267,7 +267,7 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     expect(members).toHaveLength(4);
     expect(new Set(members.map((member) => member.storeId))).toEqual(new Set(sharedStoreIds));
     expect(members.filter((member) => member.status === "WINNER")).toHaveLength(2);
-    expect(members.map((member) => member.commissionRateBasisPoints).sort()).toEqual([500, 500, 1000, 1000]);
+    expect(members.map((member) => member.commissionRateBasisPoints).sort((left, right) => left - right)).toEqual([500, 500, 1000, 1000]);
 
     const queue = await authPrisma.couponQueueState.findUniqueOrThrow({ where: { id: "global" } });
     const nextBatch = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: queue.currentBatchId! } });
