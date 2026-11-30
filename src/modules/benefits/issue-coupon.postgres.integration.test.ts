@@ -21,6 +21,9 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
   const storeIds: string[] = [];
   const loadTestStoreIds: string[] = [];
   const userIds: string[] = [];
+  const sharedStoreIds: string[] = [];
+  const sharedBatchIds: string[] = [];
+  let priorSharedConfig: { batchSize: number; winnersPerBatch: number; version: number; updatedById: string | null } | null | undefined;
 
   beforeAll(async () => {
     await authPrisma.$connect();
@@ -32,6 +35,16 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
       await authPrisma.couponBatch.deleteMany({ where: { storeId: { in: storeIds } } });
       await authPrisma.couponQueueState.deleteMany({ where: { storeId: { in: storeIds } } });
       await authPrisma.store.deleteMany({ where: { id: { in: storeIds } } });
+    }
+    if (sharedBatchIds.length) await authPrisma.couponBatch.deleteMany({ where: { id: { in: sharedBatchIds } } });
+    if (sharedStoreIds.length) {
+      await authPrisma.coupon.deleteMany({ where: { storeId: { in: sharedStoreIds } } });
+      await authPrisma.store.deleteMany({ where: { id: { in: sharedStoreIds } } });
+    }
+    if (sharedBatchIds.length || sharedStoreIds.length) {
+      await authPrisma.couponQueueState.updateMany({ where: { id: "global" }, data: { currentBatchId: null, currentBatchSequence: 1, currentBatchCount: 0, nextBatchSequence: 1 } });
+      if (priorSharedConfig === null) await authPrisma.couponDrawConfig.deleteMany({ where: { id: "global" } });
+      else if (priorSharedConfig) await authPrisma.couponDrawConfig.upsert({ where: { id: "global" }, create: { id: "global", ...priorSharedConfig }, update: priorSharedConfig });
     }
     if (userIds.length) {
       await authPrisma.auditEvent.deleteMany({ where: { actorId: { in: userIds } } });
@@ -187,6 +200,80 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
       });
     }
     expect(await authPrisma.coupon.count({ where: { batchId: nextBatch.id, status: "WINNER" } })).toBe(2);
+  });
+
+  it("mixes coupons from shared stores and pays every winner the same average purchase amount", async () => {
+    const previousQueue = await authPrisma.couponQueueState.findUnique({ where: { id: "global" } });
+    expect(previousQueue?.currentBatchId ?? null).toBeNull();
+    priorSharedConfig = await authPrisma.couponDrawConfig.findUnique({ where: { id: "global" } }).then((value) => value
+      ? { batchSize: value.batchSize, winnersPerBatch: value.winnersPerBatch, version: value.version, updatedById: value.updatedById }
+      : null);
+    await authPrisma.couponDrawConfig.upsert({
+      where: { id: "global" },
+      create: { id: "global", batchSize: 4, winnersPerBatch: 2, version: 1 },
+      update: { batchSize: 4, winnersPerBatch: 2, version: { increment: 1 } },
+    });
+
+    const storeAndCashier: Array<{ storeId: string; cashierId: string }> = [];
+    for (let index = 0; index < 2; index += 1) {
+      const adminId = `it-shared-admin-${suffix}-${index}`;
+      const cashierId = `it-shared-cashier-${suffix}-${index}`;
+      userIds.push(adminId, cashierId);
+      await authPrisma.user.create({ data: { id: adminId, username: adminId, passwordHash: "integration-test", role: "STORE_ADMIN" } });
+      const store = await authPrisma.store.create({
+        data: {
+          name: `Shared Queue Integration Store ${index}`,
+          adminUserId: adminId,
+          commissionRateBasisPoints: index === 0 ? 500 : 1000,
+          couponDrawMode: "SHARED",
+        },
+      });
+      storeIds.push(store.id);
+      sharedStoreIds.push(store.id);
+      await authPrisma.user.create({ data: { id: cashierId, username: cashierId, passwordHash: "integration-test", role: "CASHIER", storeId: store.id } });
+      storeAndCashier.push({ storeId: store.id, cashierId });
+    }
+
+    const amounts = [1000, 3000, 5000, 9000];
+    const results = [];
+    for (let index = 0; index < amounts.length; index += 1) {
+      if (index === 1) {
+        await authPrisma.couponDrawConfig.update({
+          where: { id: "global" },
+          data: { batchSize: 5, winnersPerBatch: 1, version: { increment: 1 } },
+        });
+      }
+      const origin = storeAndCashier[index % storeAndCashier.length]!;
+      results.push(await issueCoupon({
+        issuedById: origin.cashierId,
+        idempotencyKey: `it-shared-queue-${suffix}-${index}`,
+        purchaseAmountCents: amounts[index]!,
+      }));
+    }
+
+    const completed = results[3]!;
+    expect(completed.batch?.status).toBe("DRAWN");
+    expect(completed.batch?.batchSize).toBe(4);
+    expect(completed.batch?.winnersPerBatch).toBe(2);
+    expect(completed.batch?.averagePurchaseAmountCents).toBe(4500);
+    sharedBatchIds.push(completed.batch!.id);
+
+    const members = await authPrisma.coupon.findMany({
+      where: { batchId: completed.batch!.id },
+      select: { storeId: true, status: true, purchaseAmountCents: true, commissionRateBasisPoints: true },
+    });
+    expect(members).toHaveLength(4);
+    expect(new Set(members.map((member) => member.storeId))).toEqual(new Set(sharedStoreIds));
+    expect(members.filter((member) => member.status === "WINNER")).toHaveLength(2);
+    expect(members.map((member) => member.commissionRateBasisPoints).sort()).toEqual([500, 500, 1000, 1000]);
+
+    const queue = await authPrisma.couponQueueState.findUniqueOrThrow({ where: { id: "global" } });
+    const nextBatch = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: queue.currentBatchId! } });
+    sharedBatchIds.push(nextBatch.id);
+    expect(nextBatch.storeId).toBeNull();
+    expect(nextBatch.batchSize).toBe(5);
+    expect(nextBatch.winnersPerBatch).toBe(1);
+    expect(nextBatch.ruleVersion).toBe(2);
   });
 
   it("issues 1,000 coupons concurrently across 20 independent stores without duplicates or lost slots", async () => {
