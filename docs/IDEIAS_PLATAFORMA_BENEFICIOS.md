@@ -79,6 +79,8 @@ Exemplo: se 100 cupons somarem R$ 5.000,00, a média será R$ 50,00. Com um ganh
 
 A comissão da loja não participa dessa conta em nenhuma etapa. Ela é calculada separadamente sobre o valor de cada compra, conforme o percentual daquela loja, e representa obrigação financeira da loja perante a plataforma. Não é contribuição para o prêmio e não altera a média.
 
+**Não existe multiplicador ou fator adicional no cálculo do prêmio.** O único cálculo é a média aritmética do lote: soma dos valores das participações dividida pela quantidade de participações.
+
 A plataforma custeia e paga integralmente cada prêmio nos dois modelos.
 
 ## 6. Maquininha e resgate
