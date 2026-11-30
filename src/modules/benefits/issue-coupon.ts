@@ -344,7 +344,7 @@ export async function issueCoupon(input: {
           winnersPerBatch: store.couponWinnersPerBatch,
           version: store.couponDrawRuleVersion,
         };
-        if (rule.batchSize < 1 || rule.winnersPerBatch < 1 || rule.winnersPerBatch > rule.batchSize) {
+        if (!rule.batchSize || !rule.winnersPerBatch || rule.batchSize < 1 || rule.winnersPerBatch < 1 || rule.winnersPerBatch > rule.batchSize) {
           throw new Error("COUPON_STORE_DRAW_CONFIG_INVALID");
         }
         const firstBatch = await tx.couponBatch.create({
@@ -457,7 +457,7 @@ export async function issueCoupon(input: {
           winnersPerBatch: store.couponWinnersPerBatch,
           version: store.couponDrawRuleVersion,
         };
-        if (nextRule.batchSize < 1 || nextRule.winnersPerBatch < 1 || nextRule.winnersPerBatch > nextRule.batchSize) {
+        if (!nextRule.batchSize || !nextRule.winnersPerBatch || nextRule.batchSize < 1 || nextRule.winnersPerBatch < 1 || nextRule.winnersPerBatch > nextRule.batchSize) {
           throw new Error("COUPON_STORE_DRAW_CONFIG_INVALID");
         }
         const nextBatch = await tx.couponBatch.create({
