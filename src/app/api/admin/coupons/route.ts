@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
           redeemedAt: true, storeClaimedAt: true,
           store: { select: { id: true, name: true } },
           batch: { select: { sequenceNumber: true, averagePurchaseAmountCents: true, status: true } },
-          payout: { select: { kind: true, method: true, status: true, amountCents: true, providerFailureReason: true, requestedAt: true, paidAt: true, updatedAt: true } },
+          payout: { select: { id: true, kind: true, method: true, status: true, amountCents: true, providerFailureReason: true, requestedAt: true, paidAt: true, updatedAt: true, transferAttempts: { orderBy: { attemptNumber: "asc" }, select: { id: true, attemptNumber: true, status: true, providerStatus: true, providerFailureReason: true, providerTransferId: true, requestedAt: true, paidAt: true, authorizedAt: true, authorizationReason: true, authorizedBy: { select: { username: true } } } } } },
         },
       }),
     ]);
@@ -63,6 +63,12 @@ export async function GET(request: NextRequest) {
           requestedAt: coupon.payout.requestedAt?.toISOString() ?? null,
           paidAt: coupon.payout.paidAt?.toISOString() ?? null,
           updatedAt: coupon.payout.updatedAt.toISOString(),
+          transferAttempts: coupon.payout.transferAttempts.map((attempt) => ({
+            ...attempt,
+            requestedAt: attempt.requestedAt?.toISOString() ?? null,
+            paidAt: attempt.paidAt?.toISOString() ?? null,
+            authorizedAt: attempt.authorizedAt?.toISOString() ?? null,
+          })),
         } : null,
       })),
     }, { headers });
