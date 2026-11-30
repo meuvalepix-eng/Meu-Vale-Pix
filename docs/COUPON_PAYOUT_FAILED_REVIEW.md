@@ -1,6 +1,6 @@
 # Revisão e reprocessamento seguro de prêmios Pix com falha
 
-Status: histórico por tentativa, webhook/conciliação por tentativa e endpoint de retry ADMIN implementados nesta branch; validação automatizada pendente  
+Status: histórico por tentativa, webhook/conciliação por tentativa e endpoint de retry ADMIN implementados nesta branch; validação automatizada concluída com sucesso no workflow 46414866826  
 Branch: work/benefits-platform-cleanup  
 Escopo: transferências Pix de prêmios de cupons pela integração Asaas.
 
@@ -47,7 +47,7 @@ A solicitação `CouponPayout` permanece como registro agregado do prêmio. A mi
 
 A identidade estável da intenção de negócio deve ser o ID de `CouponPayout`, preservado em todas as tentativas. Cada tentativa possui seu próprio ID interno e sua própria chave interna de idempotência. A documentação oficial atual do Asaas recomenda manter a mesma `externalReference` para todas as tentativas da mesma intenção de negócio; portanto, a referência externa permanece estável no nível de `CouponPayout` e é copiada para cada tentativa. Ela serve para correlação, não como garantia de idempotência nem como identificador exclusivo de uma tentativa. A conciliação deve priorizar o `providerTransferId` já associado à tentativa. Se precisar recuperar uma criação de resposta incerta pela referência compartilhada e encontrar mais de uma transferência candidata, o resultado é ambíguo e deve permanecer bloqueado para reenvio até revisão segura. A chave interna de idempotência é única por tentativa, mas não substitui a consulta do resultado anterior nem o bloqueio de concorrência. A restrição de uma única solicitação por cupom permanece.
 
-## 4. Fluxo administrativo proposto
+## 4. Fluxo administrativo implementado
 
 1. O ADMIN abre o prêmio com falha e vê o histórico completo das tentativas.
 2. O sistema consulta o Asaas e apresenta o estado canônico mais recente; a interface não pode aceitar um estado digitado pelo operador.
@@ -82,10 +82,10 @@ A tela deve distinguir claramente:
 
 ## 6. Limites e pendências
 
-- Este documento registra o desenho de segurança; não implementa reprocessamento.
-- Nenhuma transferência Pix é disparada por esta revisão.
-- A tabela `CouponPayoutTransferAttempt` e sua migração de backfill foram criadas para preservar a tentativa original de cada prêmio; as rotas atuais ainda não foram migradas para operar por essa tabela.
-- Não se deve liberar uma nova tentativa até implementar a autorização ADMIN, a conciliação por tentativa, a proteção contra webhooks antigos e os testes acima.
+- O histórico por tentativa, a autorização ADMIN, a conciliação por tentativa, a proteção contra webhooks atrasados e a interface de retry estão implementados nesta branch.
+- O workflow 46414866826 concluiu com sucesso as verificações automatizadas da branch, incluindo TypeScript, testes, lint, migrations em PostgreSQL limpo, integração PostgreSQL, build de produção e compilação Kotlin Android (sem empacotar APK).
+- A aprovação automatizada não substitui testes ponta a ponta com Asaas Sandbox nem validação operacional em ambiente controlado.
+- Nenhuma transferência Pix real foi disparada durante o desenvolvimento/testes.
 - Não executar deploy, migration em produção, nem alterar secrets sem autorização explícita.
 
 
