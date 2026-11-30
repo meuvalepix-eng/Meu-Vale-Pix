@@ -157,4 +157,21 @@ describe("ADMIN coupon payout retry route", () => {
     expect(response.status).toBe(403);
     expect(mocks.getSessionUser).not.toHaveBeenCalled();
   });
+
+  it("keeps the authorized attempt processing after an ambiguous provider timeout and never blindly resends", async () => {
+    mocks.createTransfer.mockRejectedValueOnce(new Error("network timeout after request was sent"));
+    const response = await POST(request({ reason: "Falha terminal confirmada pelo suporte" }), {
+      params: Promise.resolve({ payoutId: "payout-1" }),
+    });
+    expect(response.status).toBe(502);
+    expect(mocks.attemptCreate).toHaveBeenCalledTimes(1);
+    expect(mocks.createTransfer).toHaveBeenCalledTimes(1);
+    expect(mocks.attemptUpdateMany).not.toHaveBeenCalled();
+    // The durable reservation is created before the provider call; an unknown
+    // HTTP outcome must remain PROCESSING and must not trigger a blind resend.
+    expect(mocks.payoutUpdate).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ status: "PROCESSING", providerTransferId: null }),
+    }));
+  });
+
 });
