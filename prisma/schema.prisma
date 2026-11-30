@@ -714,8 +714,8 @@ model CouponBatch {
   storeId                    String?
   sequenceNumber             Int
   status                     CouponBatchStatus @default(OPEN)
-  batchSize                  Int               @default(100)
-  winnersPerBatch            Int               @default(1)
+  batchSize                  Int
+  winnersPerBatch            Int
   ruleVersion                Int               @default(1)
   totalPurchaseAmountCents   BigInt?
   averagePurchaseAmountCents Int?
