@@ -4,7 +4,7 @@ Atualizado em 2026-11-30. Documento de acompanhamento da branch `work/benefits-p
 
 ## Estado comprovado nesta revisão
 
-- O workflow de qualidade e o workflow de compilação Kotlin concluíram com sucesso no commit `8dbe393f922191c31973a58d14310d0a3fec9448`.
+- O workflow de qualidade associado ao commit atual `ccd131de257cdc000d54fb74fce11829cee542e5` concluiu com sucesso (run `46481880105`). Esse resultado confirma as verificações automatizadas executadas pelo workflow, não homologação em produção.
 - O workflow Android de qualidade compila Kotlin, mas não empacota APK.
 - O fluxo manual `.github/workflows/build-unified-apk.yml` produz APK `debug` para teste; não é release assinado para distribuição.
 - O manifesto Android declara Bluetooth clássico e a permissão `BLUETOOTH_CONNECT` para Android 12 ou superior. A aplicação lista impressoras pareadas, não faz descoberta Bluetooth.
@@ -20,7 +20,7 @@ O modelo envolve compras, emissão de cupons, sorteio e prêmio em dinheiro/Pix.
 
 ### 2. Acesso em várias maquininhas — regra de produto definida
 
-A conta operacional pertence à loja, não ao aparelho. O administrador da loja cria um único usuário operacional com login e senha; a mesma conta pode ser usada simultaneamente em várias maquininhas, inclusive dez ou mais, sem criar um usuário por aparelho. No painel da loja, ele pode alterar o login e a senha diretamente, sem aprovação externa ou cadastro de aparelho.
+A conta operacional pertence à loja, não ao aparelho. O administrador da loja cria um único usuário operacional com login e senha; a mesma conta pode ser usada simultaneamente em várias maquininhas, sem criar um usuário por aparelho. O projeto ainda está em desenvolvimento: não existem contas operacionais reais criadas nem histórico prático para migrar. As mudanças descritas estão somente no código. No painel da loja, ele pode alterar o login e a senha diretamente, sem aprovação externa ou cadastro de aparelho.
 
 O login já cria uma nova sessão independente a cada autenticação. O modelo `Session` permite várias sessões para o mesmo `userId`, e o fluxo de login não revoga sessões anteriores ao entrar novamente. Portanto, o mesmo usuário pode manter sessões simultâneas em diferentes aparelhos. Foi acrescentado teste automatizado para cobrir dois logins simultâneos do mesmo usuário e a criação de tokens de sessão distintos. A tela e as rotas de gestão foram ajustadas para criar um único acesso operacional por loja e permitir a alteração simples do login e da senha. A rota de criação impede cadastrar um segundo acesso operacional para a mesma loja.
 
