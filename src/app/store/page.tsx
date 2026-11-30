@@ -42,9 +42,9 @@ export default async function StorePage() {
               <p>Situação: <strong>{store.status === "ACTIVE" ? "Ativa" : store.status === "BLOCKED" ? "Bloqueada" : "Pendente"}</strong></p>
               <div className="round-options">
                 <article className="round-option"><strong>{store.couponLimit}</strong><br />Limite de cupons por ciclo</article>
-                <article className="round-option"><strong>{store._count.users}</strong><br />Acessos vinculados</article>
+                <article className="round-option"><strong>1</strong><br />Login operacional compartilhado entre as maquininhas</article>
               </div>
-              <p>O cadastro da loja e as regras comerciais são administrados pela plataforma. Os acessos operacionais e as maquininhas são gerenciados nesta área.</p>
+              <p>O cadastro da loja e as regras comerciais são administrados pela plataforma. O login operacional é gerenciado nesta área e pode ser usado em todas as maquininhas da loja.</p>
               <h2>Grupo de cupons da loja</h2>
               {activeGroup && queue ? (
                 <div className="round-options">
