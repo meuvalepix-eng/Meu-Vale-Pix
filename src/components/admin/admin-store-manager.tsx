@@ -20,7 +20,7 @@ type Store = {
 
 const emptyForm = {
   name: "", adminFullName: "", username: "", password: "", whatsapp: "",
-  couponDrawMode: "INDIVIDUAL", couponBatchSize: "", couponWinnersPerBatch: "", couponLimit: "100", commissionPercent: "", storePixKey: "", storePixKeyType: "CPF", storePixKeyOwnershipConfirmed: false,
+  couponDrawMode: "", couponBatchSize: "", couponWinnersPerBatch: "", couponLimit: "100", commissionPercent: "", storePixKey: "", storePixKeyType: "CPF", storePixKeyOwnershipConfirmed: false,
 };
 
 export function AdminStoreManager() {
@@ -107,6 +107,7 @@ export function AdminStoreManager() {
     const batchSize = Number(form.couponBatchSize);
     const winners = Number(form.couponWinnersPerBatch);
     const commissionPercent = Number(form.commissionPercent.trim().replace(",", "."));
+    if (form.couponDrawMode !== "INDIVIDUAL" && form.couponDrawMode !== "SHARED") { setError("Confirme com o proprietário e selecione a modalidade de sorteio da loja."); return; }
     if (!Number.isFinite(commissionPercent) || commissionPercent < 0.01 || commissionPercent > 100 || Math.abs(commissionPercent * 100 - Math.round(commissionPercent * 100)) > 0.000001) { setError("Informe uma comissão entre 0,01% e 100%, com até duas casas decimais."); return; }
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100000) {
       setError("Informe um limite válido de cupons."); return;
@@ -163,7 +164,8 @@ export function AdminStoreManager() {
         <input type="number" inputMode="decimal" min="0.01" max="100" step="0.01" placeholder="Ex.: 5,00" value={form.commissionPercent} onChange={(event) => setForm({ ...form, commissionPercent: event.target.value })} required />
       </label>
       <label>Modalidade de sorteio da loja
-        <select value={form.couponDrawMode} onChange={(event) => setForm({ ...form, couponDrawMode: event.target.value as "INDIVIDUAL" | "SHARED" })}>
+        <select value={form.couponDrawMode} onChange={(event) => setForm({ ...form, couponDrawMode: event.target.value })} required>
+          <option value="">Selecione conforme a escolha do proprietário</option>
           <option value="INDIVIDUAL">Sorteio individual — somente esta loja</option>
           <option value="SHARED">Sorteio compartilhado — fila geral</option>
         </select>
