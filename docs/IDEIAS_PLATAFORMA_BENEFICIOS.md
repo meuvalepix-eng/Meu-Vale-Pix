@@ -1,6 +1,6 @@
 # Especificação funcional vigente — Meu Vale Pix
 
-> **Documento operacional atual — 29/11/2026.** Esta especificação substitui as decisões antigas de fila global, lotes misturando lojas e aprovação econômica obrigatória. O texto anterior foi preservado em [arquivo histórico](archive/IDEIAS_PLATAFORMA_BENEFICIOS_HISTORICO.md).
+> **Documento operacional atual — 29/11/2026.** Esta especificação substitui as decisões anteriores de fila única ou exclusivamente por loja. O texto anterior foi preservado em [arquivo histórico](archive/IDEIAS_PLATAFORMA_BENEFICIOS_HISTORICO.md).
 
 ## 1. Objetivo
 
@@ -42,16 +42,25 @@ Não existe aprovação prévia obrigatória de combinações econômicas. A con
 
 A comissão é calculada em centavos. Se a taxa de um cupom arredondar para zero centavo, esse cupom não gera saldo a cobrar e não consome vagas do contador financeiro de cupons pendentes. Somente cupons com valor positivo devido à plataforma entram na cobrança.
 
-## 4. Lotes e filas por loja
+## 4. Modalidades de sorteio e formação dos lotes
 
-- Cada loja possui fila, contador e lotes independentes.
-- Todas as maquininhas da mesma loja compartilham a fila e a configuração daquela loja.
-- Cupons de lojas diferentes nunca entram no mesmo lote.
-- O fechamento do lote é transacional e ocorre quando a quantidade configurada de cupons daquela loja é atingida.
-- O servidor escolhe a quantidade configurada de ganhadores, sem repetição de cupom.
-- O prêmio por ganhador é calculado com base na média das compras do lote, conforme a regra gravada no snapshot do lote.
+Cada loja escolhe no cadastro, com confirmação do proprietário, uma das duas modalidades:
+
+- **Sorteio exclusivo da loja:** mantém a fila própria. Somente cupons daquela loja formam seus lotes e participam de seus sorteios.
+- **Sorteio geral compartilhado:** os cupons da loja entram na fila comum de todas as lojas que também escolheram essa modalidade. O lote pode ser completado por vendas de estabelecimentos diferentes; nenhuma loja precisa atingir sozinha a quantidade configurada.
+
+Regras operacionais comuns:
+
+- A modalidade é configurada pelo Administrador Geral no cadastro/edição da loja e deve ser registrada em auditoria.
+- Todas as maquininhas de uma loja seguem a modalidade vigente da loja.
+- Cupons de lojas exclusivas nunca se misturam com cupons da fila compartilhada.
+- Cada cupom preserva sua loja de origem, operador, valor, comissão e modalidade/grupo de sorteio no momento da emissão.
+- A mudança de modalidade não move cupons já emitidos nem altera lotes abertos. Ela vale somente para novos cupons, a partir do próximo lote compatível; lotes em andamento terminam com os participantes e regras originais.
+- O fechamento do lote é transacional. No modo exclusivo, a contagem é por loja; no modo compartilhado, a contagem é global entre as lojas participantes.
+- O servidor escolhe a quantidade configurada de ganhadores, sem repetição de cupom, e grava o resultado e o snapshot das regras.
+- O valor do prêmio e a responsabilidade financeira por seu pagamento precisam ter uma regra explícita para o modo compartilhado. **O sorteio compartilhado não pode ser ativado em produção enquanto essa regra não estiver definida e implementada**, pois o fluxo atual vincula o pagamento à loja de origem do cupom vencedor.
 - A emissão é idempotente: repetir uma solicitação por falha de rede não cria cupom duplicado.
-- A concorrência é serializada dentro da loja, sem bloquear desnecessariamente outras lojas.
+- A concorrência deve ser serializada por fila/grupo, sem bloquear desnecessariamente filas independentes.
 
 ## 5. Maquininha — experiência operacional obrigatória
 
@@ -113,7 +122,7 @@ O saque administrativo de prêmio expirado é separado do resgate feito pela maq
 O painel geral deve permitir:
 
 - Cadastro, edição, ativação e bloqueio de lojas.
-- Configuração do percentual único de comissão de cada loja, além de lote, ganhadores e limite financeiro por loja.
+- Configuração da modalidade de sorteio de cada loja (exclusivo ou geral compartilhado), percentual único de comissão, tamanho de lote, quantidade de ganhadores e limite financeiro por loja.
 - Indicadores globais de cupons emitidos, premiados, pendentes, pagos/resgatados e expirados.
 - Consulta individual paginada de cupons por código, loja e situação.
 - Identificação de cupons próximos do fim do prazo de resgate e de pagamentos com falha.
@@ -161,6 +170,10 @@ São fluxos financeiros separados.
 - O identificador do usuário operacional deve acompanhar cada cupom; a identificação persistente do dispositivo físico deve ser adicionada quando definida sem comprometer a segurança.
 - Código antigo de apostas, jogador, cambista, rodadas, carteira, saques numéricos, recibos SQ e Mercado Pago não faz parte da aplicação ativa.
 - Documentos antigos estão em histórico e não são especificação operacional.
-## 11.1 Comissão individual por loja
+## 11.1 Modalidade de sorteio por loja
+
+O proprietário escolhe, durante o cadastro ou alteração da loja, se deseja participar somente dos sorteios próprios ou integrar a fila geral compartilhada. A decisão fica registrada no cadastro e na auditoria do Administrador Geral. A troca vale apenas para novas emissões; cupons e lotes existentes preservam o grupo original. Lojas exclusivas nunca compartilham lotes com lojas participantes do grupo geral. A fila compartilhada só poderá fechar lotes e pagar prêmios depois que a regra de custeio e responsabilidade financeira dos prêmios estiver definida e implementada.
+
+## 11.2 Comissão individual por loja
 
 O Administrador Geral configura um único percentual para cada loja, entre 0,01% e 100%, com até duas casas decimais. Essa mesma taxa é aplicada a todas as compras daquela loja a partir de R$ 1,00, sem limite máximo e sem faixas progressivas. O servidor lê o percentual salvo na loja e grava a taxa e o valor calculado em cada cupom. Alterações futuras afetam apenas novas emissões. A auditoria registra cada alteração da configuração da loja.
