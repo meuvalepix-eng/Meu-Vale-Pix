@@ -9,7 +9,7 @@ const headers = { "Cache-Control": "no-store, private" };
 type RouteContext = { params: Promise<{ terminalId: string }> };
 const schema = z.object({
   username: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9_.-]+$/),
-  password: z.string().min(6).max(1024),
+  password: z.string().min(6).max(1024).optional(),
 }).strict();
 
 export async function PATCH(request: NextRequest, context: RouteContext) {
@@ -32,22 +32,22 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = schema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Informe um login válido e uma senha com pelo menos 6 caracteres." }, { status: 400, headers });
+  if (!parsed.success) return NextResponse.json({ error: "Informe um login válido e, se desejar alterar a senha, use pelo menos 6 caracteres." }, { status: 400, headers });
 
   try {
-    const passwordHash = await hashPassword(parsed.data.password);
+    const passwordHash = parsed.data.password ? await hashPassword(parsed.data.password) : undefined;
     const updated = await authPrisma.$transaction(async (tx) => {
       const current = await tx.user.findFirst({ where: { id: terminalId, storeId: store.id, role: "CASHIER" }, select: { id: true, username: true } });
       if (!current) throw new Error("STORE_ACCESS_NOT_FOUND");
       const account = await tx.user.update({
         where: { id: current.id },
-        data: { username: parsed.data.username.toLowerCase(), passwordHash, status: "ACTIVE", mustChangePassword: false },
+        data: { username: parsed.data.username.toLowerCase(), ...(passwordHash ? { passwordHash } : {}), status: "ACTIVE", mustChangePassword: false },
         select: { id: true, username: true, status: true },
       });
       await tx.auditEvent.create({ data: { actorId: user.id, action: "STORE_CASHIER_ACCESS_UPDATED", entityType: "User", entityId: account.id, metadata: { storeId: store.id, previousUsername: current.username, username: account.username } } });
       return account;
     });
-    return NextResponse.json({ access: updated, message: "Login e senha atualizados. Use os novos dados nas maquininhas." }, { headers });
+    return NextResponse.json({ access: updated, message: "Dados de acesso atualizados. Use o login e, se alterada, a nova senha nas maquininhas." }, { headers });
   } catch (error) {
     if (error instanceof Error && error.message === "STORE_ACCESS_NOT_FOUND") return NextResponse.json({ error: "Acesso operacional não encontrado nesta loja." }, { status: 404, headers });
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") return NextResponse.json({ error: "Esse login já está em uso. Escolha outro." }, { status: 409, headers });
