@@ -24,7 +24,7 @@ function validToken(received: string | null, expected: string) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** Reconciles only an existing coupon payout; a webhook can never initiate a transfer. */
+/** A webhook can update only the exact transfer attempt identified by the provider transfer ID. */
 export async function POST(request: NextRequest) {
   const token = process.env.ASAAS_WEBHOOK_TOKEN?.trim();
   if (!token || token.length < 32) return response({ error: "Webhook não configurado." }, 503);
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
   if (!acceptedEvents.has(notificationEvent)) return response({ received: true, ignored: true }, 200);
 
   try {
-    // Notification body is only a wake-up signal. Fetch authoritative provider state.
+    // The notification is only a wake-up signal. Always fetch canonical provider state.
     const transfer = await getAsaasTransfer(transferId);
     if (transfer.id !== transferId || transfer.externalReference !== externalReference) {
       return response({ error: "A transferência consultada não corresponde à notificação." }, 409);
@@ -64,34 +64,38 @@ export async function POST(request: NextRequest) {
       return response({ error: "Dados da transferência incompletos ou modalidade inválida." }, 422);
     }
 
-    const payout = await authPrisma.couponPayout.findUnique({
-      where: { externalReference },
-      select: {
-        id: true, couponId: true, storeId: true, requestedById: true, kind: true, method: true, status: true,
-        amountCents: true, providerTransferId: true, pixKeyCiphertext: true,
-        pixKeyType: true, pixKeyMasked: true,
-        store: { select: { name: true } },
-        coupon: { select: { status: true, publicCode: true, batch: { select: { sequenceNumber: true } } } },
+    // Never correlate by externalReference alone: it is stable across retries by design.
+    // A webhook arriving before the create response is attached is retried by Asaas.
+    const attempt = await authPrisma.couponPayoutTransferAttempt.findUnique({
+      where: { providerTransferId: transferId },
+      include: {
+        payout: {
+          include: {
+            store: { select: { name: true } },
+            coupon: { select: { status: true, publicCode: true, batch: { select: { sequenceNumber: true } } } },
+          },
+        },
       },
     });
-    if (!payout) return response({ error: "Operação de prêmio não localizada." }, 503);
-    if (payout.providerTransferId && payout.providerTransferId !== transferId) {
-      return response({ error: "O ID da transferência diverge do registro interno." }, 409);
+    if (!attempt || attempt.externalReference !== externalReference) {
+      return response({ error: "Tentativa de transferência ainda não vinculada ou não localizada." }, 503);
     }
-    if (Math.round((transfer.value ?? 0) * 100) !== payout.amountCents) {
+    const payout = attempt.payout;
+    if (Math.round((transfer.value ?? 0) * 100) !== attempt.amountCents
+      || attempt.amountCents !== payout.amountCents) {
       return response({ error: "O valor da transferência diverge do prêmio registrado." }, 409);
     }
 
     const status = transfer.status?.toUpperCase();
     if (status === "DONE") {
-      if (!payout.pixKeyCiphertext || !payout.pixKeyType || !transfer.bankAccount?.pixAddressKey) {
+      if (!attempt.pixKeyCiphertext || !attempt.pixKeyType || !transfer.bankAccount?.pixAddressKey) {
         return response({ error: "Não foi possível validar o destino Pix da transferência." }, 409);
       }
-      const savedKey = decryptStorePixKey(payout.pixKeyCiphertext);
-      const expectedKey = normalizePixKeyForComparison(savedKey, payout.pixKeyType as PixKeyType);
+      const savedKey = decryptStorePixKey(attempt.pixKeyCiphertext);
+      const expectedKey = normalizePixKeyForComparison(savedKey, attempt.pixKeyType as PixKeyType);
       const actualKey = normalizePixKeyForComparison(
         transfer.bankAccount.pixAddressKey,
-        payout.pixKeyType as PixKeyType,
+        attempt.pixKeyType as PixKeyType,
       );
       if (expectedKey !== actualKey) return response({ error: "A chave de destino diverge do registro interno." }, 409);
     }
@@ -109,20 +113,28 @@ export async function POST(request: NextRequest) {
         update: { eventType: status ?? notificationEvent, payloadDigest, processingError: null },
       });
 
-      // Re-read inside the serializable transaction. The preflight payout above
-      // may be stale when distinct webhook event IDs arrive concurrently.
-      const currentPayout = await tx.couponPayout.findUnique({
-        where: { id: payout.id },
-        select: { status: true },
+      const currentAttempt = await tx.couponPayoutTransferAttempt.findUnique({
+        where: { id: attempt.id },
+        select: { status: true, attemptNumber: true, payoutId: true },
       });
-      if (!currentPayout) throw new Error("COUPON_PAYOUT_NOT_FOUND");
-      if (currentPayout.status === "PAID") {
+      const currentPayout = await tx.couponPayout.findUnique({
+        where: { id: payout.id }, select: { status: true },
+      });
+      if (!currentAttempt || !currentPayout) throw new Error("COUPON_PAYOUT_NOT_FOUND");
+      if (currentPayout.status === "PAID" || currentAttempt.status === "PAID") {
         await tx.asaasWebhookEvent.update({
           where: { providerEventId: eventId },
           data: { processedAt: new Date(), processingError: null },
         });
         return "ALREADY_PAID";
       }
+
+      const latestAttempt = await tx.couponPayoutTransferAttempt.findFirst({
+        where: { payoutId: payout.id },
+        orderBy: { attemptNumber: "desc" },
+        select: { id: true, attemptNumber: true },
+      });
+      const isLatestAttempt = latestAttempt?.id === attempt.id;
 
       if (status === "DONE") {
         const expectedCouponStatus = payout.kind === "CUSTOMER_REDEMPTION" ? "WINNER" : "STORE_CLAIMABLE";
@@ -137,6 +149,14 @@ export async function POST(request: NextRequest) {
           const current = await tx.coupon.findUnique({ where: { id: payout.couponId }, select: { status: true } });
           if (current?.status !== finalCouponStatus) throw new Error("COUPON_PAYOUT_STATE_CONFLICT");
         }
+        await tx.couponPayoutTransferAttempt.update({
+          where: { id: attempt.id },
+          data: {
+            status: "PAID", provider: "ASAAS", providerTransferId: transferId,
+            providerStatus: status, providerReceiptUrl: transfer.transactionReceiptUrl ?? null,
+            providerFailureReason: null, paidAt: new Date(),
+          },
+        });
         await tx.couponPayout.update({
           where: { id: payout.id },
           data: {
@@ -146,8 +166,6 @@ export async function POST(request: NextRequest) {
           },
         });
 
-        // Persist the immutable receipt in the same transaction as payment confirmation.
-        // The unique payoutId makes receipt creation idempotent across repeated webhooks.
         const receiptCode = "MVP-" + randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase();
         const confirmedAt = new Date();
         const receiptDescription = payout.kind === "STORE_EXPIRED_CLAIM"
@@ -162,15 +180,16 @@ export async function POST(request: NextRequest) {
           storeName: payout.store.name,
           couponCode: payout.coupon.publicCode,
           batchNumber: payout.coupon.batch.sequenceNumber,
-          amountCents: payout.amountCents,
+          amountCents: attempt.amountCents,
           operationKind: payout.kind,
           method: payout.method,
           description: receiptDescription,
-          destinationMasked: payout.pixKeyMasked,
+          destinationMasked: attempt.pixKeyMasked,
           provider: "ASAAS",
           providerTransferId: transferId,
           confirmedAt: confirmedAt.toISOString(),
           digitalOnly: payout.kind === "STORE_EXPIRED_CLAIM",
+          attemptNumber: attempt.attemptNumber,
         };
         await tx.couponPayoutReceipt.upsert({
           where: { payoutId: payout.id },
@@ -184,21 +203,41 @@ export async function POST(request: NextRequest) {
           update: {},
         });
       } else if (status === "FAILED" || status === "CANCELLED") {
-        await tx.couponPayout.update({
-          where: { id: payout.id },
+        await tx.couponPayoutTransferAttempt.update({
+          where: { id: attempt.id },
           data: {
             status: "FAILED", provider: "ASAAS", providerTransferId: transferId,
             providerStatus: status, providerFailureReason: transfer.failReason ?? status,
           },
         });
+        // An old attempt may report FAILED after a newer attempt has started.
+        // It must never downgrade the aggregate payout state.
+        if (isLatestAttempt) {
+          await tx.couponPayout.update({
+            where: { id: payout.id },
+            data: {
+              status: "FAILED", provider: "ASAAS", providerTransferId: transferId,
+              providerStatus: status, providerFailureReason: transfer.failReason ?? status,
+            },
+          });
+        }
       } else {
-        await tx.couponPayout.update({
-          where: { id: payout.id },
+        await tx.couponPayoutTransferAttempt.update({
+          where: { id: attempt.id },
           data: {
             status: "PROCESSING", provider: "ASAAS", providerTransferId: transferId,
             providerStatus: status ?? "PENDING",
           },
         });
+        if (isLatestAttempt) {
+          await tx.couponPayout.update({
+            where: { id: payout.id },
+            data: {
+              status: "PROCESSING", provider: "ASAAS", providerTransferId: transferId,
+              providerStatus: status ?? "PENDING",
+            },
+          });
+        }
       }
 
       await tx.asaasWebhookEvent.update({
@@ -210,10 +249,13 @@ export async function POST(request: NextRequest) {
           action: status === "DONE" ? "COUPON_PAYOUT_CONFIRMED"
             : status === "FAILED" || status === "CANCELLED" ? "COUPON_PAYOUT_FAILED"
             : "COUPON_PAYOUT_STATUS_UPDATED",
-          entityType: "CouponPayout", entityId: payout.id,
+          entityType: "CouponPayoutTransferAttempt", entityId: attempt.id,
           metadata: {
-            couponId: payout.couponId, storeId: payout.storeId, requestedById: payout.requestedById, kind: payout.kind,
-            amountCents: payout.amountCents, provider: "ASAAS", transferId, providerStatus: status,
+            payoutId: payout.id, couponId: payout.couponId, storeId: payout.storeId,
+            requestedById: payout.requestedById, kind: payout.kind,
+            amountCents: attempt.amountCents, provider: "ASAAS", transferId,
+            providerStatus: status, attemptNumber: attempt.attemptNumber,
+            staleAttempt: !isLatestAttempt,
           },
         },
       });
