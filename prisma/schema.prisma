@@ -185,6 +185,7 @@ model User {
   issuedCoupons          Coupon[] @relation("CouponIssuer")
   storeClaimedCoupons     Coupon[] @relation("CouponStoreClaimer")
   couponPayoutsRequested  CouponPayout[] @relation("CouponPayoutRequester")
+  couponPayoutAttemptsAuthorized CouponPayoutTransferAttempt[] @relation("CouponPayoutAttemptAuthorizer")
 
   @@index([role, status])
 }
@@ -821,9 +822,46 @@ model CouponPayout {
   store                 Store              @relation(fields: [storeId], references: [id], onDelete: Restrict)
   requestedBy           User?              @relation("CouponPayoutRequester", fields: [requestedById], references: [id], onDelete: Restrict)
   receipt               CouponPayoutReceipt?
+  transferAttempts      CouponPayoutTransferAttempt[]
 
   @@index([storeId, kind, status, createdAt])
   @@index([requestedById, createdAt])
+  @@index([status, updatedAt])
+}
+
+
+/// Immutable identity and operational history for each provider transfer attempt.
+/// Provider state fields may be refreshed by webhook/reconciliation for this attempt only.
+model CouponPayoutTransferAttempt {
+  id                    String             @id @default(cuid())
+  payoutId              String
+  attemptNumber         Int
+  idempotencyKey        String             @unique
+  externalReference     String
+  provider              String?
+  providerTransferId    String?            @unique
+  status                CouponPayoutStatus @default(PENDING)
+  providerStatus        String?
+  providerReceiptUrl    String?
+  providerFailureReason String?
+  amountCents           Int
+  pixKeyCiphertext      String?
+  pixKeyMasked          String?
+  pixKeyType            String?
+  requestedAt           DateTime?
+  lastReconciledAt      DateTime?
+  paidAt                DateTime?
+  authorizedById        String?
+  authorizedAt          DateTime?
+  authorizationReason   String?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+  payout                CouponPayout       @relation(fields: [payoutId], references: [id], onDelete: Restrict)
+  authorizedBy          User?              @relation("CouponPayoutAttemptAuthorizer", fields: [authorizedById], references: [id], onDelete: Restrict)
+
+  @@unique([payoutId, attemptNumber])
+  @@index([payoutId, status, attemptNumber])
+  @@index([externalReference, requestedAt])
   @@index([status, updatedAt])
 }
 
