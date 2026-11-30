@@ -20,11 +20,11 @@ O modelo envolve compras, emissão de cupons, sorteio e prêmio em dinheiro/Pix.
 
 ### 2. Acesso em várias maquininhas — regra de produto definida
 
-A conta operacional pertence ao usuário da loja, não ao aparelho. O administrador da loja cria o usuário operacional com login e senha; a mesma conta pode ser usada simultaneamente em várias maquininhas, inclusive dez ou mais, sem criar um usuário por aparelho.
+A conta operacional pertence à loja, não ao aparelho. O administrador da loja cria um único usuário operacional com login e senha; a mesma conta pode ser usada simultaneamente em várias maquininhas, inclusive dez ou mais, sem criar um usuário por aparelho. No painel da loja, ele pode alterar o login e a senha diretamente, sem aprovação externa ou cadastro de aparelho.
 
-O login já cria uma nova sessão independente a cada autenticação. O modelo `Session` permite várias sessões para o mesmo `userId`, e o fluxo de login não revoga sessões anteriores ao entrar novamente. Portanto, o mesmo usuário pode manter sessões simultâneas em diferentes aparelhos. Foi acrescentado teste automatizado para cobrir dois logins simultâneos do mesmo usuário e a criação de tokens de sessão distintos.
+O login já cria uma nova sessão independente a cada autenticação. O modelo `Session` permite várias sessões para o mesmo `userId`, e o fluxo de login não revoga sessões anteriores ao entrar novamente. Portanto, o mesmo usuário pode manter sessões simultâneas em diferentes aparelhos. Foi acrescentado teste automatizado para cobrir dois logins simultâneos do mesmo usuário e a criação de tokens de sessão distintos. A tela e as rotas de gestão foram ajustadas para criar um único acesso operacional por loja e permitir a alteração simples do login e da senha. A rota de criação impede cadastrar um segundo acesso operacional para a mesma loja.
 
-Não haverá cadastro, identidade, pareamento ou vínculo individual da maquininha com a plataforma. A autenticação identifica o usuário e sua loja; os cupons continuam vinculados à loja e registram o usuário que os emitiu. As permissões, o estado da conta, o estado da loja e os limites de emissão são verificados no servidor. Impressora Bluetooth, quando usada, é apenas um periférico local de impressão e não identidade da maquininha.
+Não haverá cadastro, identidade, pareamento ou vínculo individual da maquininha com a plataforma. A autenticação identifica o usuário e sua loja; os cupons continuam vinculados à loja e registram o usuário que os emitiu. As permissões, o estado da conta, o estado da loja e os limites de emissão são verificados no servidor. Alterar as credenciais não exige aprovação e não cria vínculo com qualquer aparelho. Impressora Bluetooth, quando usada, é apenas um periférico local de impressão e não identidade da maquininha.
 
 
 ### 3. Homologação física do Android e impressão
