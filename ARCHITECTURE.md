@@ -2,59 +2,46 @@
 
 ## Produto e áreas
 
-A aplicação atual é uma plataforma de cupons promocionais com QR Code. A estrutura anterior de jogo numérico foi reaproveitada apenas onde seus recursos técnicos ainda são úteis; os fluxos de apostas, jogador e cambista estão aposentados.
+A aplicação é uma plataforma de cupons promocionais com QR Code. A estrutura anterior foi reaproveitada apenas onde seus recursos técnicos ainda são úteis; apostas numéricas e perfis antigos não fazem parte do produto ativo.
 
-| Área | Papel | Responsabilidade |
+| Área | Perfil | Responsabilidade |
 |---|---|---|
-| Administrador Geral | ADMIN | Cadastro e gestão global das lojas, parâmetros econômicos, indicadores e consulta global de cupons |
-| Administrador da Loja | STORE_ADMIN | Gestão isolada da própria loja, usuários operacionais, maquininhas, Pix, cobranças e histórico |
-| Maquininha | CASHIER | Emissão/impressão de cupons, leitura de QR Code e saque de prêmio para loja ou cliente |
-| Consumidor | Público | Consulta do cupom por QR Code, sem conta ou dados de contato |
+| Administrador Geral | ADMIN | Gestão global das lojas, modalidades, comissões, regras de lotes e indicadores |
+| Administrador da Loja | STORE_ADMIN | Gestão isolada da própria loja |
+| Maquininha | CASHIER | Emissão, impressão, leitura de QR Code e resgate autorizado |
+| Consumidor | Público | Consulta pública do cupom |
 
 ## Estrutura técnica
 
-- src/app: páginas e rotas HTTP.
-- src/components/admin: administração geral.
-- src/components/store: administração da loja.
-- src/components/cashier: interface operacional da maquininha.
-- src/modules/benefits: emissão, lotes, apuração e regras dos cupons.
-- src/modules/payments: cobranças e transferências Pix, integração e conciliação.
-- android-app: APK Kotlin nativo, ponte Bluetooth e geração de bitmap térmico para cupom/comprovante.
-- src/lib/auth: autenticação, sessão e autorização.
-- prisma/schema.prisma: modelo PostgreSQL.
-- prisma/migrations: histórico completo de alterações; não reordenar nem apagar migrations antigas sem análise.
+- `src/app`: páginas e rotas HTTP.
+- `src/components/admin`: administração geral.
+- `src/components/store`: administração da loja.
+- `src/components/cashier`: interface operacional.
+- `src/modules/benefits`: emissão, filas, lotes, apuração e regras.
+- `src/modules/payments`: cobranças e transferências Pix.
+- `android-app`: APK Kotlin nativo.
+- `prisma/schema.prisma`: modelo PostgreSQL.
+- `prisma/migrations`: histórico de alterações.
 
 ## Regras de domínio
 
-- Cada loja possui uma fila independente de cupons e lotes próprios.
-- Todas as maquininhas da mesma loja compartilham a fila da loja.
-- A emissão serializa somente a loja correspondente, preservando concorrência entre lojas.
-- Cada cupom guarda valor de compra, percentual e valor da comissão, além do vínculo com lote/loja.
-- Cada lote guarda tamanho, número de ganhadores e versão imutável da regra.
-- Comissão da plataforma: percentual único por loja, configurado pelo Administrador Geral entre 0,01% e 100%.
-- Alterações de lote/ganhadores aplicam-se ao próximo lote; o lote em andamento não é alterado.
-- Limite de cobrança conta somente cupons com valor efetivamente devido à plataforma; cupons cuja taxa arredonda para zero não geram saldo a cobrar e não consomem vagas de cobrança.
-- Cobranças Pix das lojas são independentes dos pagamentos de prêmios.
-- Transferências de prêmios só são baixadas após confirmação confiável do provedor.
+- Cada loja tem modalidade `INDIVIDUAL` ou `SHARED`, definida pelo Administrador Geral.
+- `INDIVIDUAL`: fila exclusiva por loja; tamanho e ganhadores configurados por loja.
+- `SHARED`: fila única entre todas as lojas participantes; tamanho e ganhadores configurados uma vez em tela global do Administrador Geral.
+- A configuração compartilhada não é definida no cadastro da loja nem por constantes de código. Sem configuração administrativa válida, não se emitem cupons para a fila compartilhada.
+- Cada cupom mantém sua loja de origem, valor de compra, comissão e operador.
+- Cada lote mantém snapshot imutável do tamanho, ganhadores e versão da regra.
+- A plataforma paga integralmente o prêmio, em ambos os modelos.
+- Comissão é calculada separadamente por cupom e loja; nunca integra a média do prêmio.
+- O prêmio individual de cada ganhador é a média aritmética dos valores de compra de todos os cupons do lote. Cada ganhador recebe essa média integral, sem dividir pelo número de ganhadores.
+- Alterações administrativas valem para novas emissões ou para o próximo lote da fila, preservando lotes abertos.
+- A emissão é idempotente e a concorrência é serializada por fila.
 
-## Comissão individual por loja
+## Operação e pagamentos
 
-- O Administrador Geral define um único percentual para cada loja, entre 0,01% e 100%, com até duas casas decimais.
-- A mesma taxa é aplicada a qualquer compra a partir de R$ 1,00, sem limite máximo e sem faixas progressivas.
-- O servidor lê a taxa cadastrada na loja; o terminal não envia nem escolhe o percentual.
-- Cada cupom registra a taxa e o valor da comissão no momento da emissão. Alterações posteriores na loja não recalculam cupons existentes.
-- Os campos financeiros antigos sem uso não participam do cálculo de emissão.
+A loja de origem é o local de atendimento e validação do cupom premiado. A plataforma é a responsável financeira pelo prêmio. Cobranças de comissão das lojas e pagamentos de prêmios são fluxos independentes. Transferências Pix só são baixadas após confirmação confiável do provedor.
 
-## Operação da maquininha
+## Manutenção e limites
 
-No APK, a maquininha usa uma tela operacional em tela cheia, sem navegação administrativa. A tela inicial tem valor da compra, teclado numérico grande, botão de confirmação/impressão e botão de leitura de QR Code. Após a leitura, o operador vê o resultado e, quando o prêmio está disponível, escolhe uma única modalidade: saque para a loja (transferência à chave validada da loja) ou saque para o cliente (Pix informado no atendimento).
-
-A impressão do cupom promocional e a impressão dos comprovantes de pagamento são operações distintas. Ambas devem ser testadas no hardware térmico antes da entrega do APK.
-
-## Manutenção e legado
-
-- O endpoint interno de manutenção executa somente a expiração de cupons promocionais após 30 dias. Não deve criar, abrir, fechar ou sortear rodadas numéricas.
-- Rotas do produto numérico foram bloqueadas no proxy e o perfil PLAYER não recebe sessões novas nem mantém sessões utilizáveis.
-- Os modelos, enums, tabelas e migrations numéricas permanecem no repositório para preservar histórico e compatibilidade. Não são áreas funcionais ativas.
-- docs/MANUAL_TECNICO.md, docs/PRODUCT_SPEC.md, docs/PRODUCT_RULES.md e demais documentos explicitamente históricos descrevem o produto anterior e não devem orientar novas funcionalidades.
-- Não executar deploy, alterações de infraestrutura, migrações em produção ou geração do APK sem autorização expressa.
+- Rotas e modelos antigos permanecem isolados conforme a estratégia de migração aprovada.
+- Não executar deploy, alterações de infraestrutura, migrações em produção, transferências Pix reais ou geração de APK sem autorização expressa.
