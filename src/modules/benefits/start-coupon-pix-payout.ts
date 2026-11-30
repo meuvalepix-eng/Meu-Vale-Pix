@@ -11,7 +11,9 @@ type PixKeyType = "CPF" | "CNPJ" | "EMAIL" | "PHONE" | "EVP";
 
 
 async function withSerializableRetry<T>(operation: () => Promise<T>): Promise<T> {
-  for (let attempt = 0; attempt < 5; attempt += 1) {
+  // Heavy concurrent redemption bursts can produce transient PostgreSQL SSI conflicts.
+  // Retry only the reservation transaction; the provider call remains strictly outside it.
+  for (let attempt = 0; attempt < 8; attempt += 1) {
     try {
       return await operation();
     } catch (error) {
@@ -20,8 +22,9 @@ async function withSerializableRetry<T>(operation: () => Promise<T>): Promise<T>
         : "";
       const message = error instanceof Error ? error.message : String(error);
       const retryable = code === "P2034" || /TransactionWriteConflict|could not serialize access|serialization failure/i.test(message);
-      if (!retryable || attempt === 4) throw error;
-      const delayMs = 20 * (attempt + 1) + Math.floor(Math.random() * 30);
+      if (!retryable || attempt === 7) throw error;
+      const backoffMs = Math.min(25 * 2 ** attempt, 400);
+      const delayMs = backoffMs + Math.floor(Math.random() * 50);
       await new Promise((resolve) => setTimeout(resolve, delayMs));
     }
   }
