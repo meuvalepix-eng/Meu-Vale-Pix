@@ -8,14 +8,17 @@ O sistema atual é a **Plataforma de Benefícios**. Não há apostas numéricas,
 
 ### Áreas e perfis
 
-- **Administrador Geral (ADMIN)**: cadastra, ativa, bloqueia e configura lojas; define a comissão individual de cada loja, tamanho do lote, ganhadores e limite de cupons; consulta os cupons e indicadores globais.
+- **Administrador Geral (ADMIN)**: cadastra e configura lojas, modalidade de sorteio, comissão e lotes individuais; configura separadamente o tamanho e os ganhadores da fila compartilhada; consulta cupons e indicadores globais.
 - **Administrador da Loja (STORE_ADMIN)**: administra somente sua loja, acessos operacionais, maquininhas, chave Pix, cobranças e histórico.
 - **Maquininha (CASHIER)**: interface operacional em tela cheia. Registra valor com teclado numérico grande, emite/imprime cupom, lê QR Code e apresenta duas opções de saque para prêmios: para a loja ou para o cliente.
 - **Consumidor**: consulta o cupom e o resultado pelo QR Code, sem cadastro ou coleta de contato.
 
 ## Regras fundamentais
 
-- Lotes e filas são independentes por loja. Todas as maquininhas da mesma loja compartilham a fila daquela loja.
+- Cada loja escolhe entre fila individual exclusiva ou fila geral compartilhada com outras lojas que escolheram a mesma modalidade.
+- Lotes individuais têm tamanho e quantidade de ganhadores configurados por loja; lotes compartilhados usam uma única configuração global, em tela própria do Administrador Geral.
+- Em ambos os modelos, cada ganhador recebe a média integral dos valores de compra do lote. O número de ganhadores não divide o prêmio.
+- A comissão é calculada separadamente por cupom e nunca participa do cálculo do prêmio.
 - Cada loja possui um único percentual de comissão, configurado pelo Administrador Geral entre 0,01% e 100%, com até duas casas decimais.
 - A taxa da loja vale para todas as compras a partir de R$ 1,00, sem limite máximo e sem faixas. Cada cupom preserva a taxa e o valor calculados na emissão.
 - Alterações de lote e ganhadores valem para o próximo lote; lotes abertos preservam seu snapshot.
