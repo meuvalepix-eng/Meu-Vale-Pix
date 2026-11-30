@@ -103,7 +103,11 @@ class MainActivity : ComponentActivity() {
             }
         })
 
-        requestBluetoothPermissions(autoOpenMenu = false)
+        // Do not request Bluetooth permission during login/startup. Reconnect silently only
+        // when the permission was already granted; the operator can configure the printer explicitly.
+        if (requiredBluetoothPermissions().all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) {
+            lifecycleScope.launch { printer.reconnectSaved() }
+        }
     }
 
     private fun configureWebView() {
@@ -242,9 +246,7 @@ class MainActivity : ComponentActivity() {
 
     private fun requiredBluetoothPermissions(): Array<String> = when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ->
-            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+            arrayOf(Manifest.permission.BLUETOOTH_CONNECT)
         else -> emptyArray()
     }
 
