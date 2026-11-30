@@ -14,7 +14,6 @@ export function AdminSharedCouponDrawConfig() {
   const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true);
     try {
       const response = await fetch("/api/admin/coupon-draw-config", { cache: "no-store" });
       const body = await response.json();
