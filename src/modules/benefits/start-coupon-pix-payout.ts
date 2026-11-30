@@ -9,6 +9,25 @@ type PayoutKind = "CUSTOMER_REDEMPTION" | "STORE_EXPIRED_CLAIM";
 type PayoutMethod = "GOODS" | "PIX";
 type PixKeyType = "CPF" | "CNPJ" | "EMAIL" | "PHONE" | "EVP";
 
+
+async function withSerializableRetry<T>(operation: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      const code = error && typeof error === "object" && "code" in error
+        ? String((error as { code?: unknown }).code ?? "")
+        : "";
+      const message = error instanceof Error ? error.message : String(error);
+      const retryable = code === "P2034" || /TransactionWriteConflict|could not serialize access|serialization failure/i.test(message);
+      if (!retryable || attempt === 4) throw error;
+      const delayMs = 20 * (attempt + 1) + Math.floor(Math.random() * 30);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  throw new Error("COUPON_PAYOUT_RESERVATION_RETRY_EXHAUSTED");
+}
+
 function payoutReference(couponId: string) {
   const digest = createHash("sha256").update("coupon-payout:" + couponId).digest("hex");
   return "meu-vale-pix-coupon-payout-" + digest;
@@ -43,7 +62,7 @@ export async function startCouponPixPayout(input: {
     throw new Error("COUPON_PAYOUT_METHOD_INVALID");
   }
 
-  const reserved = await authPrisma.$transaction(async (tx) => {
+  const reserved = await withSerializableRetry(() => authPrisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "Coupon" WHERE "id" = ${input.couponId} FOR UPDATE`;
 
     const actor = await tx.user.findUnique({
@@ -153,7 +172,7 @@ export async function startCouponPixPayout(input: {
       },
     });
     return { payout, attempt, pixKey, pixKeyType };
-  }, { isolationLevel: "Serializable", maxWait: 15_000, timeout: 30_000 });
+  }, { isolationLevel: "Serializable", maxWait: 15_000, timeout: 30_000 }));
 
   const transfer = await createAsaasPixTransfer({
     amountCents: reserved.payout.amountCents,
