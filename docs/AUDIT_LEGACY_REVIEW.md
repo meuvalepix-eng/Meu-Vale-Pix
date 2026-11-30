@@ -89,7 +89,7 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 - prêmios com pagamento FAILED passam a compor a métrica de pendências;
 - criada API e tela de histórico da loja com consulta paginada de cupons, grupos, resultados, operador, pagamentos e resgates.
 
-**Pendente:** a operação administrativa de recuperação/reprocessamento de pagamentos definitivamente falhos ainda precisa de desenho e testes específicos; não se deve disparar outra transferência sem conciliar o estado canônico no provedor.
+**Atualização:** o histórico por tentativa, o endpoint de retry restrito a ADMIN, a consulta canônica ao Asaas, a proteção contra concorrência e a atualização por tentativa já foram implementados. A validação automatizada da branch foi concluída com sucesso no workflow 46414866826. Continua pendente o teste ponta a ponta no Asaas Sandbox.
 
 ### 7. Interface da maquininha e impressão
 
@@ -106,7 +106,7 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 
 **Correção adicional:** o componente antigo de impressão de recibos de apostas, a tela de configuração Bluetooth ligada às rotas antigas e os módulos TypeScript de print-job numérico foram removidos. A impressão de comprovantes do cupom continua no fluxo Android nativo atual.
 
-**Validação já executada:** o workflow 46321162238 aprovou a compilação Kotlin Android sem empacotar APK. A validação física com impressora térmica 58 mm continua pendente. Nenhum APK foi gerado nesta etapa.
+**Validação automatizada:** o workflow 46414866826 aprovou a compilação Kotlin Android sem empacotar APK. A validação física com câmera e impressora térmica continua pendente. Nenhum APK foi gerado nesta etapa.
 
 ### 8. Documentação antiga
 
@@ -117,7 +117,7 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 - BRANCH-STATUS.md atualizado;
 - caderno funcional atualizado para refletir a comissão individual por loja; documentos arquivados permanecem identificados como histórico.
 
-**Pendente:** classificar individualmente todos os documentos restantes em current, historical ou obsolete e atualizar os links/avisos do índice. Os documentos técnicos antigos não devem ser apagados enquanto servirem de rastreabilidade das migrations e do comportamento histórico.
+**Pendente:** concluir a classificação individual dos documentos restantes em current, historical ou obsolete e atualizar os links/avisos do índice. Os documentos técnicos antigos não devem ser apagados enquanto servirem de rastreabilidade das migrations e do comportamento histórico.
 
 ### 9. Perfis herdados e nomenclatura
 
@@ -128,7 +128,7 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 ## Pontos que chamaram atenção e continuam exigindo correção
 
 1. **Cobrança Pix da loja com resposta incerta:** os novos QR Codes estáticos não expiram após 30 minutos, e a conciliação procura pagamentos por referência externa. A documentação atual do Asaas descreve a criação do QR estático e a consulta dos pagamentos recebidos por `pixQrCodeId`, mas não documenta uma operação de leitura/listagem do QR estático por `externalReference`. Se o Asaas criou o QR e a resposta se perdeu antes de salvar o ID/payload, a aplicação não consegue reconstruir o QR não pago. A cobrança deve permanecer em estado incerto, bloquear uma nova cobrança para a mesma loja e exigir conciliação/manual com o provedor; não criar outro QR automaticamente. A confirmação de pagamento deve continuar sendo feita pelo webhook/consulta canônica do Asaas.
-2. **Transferência de prêmio FAILED:** o webhook consulta o estado canônico no Asaas e registra FAILED/CANCELLED; a conciliação automática trata somente PROCESSING/UNKNOWN e não reenvia transferências. A consulta ADMIN de cupons já exibe status e motivo da falha, mas não existe ação administrativa de reprocessamento. Como CouponPayout é único por cupom e as chaves/referências também são únicas, uma nova tentativa exige histórico separado por tentativa, nova idempotência/referência e autorização ADMIN após confirmação canônica terminal. O desenho e os testes obrigatórios foram registrados em `docs/COUPON_PAYOUT_FAILED_REVIEW.md`. Não habilitar reenvio até implementar esse desenho.
+2. **Transferência de prêmio FAILED:** o webhook consulta o estado canônico no Asaas e registra FAILED/CANCELLED; a conciliação automática não reenvia transferências. O histórico separado por tentativa, a autorização ADMIN, a consulta canônica de falha terminal, o bloqueio de concorrência e a proteção contra webhooks atrasados estão implementados nesta branch. O desenho e o comportamento atual estão registrados em `docs/COUPON_PAYOUT_FAILED_REVIEW.md`. Ainda falta validar o fluxo ponta a ponta no Asaas Sandbox.
 3. **Identificação física da maquininha:** a emissão registra usuário operacional e loja, mas a identidade persistente do equipamento ainda precisa ser definida sem prender o APK a uma loja.
 4. **Cobertura concorrente:** foram adicionados testes específicos de várias maquininhas da mesma loja disputando as últimas vagas. O workflow 46321162238 aprovou os testes PostgreSQL de integração, incluindo 40 solicitações simultâneas disputando 10 vagas e 1.000 emissões em 20 lojas.
 5. **Validação física da impressão:** o Kotlin compilou, mas ainda é necessário testar câmera, Bluetooth, papel 58 mm, impressão do cupom e comprovante de saque em hardware real.
@@ -141,7 +141,7 @@ Não existe perfil CAMPER/CAMPISTA no enum atual. O perfil CASHIER é o acesso o
 - Nenhum deploy ou alteração de infraestrutura foi feito.
 - Nenhum APK foi gerado.
 - A branch ainda não foi integrada à main.
-- O reprocessamento administrativo de prêmios Pix com falha continua não implementado; o desenho seguro está documentado em `docs/COUPON_PAYOUT_FAILED_REVIEW.md`.
+- O reprocessamento administrativo de prêmios Pix com falha está implementado nesta branch; a validação ponta a ponta com Asaas Sandbox continua pendente e está documentada em `docs/COUPON_PAYOUT_FAILED_REVIEW.md`.
 
 
 ## 10. Atualização funcional — filas individuais e compartilhadas
