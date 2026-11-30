@@ -39,7 +39,7 @@ export function AdminCouponMonitor() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState("");\n  const [retryingPayoutId, setRetryingPayoutId] = useState<string | null>(null);
 
   const load = useCallback(async (nextPage = 1, filterStatus = appliedStatus, filterCode = appliedCode) => {
     setLoading(true);
@@ -62,6 +62,32 @@ export function AdminCouponMonitor() {
       setLoading(false);
     }
   }, [appliedStatus, appliedCode]);
+
+  const retryPayout = async (payoutId: string) => {
+    const reason = window.prompt("Informe o motivo da nova tentativa (mínimo de 10 caracteres):")?.trim();
+    if (!reason) return;
+    if (reason.length < 10 || reason.length > 500) {
+      setError("O motivo deve conter entre 10 e 500 caracteres.");
+      return;
+    }
+    if (!window.confirm("O Asaas confirmou falha terminal da transferência anterior. Autorizar uma nova transferência Pix?")) return;
+    setRetryingPayoutId(payoutId);
+    setError("");
+    try {
+      const response = await fetch(`/api/admin/coupon-payouts/${encodeURIComponent(payoutId)}/retry`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ reason }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error ?? "Não foi possível autorizar a nova tentativa.");
+      await load(page);
+    } catch (reasonError) {
+      setError(reasonError instanceof Error ? reasonError.message : "Falha ao autorizar nova tentativa.");
+    } finally {
+      setRetryingPayoutId(null);
+    }
+  };
 
   return (
     <section className="feature-card admin-coupon-monitor" aria-labelledby="admin-coupon-monitor-heading">
@@ -99,6 +125,21 @@ export function AdminCouponMonitor() {
                 {deadline && <p>Prazo do cliente: <strong>{date(coupon.customerRedemptionDeadline)}</strong>{coupon.nearDeadline ? " · Atenção: prazo próximo ou vencido" : ""}</p>}
                 {coupon.payout && <p>Pagamento: <strong>{coupon.payout.status}</strong> · {money(coupon.payout.amountCents)} · Atualizado: {date(coupon.payout.updatedAt)}</p>}
                 {coupon.payout?.status === "FAILED" && <p role="alert" className="form-feedback-error">Falha: {coupon.payout.providerFailureReason ?? "Revisão necessária"}</p>}
+                {coupon.payout?.transferAttempts.map((attempt) => (
+                  <p key={attempt.id}>
+                    Tentativa #{attempt.attemptNumber}: <strong>{attempt.status}</strong>
+                    {attempt.providerStatus ? ` · Asaas: ${attempt.providerStatus}` : ""}
+                    {attempt.providerFailureReason ? ` · ${attempt.providerFailureReason}` : ""}
+                    {attempt.authorizedBy ? ` · Autorizada por ${attempt.authorizedBy.username}` : ""}
+                  </p>
+                ))}
+                {coupon.payout?.status === "FAILED"
+                  && coupon.payout.transferAttempts.at(-1)?.status === "FAILED"
+                  && coupon.payout.transferAttempts.at(-1)?.providerTransferId
+                  && <button type="button" disabled={retryingPayoutId === coupon.payout.id || loading}
+                    onClick={() => void retryPayout(coupon.payout!.id)}>
+                    {retryingPayoutId === coupon.payout.id ? "Consultando Asaas…" : "Autorizar nova tentativa Pix"}
+                  </button>}
                 {coupon.redeemedAt && <p>Resgatado em: {date(coupon.redeemedAt)}</p>}
                 {coupon.storeClaimedAt && <p>Resgatado pela loja em: {date(coupon.storeClaimedAt)}</p>}
               </article>
