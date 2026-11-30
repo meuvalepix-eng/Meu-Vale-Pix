@@ -20,6 +20,11 @@ enum AccountStatus {
   PENDING
 }
 
+enum CouponDrawMode {
+  INDIVIDUAL
+  SHARED
+}
+
 enum CouponStatus {
   ACTIVE
   WINNER
@@ -196,6 +201,7 @@ model Store {
   status                   AccountStatus @default(ACTIVE)
   /// Commission percentage configured by the platform administrator for this store (basis points).
   commissionRateBasisPoints Int
+  couponDrawMode            CouponDrawMode @default(INDIVIDUAL)
   couponLimit              Int           @default(100)
   /// Active configuration for future per-store coupon batches.
   couponBatchSize          Int           @default(100)
