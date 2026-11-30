@@ -11,7 +11,6 @@ const retiredNumericPrefixes = [
   "/api/cashier/settlements",
   "/api/cashier/summary",
   "/api/admin/cashiers",
-  "/api/admin/coupon-draw-config",
   "/api/admin/payment-requests",
   "/api/admin/prize-credit-reconciliation",
   "/api/admin/prize-payment-requests",
@@ -53,7 +52,6 @@ export const config = {
     "/api/cashier/settlements/:path*",
     "/api/cashier/summary/:path*",
     "/api/admin/cashiers/:path*",
-    "/api/admin/coupon-draw-config/:path*",
     "/api/admin/payment-requests/:path*",
     "/api/admin/prize-credit-reconciliation/:path*",
     "/api/admin/prize-payment-requests/:path*",
@@ -67,3 +65,4 @@ export const config = {
     "/api/public/ticket-check/:path*",
   ],
 };
+
