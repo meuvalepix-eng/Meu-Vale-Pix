@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type Config = { batchSize: number; winnersPerBatch: number; version: number; updatedAt: string } | null;
 
@@ -13,7 +13,7 @@ export function AdminSharedCouponDrawConfig() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const response = await fetch("/api/admin/coupon-draw-config", { cache: "no-store" });
@@ -26,9 +26,9 @@ export function AdminSharedCouponDrawConfig() {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao carregar a configuração.");
     } finally { setLoading(false); }
-  }
+  }, []);
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [load]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
