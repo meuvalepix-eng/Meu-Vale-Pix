@@ -188,6 +188,29 @@ describe("Asaas coupon transfer webhook", () => {
     expect(mocks.auditCreate).not.toHaveBeenCalled();
   });
 
+  it("does not let a delayed failure from an older attempt downgrade a newer attempt", async () => {
+    mocks.getTransfer.mockResolvedValueOnce({
+      id: "transfer-1", status: "FAILED", externalReference: "coupon-payout-1",
+      operationType: "PIX", value: 25, bankAccount: { pixAddressKey: "customer@example.test" },
+      failReason: "Rejected",
+    });
+    mocks.attemptFindFirst.mockResolvedValueOnce({ id: "attempt-2", attemptNumber: 2 });
+    const response = await POST(request(notification("TRANSFER_FAILED")));
+    expect(response.status).toBe(200);
+    expect(mocks.attemptUpdate).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "attempt-1" },
+      data: expect.objectContaining({ status: "FAILED" }),
+    }));
+    expect(mocks.payoutUpdate).not.toHaveBeenCalled();
+  });
+
+  it("does not correlate an unlinked webhook by the shared external reference", async () => {
+    mocks.findAttempt.mockResolvedValueOnce(null);
+    const response = await POST(request(notification()));
+    expect(response.status).toBe(503);
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
   it("rejects an invalid webhook token", async () => {
     const response = await POST(request(notification(), "invalid"));
     expect(response.status).toBe(401);
