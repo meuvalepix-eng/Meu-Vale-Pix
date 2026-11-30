@@ -96,7 +96,7 @@ async function issueSharedCoupon(
   if (!queue) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
 
   let currentBatchId = queue.currentBatchId;
-  let currentBatchSequence = queue.currentBatchSequence;
+  const currentBatchSequence = queue.currentBatchSequence;
   let currentBatchCount = queue.currentBatchCount;
   let nextBatchSequence = queue.nextBatchSequence;
   if (!currentBatchId) {
