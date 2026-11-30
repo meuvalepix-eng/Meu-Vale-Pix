@@ -23,7 +23,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
   if (!validOrigin(request)) {
     return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
   }
-  const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
+  const cookieHeader = request.headers.get("cookie") ?? "";
+  const headerSession = cookieHeader.split(";").map((part) => part.trim()).find((part) => part.startsWith(`${SESSION_COOKIE}=`))?.slice(SESSION_COOKIE.length + 1);
+  const sessionToken = request.cookies?.get(SESSION_COOKIE)?.value ?? headerSession;
+  const user = await getSessionUser(sessionToken);
   if (!user) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
   if (user.role !== "ADMIN" || user.status !== "ACTIVE" || user.mustChangePassword) {
     return NextResponse.json({ error: "Somente um Administrador Geral ativo pode autorizar uma nova tentativa." }, { status: 403, headers });
