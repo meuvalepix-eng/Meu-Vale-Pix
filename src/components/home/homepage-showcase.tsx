@@ -129,6 +129,7 @@ export function HomepageShowcase() {
           <div className={styles.slide} key={slide.id}>
             <div className={styles.slideImage} style={{ backgroundImage: `url("${slide.image}")` }} role="img" aria-label={slide.imageAlt}>
               <span className={styles.demoImageTag}>Imagem demonstrativa</span>
+              <span className={styles.brandStamp}><img src="/images/vale-pix-mark.png" alt="" /><strong>Meu Vale Pix</strong></span>
             </div>
             <div className={styles.slideContent}>
               <span className={styles.slideEyebrow}>{slide.eyebrow}</span>
@@ -161,6 +162,7 @@ export function HomepageShowcase() {
             <article className={styles.partnerCard} key={partner.id}>
               <div className={styles.partnerImage} style={{ backgroundImage: `url("${partner.image}")` }} role="img" aria-label={partner.alt}>
                 <span className={styles.partnerDemoTag}>Imagem demonstrativa</span>
+                <span className={styles.partnerBrandStamp}><img src="/images/vale-pix-mark.png" alt="" /><strong>Meu Vale Pix</strong></span>
               </div>
               <div className={styles.partnerCardText}><span>{partner.title}</span><small>Foto ilustrativa — não representa um estabelecimento parceiro.</small></div>
             </article>
