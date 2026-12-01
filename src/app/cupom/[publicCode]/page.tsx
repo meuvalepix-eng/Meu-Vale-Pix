@@ -96,6 +96,7 @@ export default function PublicCouponPage({ params }: { params: Promise<{ publicC
               </p>
             )}
             {result.detail && <p className="public-coupon-detail">{result.detail}</p>}
+            <p className="public-coupon-store">Loja emissora: <strong>{coupon.storeName}</strong></p>
             <p className="public-coupon-code">Cupom: <strong>{coupon.code}</strong></p>
           </div>
         ) : null}
