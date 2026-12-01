@@ -30,7 +30,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         drawnAt: true,
         customerRedemptionDeadline: true,
         redeemedAt: true,
-        batch: { select: { sequenceNumber: true, status: true, completedAt: true, storeId: true, averagePurchaseAmountCents: true } },
+        batch: { select: { sequenceNumber: true, status: true, completedAt: true, storeId: true, prizePerWinnerCents: true } },
         payout: {
           select: {
             kind: true,
@@ -65,7 +65,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       coupon: {
         code: coupon.publicCode,
         purchaseAmountCents: coupon.purchaseAmountCents,
-        prizeAmountCents: coupon.batch.averagePurchaseAmountCents
+        prizeAmountCents: coupon.batch.prizePerWinnerCents
           ?? (coupon.batch.storeId === null && coupon.batch.status === "DRAWN" ? coupon.purchaseAmountCents : null),
         status: coupon.status,
         issuedAt: coupon.issuedAt.toISOString(),

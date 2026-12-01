@@ -14,7 +14,7 @@ type CouponHistoryRow = {
   storeClaimedAt: string | null;
   nearDeadline: boolean;
   issuedBy: { username: string };
-  batch: { sequenceNumber: number; averagePurchaseAmountCents: number | null; status: string } | null;
+  batch: { sequenceNumber: number; prizePerWinnerCents: number | null; status: string } | null;
   payout: null | {
     method: string | null; status: string; amountCents: number;
     providerFailureReason: string | null; paidAt: string | null; updatedAt: string;
@@ -100,7 +100,7 @@ export function StoreCouponHistory() {
             <article className="round-option" key={coupon.id}>
               <strong>{labels[coupon.status] ?? coupon.status}</strong>
               <p>Cupom: <strong>{coupon.publicCode}</strong> · {coupon.batch ? `Grupo #${coupon.batch.sequenceNumber}` : "Registro histórico"}</p>
-              <p>Compra: <strong>{money(coupon.purchaseAmountCents)}</strong> · Prêmio: <strong>{coupon.batch?.averagePurchaseAmountCents == null ? "—" : money(coupon.batch.averagePurchaseAmountCents)}</strong></p>
+              <p>Compra: <strong>{money(coupon.purchaseAmountCents)}</strong> · Prêmio: <strong>{coupon.batch?.prizePerWinnerCents == null ? "—" : money(coupon.batch.prizePerWinnerCents)}</strong></p>
               <p>Operador: {coupon.issuedBy.username} · Emitido: {date(coupon.issuedAt)}</p>
               {coupon.drawnAt && <p>Resultado: {date(coupon.drawnAt)}</p>}
               {coupon.customerRedemptionDeadline && <p>Prazo do cliente: {date(coupon.customerRedemptionDeadline)}{coupon.nearDeadline ? " · Atenção: prazo próximo ou vencido" : ""}</p>}

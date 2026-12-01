@@ -200,7 +200,7 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     expect(await authPrisma.coupon.count({ where: { batchId: nextBatch.id, status: "WINNER" } })).toBe(2);
   });
 
-  it("mixes coupons from shared stores and pays every winner the same average purchase amount", async () => {
+  it("mixes coupons from shared stores and divides all commissions between bank and winners", async () => {
     const previousQueue = await authPrisma.couponQueueState.findUnique({ where: { id: "global" } });
     expect(previousQueue?.currentBatchId ?? null).toBeNull();
     priorSharedConfig = await authPrisma.couponDrawConfig.findUnique({ where: { id: "global" } }).then((value) => value
@@ -255,17 +255,26 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     expect(completed.batch?.status).toBe("DRAWN");
     expect(completed.batch?.batchSize).toBe(4);
     expect(completed.batch?.winnersPerBatch).toBe(2);
-    expect(completed.batch?.averagePurchaseAmountCents).toBe(4500);
+    expect(completed.batch?.prizePerWinnerCents).toBe(500);
     sharedBatchIds.push(completed.batch!.id);
 
     const members = await authPrisma.coupon.findMany({
       where: { batchId: completed.batch!.id },
-      select: { storeId: true, status: true, purchaseAmountCents: true, commissionRateBasisPoints: true },
+      select: { storeId: true, status: true, purchaseAmountCents: true, commissionRateBasisPoints: true, platformFeeCents: true },
     });
     expect(members).toHaveLength(4);
     expect(new Set(members.map((member) => member.storeId))).toEqual(new Set(sharedStoreIds));
     expect(members.filter((member) => member.status === "WINNER")).toHaveLength(2);
     expect(members.map((member) => member.commissionRateBasisPoints).sort((left, right) => left - right)).toEqual([500, 500, 1000, 1000]);
+    const totalCommissions = members.reduce((total, member) => total + BigInt(member.platformFeeCents), 0n);
+    expect(totalCommissions).toBe(1_500n);
+    const drawnSnapshot = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: completed.batch!.id } });
+    expect(drawnSnapshot.totalCommissionCents).toBe(totalCommissions);
+    expect(drawnSnapshot.prizePoolCents).toBe(totalCommissions);
+    expect(drawnSnapshot.platformShareCents).toBe(0n);
+    expect(drawnSnapshot.bankReservedCents).toBe(500n);
+    expect(drawnSnapshot.prizePerWinnerCents).toBe(500);
+    expect(drawnSnapshot.prizeRuleVersion).toBe(2);
 
     const queue = await authPrisma.couponQueueState.findUniqueOrThrow({ where: { id: "global" } });
     const nextBatch = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: queue.currentBatchId! } });
@@ -353,8 +362,12 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
         status: true,
         batchSize: true,
         winnersPerBatch: true,
-        totalPurchaseAmountCents: true,
-        averagePurchaseAmountCents: true,
+        totalCommissionCents: true,
+        prizePoolCents: true,
+        platformShareCents: true,
+        bankReservedCents: true,
+        prizePerWinnerCents: true,
+        prizeRuleVersion: true,
         _count: { select: { coupons: true } },
       },
     });
@@ -363,21 +376,27 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
       expect(batch.storeId).not.toBeNull();
       const batchCoupons = await authPrisma.coupon.findMany({
         where: { batchId: batch.id },
-        select: { storeId: true, purchaseAmountCents: true },
+        select: { storeId: true, purchaseAmountCents: true, platformFeeCents: true },
       });
       expect(new Set(batchCoupons.map((coupon) => coupon.storeId)).size).toBe(1);
       expect(batchCoupons.every((coupon) => coupon.storeId === batch.storeId)).toBe(true);
       if (batch.status === "DRAWN") {
         expect(batch._count.coupons).toBe(batch.batchSize);
         expect(await authPrisma.coupon.count({ where: { batchId: batch.id, status: "WINNER" } })).toBe(batch.winnersPerBatch);
-        const sum = batchCoupons.reduce((total, coupon) => total + BigInt(coupon.purchaseAmountCents), 0n);
-        const avg = Number((sum + BigInt(Math.floor(batchCoupons.length / 2))) / BigInt(batchCoupons.length));
-        expect(batch.totalPurchaseAmountCents).toBe(sum);
-        expect(batch.averagePurchaseAmountCents).toBe(avg);
+        const commissionTotal = batchCoupons.reduce((total, coupon) => total + BigInt(coupon.platformFeeCents), 0n);
+        const prizePool = commissionTotal;
+        const perRecipient = prizePool / BigInt(batch.winnersPerBatch + 1);
+        const bankReserve = prizePool - perRecipient * BigInt(batch.winnersPerBatch);
+        expect(batch.totalCommissionCents).toBe(commissionTotal);
+        expect(batch.prizePoolCents).toBe(prizePool);
+        expect(batch.platformShareCents).toBe(0n);
+        expect(batch.bankReservedCents).toBe(bankReserve);
+        expect(batch.prizePerWinnerCents).toBe(Number(perRecipient));
+        expect(batch.prizeRuleVersion).toBe(2);
       } else {
         expect(batch._count.coupons).toBeLessThan(batch.batchSize);
         expect(await authPrisma.coupon.count({ where: { batchId: batch.id, status: "WINNER" } })).toBe(0);
-        expect(batch.averagePurchaseAmountCents).toBeNull();
+        expect(batch.prizePerWinnerCents).toBeNull();
       }
     }
 

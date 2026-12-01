@@ -86,7 +86,7 @@ export async function startCouponPixPayout(input: {
       select: {
         id: true, storeId: true, purchaseAmountCents: true, status: true,
         customerRedemptionDeadline: true,
-        batch: { select: { averagePurchaseAmountCents: true } },
+        batch: { select: { prizePerWinnerCents: true } },
       },
     });
     if (!coupon || coupon.storeId !== input.storeId) throw new Error("COUPON_PAYOUT_NOT_FOUND");
@@ -128,9 +128,9 @@ export async function startCouponPixPayout(input: {
         kind: input.kind,
         method,
         status: "PROCESSING",
-        // New store-scoped winners receive the group's rounded average purchase value.
-        // Legacy global winners have no average snapshot and retain their historical coupon value.
-        amountCents: coupon.batch.averagePurchaseAmountCents ?? coupon.purchaseAmountCents,
+        // Winners receive the immutable per-winner amount reserved when the batch closed.
+        // Legacy batches without a prize snapshot retain their historical coupon-value fallback.
+        amountCents: coupon.batch.prizePerWinnerCents ?? coupon.purchaseAmountCents,
         idempotencyKey: "coupon-payout:" + coupon.id,
         externalReference,
         provider: "ASAAS",
@@ -168,7 +168,7 @@ export async function startCouponPixPayout(input: {
           storeId: coupon.storeId,
           kind: input.kind,
           method,
-          amountCents: coupon.batch.averagePurchaseAmountCents ?? coupon.purchaseAmountCents,
+          amountCents: coupon.batch.prizePerWinnerCents ?? coupon.purchaseAmountCents,
           destinationMasked,
           provider: "ASAAS",
         },
