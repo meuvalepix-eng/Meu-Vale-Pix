@@ -8,14 +8,10 @@ type IssuedCoupon = {
   storeName: string;
   purchaseAmountCents: number;
   prizeAmountCents: number | null;
-  status: "ACTIVE" | "WINNER";
-  issuedAt: string;
-  redemptionDeadline: string | null;
 };
 
 type IssueResponse = {
   coupon?: IssuedCoupon;
-  batch?: { sequenceNumber: number; status: "OPEN" | "DRAWN"; completedAt: string | null } | null;
   replayed?: boolean;
   error?: string;
 };
@@ -50,7 +46,6 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
   const [amount, setAmount] = useState("0,00");
   const [idempotencyKey, setIdempotencyKey] = useState(() => makeIdempotencyKey());
   const [coupon, setCoupon] = useState<IssuedCoupon | null>(null);
-  const [batch, setBatch] = useState<IssueResponse["batch"]>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -71,7 +66,6 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
 
   const newSale = useCallback(() => {
     setCoupon(null);
-    setBatch(null);
     setAmount("0,00");
     setError("");
     setMessage("");
@@ -158,8 +152,6 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
       const body = await response.json() as IssueResponse;
       if (!response.ok || !body.coupon) throw new Error(body.error ?? "Não foi possível emitir o cupom.");
       setCoupon(body.coupon);
-      setBatch(body.batch ?? null);
-      setMessage(body.replayed ? "Emissão recuperada." : "Cupom emitido.");
       if (appMode && window.AndroidPrinter?.imprimirCupomJson) {
         window.setTimeout(() => printCoupon(body.coupon!), 0);
       }
@@ -196,18 +188,12 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
           <p role="status" className="note-inline">{message}</p>
           <div className="cashier-coupon-ticket">
             <p className="cashier-coupon-ticket-brand"><strong>MEU VALE PIX</strong></p>
-            <p className="cashier-coupon-ticket-subtitle">CUPOM DE BENEFÍCIO</p>
             <p className="cashier-coupon-ticket-store">Loja: <strong>{coupon.storeName}</strong></p>
             <p>Valor da compra: <strong>{money(coupon.purchaseAmountCents)}</strong></p>
             {qrDataUrl && <img src={qrDataUrl} alt={`QR Code do cupom ${coupon.code}`} width="240" height="240" /> }
             <p className="cashier-coupon-ticket-code"><strong>{coupon.code}</strong></p>
-            <p className="cashier-coupon-ticket-instruction">Leia o QR Code para consultar o resultado do seu cupom.</p>
             {coupon.prizeAmountCents !== null && coupon.prizeAmountCents > 0 && <p>Prêmio por ganhador: <strong>{money(coupon.prizeAmountCents)}</strong></p>}
-            <p className="cashier-coupon-ticket-footer">Guarde este comprovante.</p>
           </div>
-          {!appMode && <p>Grupo da loja: <strong>{batch ? `#${batch.sequenceNumber}` : "Registrado"}</strong></p>}
-          {!appMode && <p><strong>{coupon.status === "WINNER" ? "Cupom premiado!" : batch?.status === "DRAWN" ? "Cupom não premiado." : "Aguardando completar o grupo da loja."}</strong></p>}
-          {coupon.status === "WINNER" && coupon.redemptionDeadline && !appMode && <p>Prazo de resgate: <strong>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(coupon.redemptionDeadline))}</strong></p>}
           {printMessage && <p role="status" className="note-inline">{printMessage}</p>}
           <div className="round-actions cashier-coupon-actions">
             <button type="button" onClick={() => printCoupon(coupon)} disabled={printing}>{printing ? "IMPRIMINDO…" : "IMPRIMIR CUPOM"}</button>
