@@ -12,7 +12,7 @@ export default async function CashierPage({ searchParams }: { searchParams: Prom
   if (appMode) return <CashierWorkspace appMode />;
 
   return (
-    <AreaShell title="Maquininha" username={user.username} compact>
+    <AreaShell title="Maquininha" username={user.username} compact linkHome={false}>
       <CashierWorkspace />
     </AreaShell>
   );
