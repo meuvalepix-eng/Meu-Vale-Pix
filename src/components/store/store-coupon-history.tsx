@@ -65,8 +65,8 @@ export function StoreCouponHistory() {
 
   return (
     <section className="feature-card" aria-labelledby="store-coupon-history-heading">
-      <span className="feature-label">Histórico da loja</span>
-      <h2 id="store-coupon-history-heading">Cupons, grupos e resgates</h2>
+      <span className="feature-label">Histórico</span>
+      <h2 id="store-coupon-history-heading">Cupons e resgates</h2>
       <form className="admin-round-create" onSubmit={(event) => {
         event.preventDefault();
         setAppliedStatus(status);
@@ -90,10 +90,10 @@ export function StoreCouponHistory() {
         </label>
         <button type="submit" disabled={loading}>Consultar</button>
       </form>
-      <p className="note-inline">{total.toLocaleString("pt-BR")} cupons encontrados.</p>
+      <p className="note-inline">{total.toLocaleString("pt-BR")} encontrados.</p>
       {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
       {loading ? <p>Carregando…</p> : coupons.length === 0 ? (
-        <p>{searched ? "Nenhum cupom encontrado." : "Use Consultar para carregar o histórico."}</p>
+        <p>{searched ? "Nenhum cupom encontrado." : "Informe um filtro e toque em Consultar."}</p>
       ) : (
         <div className="admin-round-list">
           {coupons.map((coupon) => (
