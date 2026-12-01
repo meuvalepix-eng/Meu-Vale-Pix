@@ -50,7 +50,7 @@ function statusFor(coupon: PublicCoupon) {
   };
   return {
     title: "Cupom não premiado",
-    detail: "O sorteio foi realizado e este cupom não foi contemplado.",
+    detail: "O sorteio foi realizado e este cupom não foi premiado.",
     tone: "not-winner",
   };
 }
@@ -115,7 +115,7 @@ export default function PublicCouponPage({ params }: { params: Promise<{ publicC
             )}
             {coupon.status === "WINNER" && result.tone === "winner" && coupon.prizeAmountCents !== null && (
               <p className="public-coupon-prize">
-                Prêmio por ganhador: <strong>{money(coupon.prizeAmountCents)}</strong>
+                Valor do prêmio: <strong>{money(coupon.prizeAmountCents)}</strong>
               </p>
             )}
             {result.detail && <p className="public-coupon-detail">{result.detail}</p>}
