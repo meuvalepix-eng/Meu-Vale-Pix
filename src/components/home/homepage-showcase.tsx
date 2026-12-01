@@ -120,7 +120,7 @@ export function HomepageShowcase() {
         <div className={styles.sectionHeading}>
           <div>
             <span className={styles.kicker}>Vitrine de parceiros</span>
-            <h2 id="campaign-title">Lojas que fazem parte</h2>
+            <h2 id="campaign-title">Veja como a vitrine pode ficar</h2>
           </div>
           <span className={styles.slideCount}>{String(activeSlide + 1).padStart(2, "0")} / {String(campaignSlides.length).padStart(2, "0")}</span>
         </div>
@@ -152,7 +152,7 @@ export function HomepageShowcase() {
         <div className={styles.sectionHeading}>
           <div>
             <span className={styles.kicker}>Comércio local em destaque</span>
-            <h2 id="partners-title">Conheça nossos parceiros</h2>
+            <h2 id="partners-title">Exemplos de segmentos comerciais</h2>
           </div>
           <p>Imagens de demonstração enquanto as lojas participantes são cadastradas.</p>
         </div>
