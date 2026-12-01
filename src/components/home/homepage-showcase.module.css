@@ -24,3 +24,41 @@
 @media(max-width:760px){.header{padding:16px 18px}.hero,.campaignSection,.partnersSection,.howSection,.storeCallout{width:calc(100% - 32px)}.hero{min-height:0;margin:8px auto 40px;padding:30px 24px}.heroNote{display:none}.sectionHeading{align-items:flex-start}.slide{grid-template-columns:1fr}.carousel{min-height:0}.slideImage,.imagePlaceholder{min-height:210px}.slideContent{padding:26px 24px 46px}.partnerGrid{grid-template-columns:1fr 1fr}.partnerImage{min-height:120px}.steps{grid-template-columns:1fr;gap:18px}.howSection{padding:26px 22px}.footer{padding:20px 18px}}
 @media(max-width:420px){.logoPlaceholder{width:min(210px,55vw);min-height:52px;font-size:.68rem}.loginButton{min-height:42px;padding:0 17px}.partnerGrid{grid-template-columns:1fr}.partnerImage{min-height:145px}.sectionHeading{gap:8px}.slideCount{padding-top:22px}}
 @media(prefers-reduced-motion:reduce){.slide{animation:none}}
+
+
+/* Fotos temporárias de demonstração da vitrine de lojas. */
+.slideImage{
+  position:relative;
+  background-position:center;
+  background-size:cover;
+}
+.demoImageTag,.partnerDemoTag{
+  display:inline-flex;
+  align-items:center;
+  width:max-content;
+  max-width:calc(100% - 24px);
+  padding:7px 11px;
+  border:1px solid #ffffff80;
+  border-radius:999px;
+  background:#09286fd9;
+  color:#fff;
+  font-size:.7rem;
+  font-weight:800;
+  letter-spacing:.02em;
+  box-shadow:0 3px 12px #071b3d35;
+}
+.demoImageTag{
+  position:absolute;
+  left:16px;
+  bottom:16px;
+}
+.partnerImage{
+  position:relative;
+  background-position:center;
+  background-size:cover;
+}
+.partnerDemoTag{
+  justify-self:center;
+  align-self:end;
+  margin:0 8px 12px;
+}
