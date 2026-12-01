@@ -4335,3 +4335,125 @@ html.is-apk:has(.cashier-workspace-app) body {
   .cashier-terminal-keypad { gap: 5px; }
   .cashier-terminal-keypad button { min-height: 42px; }
 }
+
+
+/* Maquininha: interface limpa, teclado numérico e ações com toque confortável. */
+.cashier-coupon-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  width: min(100%, 620px);
+  max-width: 620px;
+  margin-inline: auto;
+}
+.cashier-coupon-form > h1 {
+  margin: 0 0 4px;
+  text-align: center;
+  font-size: clamp(1.55rem, 5vw, 2.2rem);
+  line-height: 1.1;
+  letter-spacing: -.035em;
+}
+.cashier-terminal-amount-group {
+  display: grid;
+  justify-items: center;
+  gap: 9px;
+  width: 100%;
+}
+.cashier-terminal-amount-label {
+  display: block;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  font-size: clamp(1.05rem, 4vw, 1.25rem);
+  font-weight: 800;
+}
+.cashier-coupon-form .cashier-terminal-amount {
+  display: block;
+  width: 100%;
+  min-height: 78px;
+  padding: 10px 18px;
+  border: 2px solid #477da9;
+  border-radius: 15px;
+  background: #0d1728;
+  color: #fff;
+  text-align: center;
+  font-family: inherit;
+  font-size: clamp(2.1rem, 9vw, 3rem);
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+.cashier-terminal-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+.cashier-terminal-keypad button {
+  min-width: 0;
+  min-height: clamp(58px, 8vh, 76px);
+  border: 1px solid #45617e;
+  border-radius: 14px;
+  background: #24364d;
+  color: #fff;
+  font-size: clamp(1.6rem, 6vw, 2.1rem);
+  font-weight: 850;
+  touch-action: manipulation;
+}
+.cashier-terminal-keypad button.is-utility {
+  background: #17243a;
+  color: #7eddf5;
+}
+.cashier-coupon-form .cashier-terminal-clear,
+.cashier-coupon-form .cashier-terminal-primary,
+.cashier-coupon-form .cashier-terminal-scan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 15px;
+  color: #fff;
+  font-family: inherit;
+  font-size: clamp(1.05rem, 4vw, 1.3rem);
+  font-weight: 900;
+  letter-spacing: .025em;
+  touch-action: manipulation;
+}
+.cashier-coupon-form .cashier-terminal-clear {
+  min-height: 48px;
+  border: 1px solid #59718e;
+  background: #17243a;
+  font-size: .95rem;
+}
+.cashier-coupon-form .cashier-terminal-primary {
+  background: #269fe0;
+  box-shadow: 0 4px 0 #176b9f;
+}
+.cashier-coupon-form .cashier-terminal-primary:disabled,
+.cashier-coupon-form .cashier-terminal-clear:disabled,
+.cashier-coupon-form .cashier-terminal-keypad button:disabled {
+  opacity: .55;
+}
+.cashier-terminal-scan-area {
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 1px solid #52647b;
+}
+.cashier-coupon-form .cashier-terminal-scan {
+  min-height: 64px;
+  border: 2px solid #31b978;
+  background: #176d48;
+}
+.cashier-coupon-form .note-inline {
+  margin: 0;
+}
+@media (max-height: 720px) {
+  .cashier-coupon-form { gap: 10px; }
+  .cashier-terminal-keypad { gap: 7px; }
+  .cashier-terminal-keypad button { min-height: 48px; }
+  .cashier-coupon-form .cashier-terminal-amount { min-height: 64px; }
+}
