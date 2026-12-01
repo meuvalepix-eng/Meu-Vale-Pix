@@ -56,9 +56,9 @@ export function StoreTerminalManager() {
 
   return (
     <section className="feature-card" aria-labelledby="store-terminals-heading">
-      <span className="feature-label">Acesso operacional</span>
+      <span className="feature-label">Acesso</span>
       <h2 id="store-terminals-heading">Login das maquininhas</h2>
-      <p>Cadastre um único login e uma senha para sua loja. Use os mesmos dados em todas as maquininhas, ao mesmo tempo. Não é necessário cadastrar cada aparelho.</p>
+      
       {loading ? <p>Carregando acesso…</p> : access ? (
         <div className="round-option">
           <p>Login atual: <strong>{access.username}</strong></p>
@@ -75,7 +75,7 @@ export function StoreTerminalManager() {
           <label>{access ? "Nova senha" : "Senha"}
             <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} maxLength={1024} autoComplete="new-password" required={!access} placeholder={access ? "Deixe em branco para manter a senha atual" : "Digite a senha"} />
           </label>
-          <p>Para alterar somente o login, deixe a senha em branco. Se também quiser trocar a senha, informe a nova. Depois, entre nas maquininhas usando os novos dados. O mesmo acesso funciona em todos os aparelhos da loja.</p>
+          
           <div className="round-actions">
             <button type="submit" disabled={saving || !username.trim() || (!access && password.length < 6) || (password.length > 0 && password.length < 6)}>{saving ? "Salvando…" : access ? "Salvar alterações" : "Criar acesso"}</button>
             {access && <button type="button" disabled={saving} onClick={() => { setEditing(false); setUsername(access.username); setPassword(""); }}>Cancelar</button>}
