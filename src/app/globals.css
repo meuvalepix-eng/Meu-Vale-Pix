@@ -5312,3 +5312,9 @@ html.is-apk:has(.cashier-workspace-app) body {
 .public-coupon-page .site-header-home-link {
   text-decoration: none;
 }
+
+
+/* Reserva espaço para o cabeçalho fixo na página pública do cupom, inclusive no iPhone. */
+.public-coupon-page-shell {
+  padding-top: calc(var(--site-header-height, 120px) + 24px) !important;
+}
