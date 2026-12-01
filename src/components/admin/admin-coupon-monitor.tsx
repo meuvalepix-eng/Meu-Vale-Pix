@@ -13,7 +13,16 @@ type CouponRow = {
   redeemedAt: string | null;
   storeClaimedAt: string | null;
   store: { id: string; name: string } | null;
-  batch: { sequenceNumber: number; averagePurchaseAmountCents: number | null; status: string } | null;
+  batch: {
+    sequenceNumber: number;
+    prizePerWinnerCents: number | null;
+    prizePoolCents: number | null;
+    bankReservedCents: number | null;
+    platformShareCents: number | null;
+    totalCommissionCents: number | null;
+    prizeRuleVersion: number | null;
+    status: string;
+  } | null;
   nearDeadline: boolean;
   payout: null | {
     id: string;
@@ -128,7 +137,8 @@ export function AdminCouponMonitor() {
               <article className="round-option" key={coupon.id}>
                 <strong>{coupon.store?.name ?? "Histórico sem loja vinculada"} · {labels[coupon.status] ?? coupon.status}</strong>
                 <p>Cupom: <strong>{coupon.publicCode}</strong> · {coupon.batch ? `Grupo #${coupon.batch.sequenceNumber}` : "Registro histórico"}</p>
-                <p>Compra: <strong>{money(coupon.purchaseAmountCents)}</strong> · Prêmio: <strong>{coupon.batch?.averagePurchaseAmountCents == null ? "—" : money(coupon.batch.averagePurchaseAmountCents)}</strong></p>
+                <p>Compra: <strong>{money(coupon.purchaseAmountCents)}</strong> · Prêmio individual: <strong>{coupon.batch?.prizePerWinnerCents == null ? "—" : money(coupon.batch.prizePerWinnerCents)}</strong></p>
+                {coupon.batch?.prizePoolCents != null && <p>Fundo de prêmios: <strong>{money(coupon.batch.prizePoolCents)}</strong> · Reserva da banca: <strong>{money(coupon.batch.bankReservedCents ?? 0)}</strong></p>}
                 <p>Emitido: {date(coupon.issuedAt)} · Sorteado: {date(coupon.drawnAt)}</p>
                 {deadline && <p>Prazo do cliente: <strong>{date(coupon.customerRedemptionDeadline)}</strong>{coupon.nearDeadline ? " · Atenção: prazo próximo ou vencido" : ""}</p>}
                 {coupon.payout && <p>Pagamento: <strong>{coupon.payout.status}</strong> · {money(coupon.payout.amountCents)} · Atualizado: {date(coupon.payout.updatedAt)}</p>}
