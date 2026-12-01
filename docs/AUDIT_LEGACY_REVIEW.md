@@ -152,8 +152,10 @@ A decisão de produto foi atualizada em 29/11/2026 e substitui a descrição ant
 - A fila compartilhada reúne cupons de todas as lojas que optaram por ela. Seu tamanho e número de ganhadores são definidos em uma tela global separada do Administrador Geral, nunca no cadastro individual da loja nem por valores fixos no código.
 - A implementação compartilhada recupera a base histórica da fila global do commit `72afbe65510eed72a88dc60407cee1f696c45ca1`.
 - A configuração global começa sem valor operacional; enquanto o Administrador Geral não a definir, a emissão compartilhada é bloqueada com mensagem explícita.
-- A regra de prêmio é idêntica nos dois modelos: soma dos valores de compra dos cupons do lote dividida pela quantidade de cupons. Cada ganhador recebe individualmente a média integral; a quantidade de ganhadores não divide o valor.
-- A comissão continua sendo calculada por cupom, conforme a loja de origem, e não participa do cálculo do prêmio.
+- A regra de prêmio é idêntica nos dois modelos: 50% da soma das comissões registradas nos cupons forma o fundo de premiação; os outros 50% ficam com a plataforma.
+- O fundo é dividido em partes iguais entre uma reserva garantida da banca e a quantidade configurada de ganhadores sorteados. A banca não é cupom, não concorre e nunca entra na seleção aleatória.
+- Todos os ganhadores sorteados recebem o mesmo valor em centavos inteiros. A banca recebe a mesma parcela-base e todos os centavos restantes da divisão inteira.
+- O lote grava snapshot imutável do total de comissões, fundo, parcela da plataforma, reserva da banca, valor individual e versão da regra. A comissão contabilizada pode ainda estar pendente de cobrança; a plataforma deve manter liquidez para honrar os prêmios.
 - A plataforma custeia integralmente os prêmios em ambos os modelos; a loja de origem permanece como local de atendimento e validação.
 
 As seções anteriores que descrevem exclusivamente filas por loja ou a remoção definitiva da configuração global devem ser lidas como registro da etapa intermediária, não como regra operacional vigente. A fonte de verdade atual é `docs/IDEIAS_PLATAFORMA_BENEFICIOS.md`.
