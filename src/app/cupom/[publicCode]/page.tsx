@@ -26,31 +26,34 @@ const date = (value: string | null) => value
 function statusFor(coupon: PublicCoupon) {
   if (coupon.status === "REDEEMED") return {
     title: "Prêmio já resgatado",
-    detail: "Este cupom premiado já teve seu resgate confirmado.",
+    detail: "O prêmio deste cupom já foi resgatado.",
+    tone: "completed",
   };
-  if (coupon.status === "STORE_CLAIMABLE") return {
+  if (coupon.status === "STORE_CLAIMABLE" || coupon.status === "EXPIRED" ||
+      (coupon.status === "WINNER" && coupon.redemptionDeadline && Date.now() >= new Date(coupon.redemptionDeadline).getTime())) return {
     title: "Prazo de resgate encerrado",
-    detail: "O prazo de 30 dias para o consumidor terminou. O eventual saque fica disponível exclusivamente para a loja emissora.",
+    detail: "O prazo para resgatar este prêmio terminou.",
+    tone: "expired",
   };
   if (coupon.status === "STORE_REDEEMED") return {
-    title: "Prêmio liquidado para a loja emissora",
-    detail: "O prazo do consumidor terminou e o prêmio foi liquidado para a loja de origem.",
-  };
-  if (coupon.status === "EXPIRED" || (coupon.status === "WINNER" && coupon.redemptionDeadline && Date.now() >= new Date(coupon.redemptionDeadline).getTime())) return {
-    title: "Prazo de resgate encerrado",
-    detail: "O prêmio ficou disponível por 30 dias corridos após o sorteio. Esse prazo terminou.",
+    title: "Prêmio liquidado",
+    detail: "O prêmio foi destinado à loja emissora.",
+    tone: "completed",
   };
   if (coupon.status === "WINNER") return {
     title: "Cupom premiado!",
-    detail: "Parabéns! Dirija-se preferencialmente à loja onde você recebeu este cupom para resgatar seu prêmio.",
+    detail: `Dirija-se à loja ${coupon.storeName}, onde o cupom foi emitido, para resgatar seu prêmio. Apresente o QR Code na maquininha autorizada.`,
+    tone: "winner",
   };
   if (coupon.batchStatus === "OPEN") return {
-    title: "Aguardando completar o lote",
-    detail: "Este cupom já foi registrado e aguarda a conclusão do grupo de compras da própria loja.",
+    title: "Aguardando sorteio",
+    detail: "",
+    tone: "pending",
   };
   return {
-    title: "Este cupom não foi premiado",
-    detail: "O sorteio do lote foi concluído e este cupom não foi selecionado.",
+    title: "Cupom não premiado",
+    detail: "O sorteio foi realizado e este cupom não foi contemplado.",
+    tone: "not-winner",
   };
 }
 
@@ -82,28 +85,25 @@ export default function PublicCouponPage({ params }: { params: Promise<{ publicC
   return (
     <main className="page-shell site-page-shell">
       <header className="site-header"><Link href="/">MEU VALE PIX</Link></header>
-      <section className="feature-card" aria-labelledby="coupon-lookup-heading">
-        <span className="feature-label">Consulta pública · Somente leitura</span>
-        <h1 id="coupon-lookup-heading">Consulta do cupom</h1>
-        {loading ? <p>Consultando cupom…</p> : error ? <p role="alert" className="note-inline form-feedback-error">{error}</p> : coupon && result ? (
-          <>
-            <div className="round-option">
-              <p><strong>{result.title}</strong></p>
-              <p>{result.detail}</p>
-            </div>
-            <div className="round-options">
-              <article className="round-option"><strong>{coupon.prizeAmountCents === null ? "A calcular" : money(coupon.prizeAmountCents)}</strong><br />Valor do prêmio por ganhador</article>
-              <article className="round-option"><strong>{coupon.storeName}</strong><br />Loja emissora</article>
-              <article className="round-option"><strong>#{coupon.batchNumber}</strong><br />Grupo da loja emissora</article>
-            </div>
-            <p>Cupom: <strong>{coupon.code}</strong></p>
-            <p>Emitido em: {date(coupon.issuedAt)}</p>
-            <p>Sorteio: {date(coupon.drawnAt ?? coupon.batchCompletedAt)}</p>
-            {coupon.status === "WINNER" && coupon.redemptionDeadline && <p>Prazo final para resgate: <strong>{date(coupon.redemptionDeadline)}</strong></p>}
-          </>
+      <section className="feature-card public-coupon-page" aria-labelledby="coupon-lookup-heading">
+        <span className="feature-label">MEU VALE PIX</span>
+        <h1 id="coupon-lookup-heading">Resultado do cupom</h1>
+        {loading ? (
+          <p className="public-coupon-loading" role="status">Consultando cupom…</p>
+        ) : error ? (
+          <p role="alert" className="note-inline form-feedback-error">{error}</p>
+        ) : coupon && result ? (
+          <div className={`public-coupon-result is-${result.tone}`} aria-live="polite">
+            <h2>{result.title}</h2>
+            {coupon.status === "WINNER" && result.tone === "winner" && coupon.prizeAmountCents !== null && (
+              <p className="public-coupon-prize">
+                Prêmio por ganhador: <strong>{money(coupon.prizeAmountCents)}</strong>
+              </p>
+            )}
+            {result.detail && <p className="public-coupon-detail">{result.detail}</p>}
+            <p className="public-coupon-code">Cupom: <strong>{coupon.code}</strong></p>
+          </div>
         ) : null}
-        <p className="note-inline">Esta página serve somente para consultar o resultado. O resgate não pode ser iniciado por celular ou navegador; quando premiado e dentro do prazo, procure a loja emissora e apresente o QR Code à maquininha autorizada.</p>
-        {code && <p className="note-inline">Código de consulta: {code}</p>}
       </section>
     </main>
   );
