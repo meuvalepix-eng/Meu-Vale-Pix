@@ -7,15 +7,15 @@ const maxFetchAttempts = 3;
 const jobs = [
   { name: "asaas-store-billing-reconciliation", path: "/api/internal/asaas/billing/reconcile", token: process.env.ASAAS_RECONCILIATION_TOKEN?.trim() },
   { name: "asaas-coupon-payout-reconciliation", path: "/api/internal/asaas/transfers/reconcile", token: process.env.ASAAS_RECONCILIATION_TOKEN?.trim() },
-  { name: "round-scheduler", path: "/api/internal/round-scheduler", token: process.env.ROUND_SCHEDULER_SECRET?.trim() },
+  { name: "coupon-maintenance", path: "/api/internal/coupon-maintenance", token: process.env.ROUND_SCHEDULER_SECRET?.trim() },
 ];
 
 const enabledJobs = jobs.filter((job) => {
   if (job.token && job.token.length >= 32) return true;
   const message = `[internal-scheduler-worker] ${job.name}: segredo ausente ou menor que 32 caracteres.`;
   // Payment reconciliation is optional until its independent secret is configured.
-  // The legacy round scheduler keeps its existing mandatory startup behavior.
-  if (job.name === "round-scheduler") {
+  // The coupon maintenance remains a mandatory startup dependency.
+  if (job.name === "coupon-maintenance") {
     console.error(message);
     process.exit(1);
   }

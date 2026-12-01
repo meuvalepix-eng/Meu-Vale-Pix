@@ -32,7 +32,7 @@ export function LoginForm({ allowedRole, cashierApp = false }: { allowedRole?: U
       const session = await response.json() as SessionResponse;
       if (allowedRole && session.user.role !== allowedRole) {
         await fetch("/api/auth/logout", { method: "POST" });
-        setError("Este aplicativo é exclusivo para cambistas. Use uma conta de cambista para entrar.");
+        setError("Esta área é exclusiva para operação das maquininhas. Use um acesso operacional da loja para entrar.");
         return;
       }
       const appSuffix = cashierApp ? "?app=1" : "";

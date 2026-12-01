@@ -106,7 +106,7 @@ export function StoreExpiredCouponClaims() {
             <article className="round-option" key={coupon.code}>
               <strong>{money(coupon.amountCents)}</strong>
               <p>Cupom: <strong>{coupon.code}</strong></p>
-              <p>Lote global: #{coupon.batchNumber}</p>
+              <p>Grupo da loja: #{coupon.batchNumber}</p>
               {coupon.deadline && <p>Fim do prazo do consumidor: {new Date(coupon.deadline).toLocaleString("pt-BR")}</p>}
               {coupon.payout ? <>
                 <p>Solicitação: <strong>{coupon.payout.status === "PAID" ? "Pago" : coupon.payout.status === "FAILED" ? "Falha confirmada — revisão necessária" : "Em processamento / aguardando conciliação"}</strong></p>

@@ -28,7 +28,7 @@ O APK é exclusivo para a operação das maquininhas. Ao iniciar, abre diretamen
 
 ## Bluetooth
 
-O app lista impressoras Bluetooth já pareadas, conecta por Bluetooth Classic SPP e salva o MAC/nome para reconexão. A impressora precisa estar pareada nas configurações Bluetooth do Android antes de ser selecionada no aplicativo.
+O app lista somente impressoras Bluetooth já pareadas, conecta por Bluetooth Classic SPP e salva o MAC/nome para reconexão. A impressora precisa estar pareada nas configurações Bluetooth do Android antes de ser selecionada no aplicativo. Como não faz descoberta Bluetooth, solicita apenas `BLUETOOTH_CONNECT` no Android 12 ou superior; no Android 11 e anteriores usa a permissão legada `BLUETOOTH`. A permissão é solicitada quando o operador abre a configuração da impressora, não durante o login.
 
 ## Gerar APK localmente
 
@@ -43,7 +43,7 @@ Saída: `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## GitHub Actions
 
-O workflow `.github/workflows/build-unified-apk.yml` executa na `main` e em `work/nova-plataforma-beneficios` quando arquivos Android são alterados, ou pode ser iniciado manualmente pela aba **Actions**. O artefato gerado chama-se `Meu-Vale-Pix-Android-APK`.
+O workflow `.github/workflows/build-unified-apk.yml` é manual e pode ser iniciado pela aba **Actions**. Ele gera um APK `debug` para testes, não um pacote `release` assinado para distribuição. O artefato `Meu-Vale-Pix-Android-Debug-APK` fica disponível por 14 dias.
 
 ## Requisitos
 

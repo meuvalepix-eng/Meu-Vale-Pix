@@ -1,3 +1,5 @@
+> **DOCUMENTO HISTÓRICO — NÃO É A ESPECIFICAÇÃO OPERACIONAL ATUAL.** Este arquivo descreve partes do sistema numérico anterior e foi preservado para rastreabilidade. Para a Plataforma de Benefícios, consulte README.md, ARCHITECTURE.md e docs/IDEIAS_PLATAFORMA_BENEFICIOS.md. Não reative fluxos, perfis ou endpoints descritos aqui sem nova decisão de produto.
+
 # Cliente de impressão oficial — estado da implementação
 
 > **Status histórico.** Este relatório registra uma etapa anterior da integração e não substitui a implementação atual. Confirme o fluxo em `src/components/receipts/thermal-receipt.tsx` e no projeto Kotlin `android-app/` antes de executar mudanças.

@@ -110,6 +110,8 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
       await authPrisma.storeBilling.deleteMany({ where: { id: { in: billingIds } } });
     }
     if (couponIds.length) {
+      const payouts = await authPrisma.couponPayout.findMany({ where: { couponId: { in: couponIds } }, select: { id: true } });
+      await authPrisma.couponPayoutTransferAttempt.deleteMany({ where: { payoutId: { in: payouts.map((payout) => payout.id) } } });
       await authPrisma.couponPayout.deleteMany({ where: { couponId: { in: couponIds } } });
       await authPrisma.storeBillingCoupon.deleteMany({ where: { couponId: { in: couponIds } } });
       await authPrisma.coupon.deleteMany({ where: { id: { in: couponIds } } });

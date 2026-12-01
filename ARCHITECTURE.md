@@ -1,40 +1,47 @@
-# Arquitetura — módulo numérico legado
+# Arquitetura — Meu Vale Pix: Plataforma de Benefícios
 
-Este arquivo é o resumo executivo da arquitetura. A documentação técnica completa está em [docs/MANUAL_TECNICO.md](docs/MANUAL_TECNICO.md).
+## Produto e áreas
 
-## Aplicação
+A aplicação é uma plataforma de cupons promocionais com QR Code. A estrutura anterior foi reaproveitada apenas onde seus recursos técnicos ainda são úteis; apostas numéricas e perfis antigos não fazem parte do produto ativo.
 
-Aplicação full-stack única em Next.js (App Router), TypeScript e React:
+| Área | Perfil | Responsabilidade |
+|---|---|---|
+| Administrador Geral | ADMIN | Gestão global das lojas, modalidades, comissões, regras de lotes e indicadores |
+| Administrador da Loja | STORE_ADMIN | Gestão isolada da própria loja |
+| Maquininha | CASHIER | Emissão, impressão, leitura de QR Code e resgate autorizado |
+| Consumidor | Público | Consulta pública do cupom |
 
-- `src/app`: páginas, layouts e rotas HTTP.
-- `src/components`: interface reutilizável.
-- `src/domain`: regras puras de jogo, rateio e comissão.
-- `src/modules`: casos de uso de compras, pagamentos, números, rodadas, carteira e impressão.
-- `src/lib`: autenticação, sessão, criptografia e infraestrutura compartilhada.
+## Estrutura técnica
+
+- `src/app`: páginas e rotas HTTP.
+- `src/components/admin`: administração geral.
+- `src/components/store`: administração da loja.
+- `src/components/cashier`: interface operacional.
+- `src/modules/benefits`: emissão, filas, lotes, apuração e regras.
+- `src/modules/payments`: cobranças e transferências Pix.
+- `android-app`: APK Kotlin nativo.
 - `prisma/schema.prisma`: modelo PostgreSQL.
-- `prisma/migrations`: histórico de alterações do banco.
-- `src/generated/prisma`: cliente gerado; não editar manualmente.
+- `prisma/migrations`: histórico de alterações.
 
-## Produto numérico
+## Regras de domínio
 
-O módulo numérico legado usa números textuais de exatamente seis algarismos, de `000000` a `999999`, preservando zeros à esquerda. As categorias são Unidade, Dezena, Centena, Quadra, Quina e Sena. Cada linha guarda rateio, versão e snapshot dos multiplicadores aplicados.
+- Cada loja tem modalidade `INDIVIDUAL` ou `SHARED`, definida pelo Administrador Geral.
+- `INDIVIDUAL`: fila exclusiva por loja; tamanho e ganhadores configurados por loja.
+- `SHARED`: fila única entre todas as lojas participantes; tamanho e ganhadores configurados uma vez em tela global do Administrador Geral.
+- A configuração compartilhada não é definida no cadastro da loja nem por constantes de código. Sem configuração administrativa válida, não se emitem cupons para a fila compartilhada.
+- Cada cupom mantém sua loja de origem, valor de compra, comissão e operador.
+- Cada lote mantém snapshot imutável do tamanho, ganhadores e versão da regra.
+- A plataforma paga integralmente o prêmio, em ambos os modelos.
+- Comissão é calculada separadamente por cupom e loja; nunca integra a média do prêmio.
+- O prêmio individual de cada ganhador é a média aritmética dos valores de compra de todos os cupons do lote. Cada ganhador recebe essa média integral, sem dividir pelo número de ganhadores.
+- Alterações administrativas valem para novas emissões ou para o próximo lote da fila, preservando lotes abertos.
+- A emissão é idempotente e a concorrência é serializada por fila.
 
-## Financeiro
+## Operação e pagamentos
 
-Compras, pagamentos Pix, participações, ledger, comissões, saques, prêmios manuais e auditoria são persistidos no PostgreSQL. A confirmação Pix consulta o estado canônico do Mercado Pago e converge para um serviço central transacional/idempotente. Compras pagas preservam a intenção e o snapshot originais.
+A loja de origem é o local de atendimento e validação do cupom premiado. A plataforma é a responsável financeira pelo prêmio. Cobranças de comissão das lojas e pagamentos de prêmios são fluxos independentes. Transferências Pix só são baixadas após confirmação confiável do provedor.
 
-## Rodadas e scheduler
+## Manutenção e limites
 
-A criação automática de rodadas é responsabilidade de `POST /api/internal/round-scheduler`, protegido por `ROUND_SCHEDULER_SECRET`. A hospedagem precisa chamar o endpoint a cada minuto. O scheduler mantém até 48 rodadas futuras em intervalos de 30 minutos e processa abertura, fechamento, sorteio, apuração, reconciliação Pix e alocação de compras pagas que aguardam rodadas.
-
-Os serviços de abertura, fechamento, sorteio e liquidação estão em `src/modules/rounds`. O painel administrativo usa os mesmos serviços centrais.
-
-## Banco e implantação
-
-O projeto usa PostgreSQL e Prisma. O container executa `prisma migrate deploy`, provisionamento seguro do primeiro administrador e inicialização Next.js. O banco deve ser próprio do módulo numérico legado; não executar migrações sobre banco legado de outro produto.
-
-## Fonte de verdade
-
-- Regras de produto: [docs/PRODUCT_RULES.md](docs/PRODUCT_RULES.md) e [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md).
-- Arquitetura e construção: [docs/MANUAL_TECNICO.md](docs/MANUAL_TECNICO.md).
-- Preparação do ambiente: [docs/HYDRO-PRODUCTION-CHECKLIST.md](docs/HYDRO-PRODUCTION-CHECKLIST.md).
+- Rotas e modelos antigos permanecem isolados conforme a estratégia de migração aprovada.
+- Não executar deploy, alterações de infraestrutura, migrações em produção, transferências Pix reais ou geração de APK sem autorização expressa.

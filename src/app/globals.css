@@ -4155,3 +4155,183 @@ body, .page-shell, .site-page-shell, .auth-layout, .area-page,
     display: none !important;
   }
 }
+
+
+/* Dedicated full-screen terminal: large touch targets and no secondary navigation. */
+.cashier-workspace-app {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100dvh;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  gap: 12px;
+  background: var(--background, #0b1220);
+  color: var(--text, #f5f7fb);
+}
+.cashier-workspace-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 42px;
+}
+.cashier-workspace-header > strong { font-size: 1rem; letter-spacing: .08em; }
+.cashier-workspace-header button { min-height: 38px; padding: 7px 12px; }
+.cashier-workspace-app .cashier-terminal-sale,
+.cashier-workspace-app .cashier-terminal-lookup {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 620px;
+  min-height: 0;
+  margin: 0 auto;
+  padding: clamp(10px, 2vh, 22px);
+  gap: clamp(8px, 1.4vh, 14px);
+  border-radius: 20px;
+}
+.cashier-workspace-app .cashier-terminal-sale h1,
+.cashier-workspace-app .cashier-terminal-lookup h2 {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(1.1rem, 4vw, 1.45rem);
+}
+.cashier-workspace-app .cashier-terminal-amount-label {
+  margin: 0;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 800;
+}
+.cashier-workspace-app .cashier-terminal-amount {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: clamp(64px, 11vh, 92px);
+  padding: 8px 14px;
+  border: 2px solid var(--accent, #35bce3);
+  border-radius: 14px;
+  background: var(--surface, #111b2a);
+  color: inherit;
+  text-align: right;
+  font-size: clamp(2.1rem, 9vw, 3.3rem);
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+.cashier-terminal-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(6px, 1.2vh, 10px);
+}
+.cashier-terminal-keypad button {
+  min-width: 0;
+  min-height: clamp(48px, 8.3vh, 76px);
+  border: 1px solid var(--border, #34445a);
+  border-radius: 13px;
+  background: var(--surface, #182538);
+  color: inherit;
+  font-size: clamp(1.45rem, 6vw, 2.1rem);
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.cashier-terminal-keypad button.is-utility {
+  background: var(--background, #101a29);
+  color: var(--accent, #62d3f1);
+}
+.cashier-workspace-app .cashier-terminal-primary,
+.cashier-workspace-app .cashier-terminal-scan,
+.cashier-workspace-app .cashier-qr-start,
+.cashier-workspace-app .cashier-qr-cancel,
+.cashier-workspace-app .cashier-terminal-back {
+  width: 100%;
+  min-height: clamp(54px, 8vh, 70px);
+  border: 0;
+  border-radius: 14px;
+  background: var(--accent, #168db7);
+  color: white;
+  font-size: clamp(1rem, 4vw, 1.3rem);
+  font-weight: 900;
+  letter-spacing: .02em;
+  touch-action: manipulation;
+}
+.cashier-workspace-app .cashier-terminal-scan {
+  background: #176d48;
+}
+.cashier-workspace-app .cashier-terminal-back {
+  min-height: 42px;
+  align-self: flex-start;
+  width: auto;
+  padding: 8px 18px;
+  background: transparent;
+  border: 1px solid var(--border, #34445a);
+  font-size: .95rem;
+}
+.cashier-workspace-app .cashier-qr-camera video {
+  max-height: min(42vh, 360px);
+}
+.cashier-workspace-app .cashier-terminal-lookup .cashier-coupon-redemption-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.cashier-workspace-app .cashier-terminal-lookup .cashier-coupon-redemption-options button {
+  min-height: 76px;
+  padding: 10px;
+  font-size: clamp(.95rem, 3.7vw, 1.15rem);
+  font-weight: 900;
+}
+.cashier-workspace-app .cashier-terminal-lookup .round-option {
+  display: grid;
+  gap: 8px;
+  max-height: 52vh;
+  overflow-y: auto;
+}
+.cashier-workspace-app .cashier-terminal-lookup .round-option > p {
+  margin: 0;
+}
+.cashier-workspace-app .cashier-terminal-lookup .note-inline {
+  margin: 0;
+}
+.cashier-workspace-app .cashier-terminal-lookup .cashier-qr-start {
+  min-height: min(22vh, 180px);
+  font-size: clamp(1.3rem, 5vw, 1.8rem);
+}
+.cashier-workspace-app .cashier-terminal-lookup .admin-round-create {
+  display: none;
+}
+.cashier-workspace-app .cashier-terminal-lookup .cashier-terminal-primary {
+  margin-top: 8px;
+}
+.cashier-workspace-app .cashier-terminal-lookup .cashier-prize-feedback {
+  overflow-wrap: anywhere;
+}
+.cashier-workspace-app .cashier-terminal-sale .cashier-coupon-ticket {
+  margin: 0 auto;
+  width: min(100%, 330px);
+}
+.cashier-workspace-app .cashier-terminal-sale .cashier-coupon-ticket img {
+  display: block;
+  width: min(68vw, 240px);
+  height: auto;
+  margin: 8px auto;
+}
+.cashier-workspace-app .cashier-terminal-sale .cashier-coupon-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.cashier-workspace-app .cashier-terminal-sale .cashier-coupon-actions button {
+  min-height: 56px;
+  font-weight: 850;
+}
+html.is-apk:has(.cashier-workspace-app),
+html.is-apk:has(.cashier-workspace-app) body {
+  min-height: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+@media (max-height: 650px) {
+  .cashier-workspace-app { gap: 6px; padding-top: 6px; }
+  .cashier-workspace-app .cashier-terminal-sale,
+  .cashier-workspace-app .cashier-terminal-lookup { padding: 8px; gap: 6px; }
+  .cashier-terminal-keypad { gap: 5px; }
+  .cashier-terminal-keypad button { min-height: 42px; }
+}

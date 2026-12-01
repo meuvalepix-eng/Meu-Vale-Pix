@@ -6,6 +6,7 @@ import {
   createAsaasPixTransfer,
   createAsaasStaticPixQrCode,
   findAsaasTransfersByExternalReference,
+  listAsaasPaymentsByExternalReference,
 } from "./asaas";
 
 describe("Asaas client", () => {
@@ -41,6 +42,23 @@ describe("Asaas client", () => {
     });
   });
 
+  it.each(["77999990000", "5577999990000", "+55 (77) 99999-0000"])(
+    "normalizes Brazilian phone Pix keys to DDD plus number before sending to Asaas (%s)",
+    async (pixKey) => {
+      vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({
+        id: "trf-phone", status: "PENDING",
+      }), { status: 200, headers: { "content-type": "application/json" } }));
+      await createAsaasPixTransfer({
+        amountCents: 1000, pixKey, pixKeyType: "PHONE", externalReference: "phone-normalization",
+      });
+      const [, init] = vi.mocked(fetch).mock.calls[0];
+      expect(JSON.parse(String(init?.body))).toMatchObject({
+        pixAddressKey: "77999990000",
+        pixAddressKeyType: "PHONE",
+      });
+    },
+  );
+
   it("creates a static Pix QR code with an explicit reference", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({
       id: "qr-123", payload: "pix-payload", encodedImage: "base64-image",
@@ -58,7 +76,9 @@ describe("Asaas client", () => {
       value: 50,
       addressKey: "platform-pix-key",
       externalReference: "store-invoice-store_123-period_1",
+      allowsMultiplePayments: false,
     });
+    expect(JSON.parse(String(init?.body))).not.toHaveProperty("expirationSeconds");
   });
 
   it("returns only exact external-reference matches and paginates", async () => {
@@ -86,6 +106,23 @@ describe("Asaas client", () => {
       { id: "trf-exact", externalReference: "prize_batch_456", status: "DONE" },
     ]);
     expect(String(vi.mocked(fetch).mock.calls[1]?.[0])).toContain("offset=100");
+  });
+
+  it("recovers exact Asaas payments by external reference when the QR response was not saved", async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        data: [
+          { id: "pay-exact", externalReference: "store-cycle-9", billingType: "PIX", status: "RECEIVED", value: 50 },
+          { id: "pay-prefix", externalReference: "store-cycle-90", billingType: "PIX", status: "RECEIVED", value: 50 },
+        ],
+        hasMore: false,
+      }), { status: 200, headers: { "content-type": "application/json" } }));
+
+    const matches = await listAsaasPaymentsByExternalReference("store-cycle-9");
+    expect(matches).toEqual([
+      { id: "pay-exact", externalReference: "store-cycle-9", billingType: "PIX", status: "RECEIVED", value: 50 },
+    ]);
+    expect(String(vi.mocked(fetch).mock.calls[0]?.[0])).toContain("externalReference=store-cycle-9");
   });
 
   it("rejects invalid amounts and references before making requests", async () => {

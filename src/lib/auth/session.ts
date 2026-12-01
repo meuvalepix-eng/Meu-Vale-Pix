@@ -39,10 +39,25 @@ export async function getSessionUser(token: string | undefined) {
   if (!token) return null;
   const session = await prisma.session.findFirst({
     where: { tokenHash: hashSessionToken(token), revokedAt: null, expiresAt: { gt: new Date() } },
-    select: { user: { select: { id: true, username: true, role: true, status: true, mustChangePassword: true, storeId: true } } },
+    select: { user: { select: {
+        id: true, username: true, role: true, status: true, mustChangePassword: true, storeId: true,
+        store: { select: { status: true } },
+        administeredStore: { select: { status: true } },
+      } } },
   });
-  if (!session || session.user.status !== "ACTIVE") return null;
-  return session.user;
+  // PLAYER belongs to the retired numeric-game product. Keep historical rows,
+  // but do not issue or honor interactive sessions for that legacy role.
+  if (!session || session.user.status !== "ACTIVE" || session.user.role === "PLAYER") return null;
+  if (session.user.role === "CASHIER" && session.user.store?.status !== "ACTIVE") return null;
+  if (session.user.role === "STORE_ADMIN" && session.user.administeredStore?.status !== "ACTIVE") return null;
+  return {
+    id: session.user.id,
+    username: session.user.username,
+    role: session.user.role,
+    status: session.user.status,
+    mustChangePassword: session.user.mustChangePassword,
+    storeId: session.user.storeId,
+  };
 }
 
 export { prisma as authPrisma };

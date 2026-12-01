@@ -11,14 +11,15 @@ const headers = { "Cache-Control": "no-store, private" };
 type RouteContext = { params: Promise<{ storeId: string }> };
 
 const updateSchema = z.object({
+  couponDrawMode: z.enum(["INDIVIDUAL", "SHARED"]),
+  couponBatchSize: z.number().int().min(1).max(100000).optional(),
+  couponWinnersPerBatch: z.number().int().min(1).max(100000).optional(),
+  couponLimit: z.number().int().min(1).max(100000),
   commissionRateBasisPoints: z.number().int().min(1).max(10000),
-  minimumPurchaseAmountCents: z.number().int().min(1).max(2147483647),
-  couponBatchSize: z.number().int().min(1).max(100000),
-  couponWinnersPerBatch: z.number().int().min(1).max(100000),
   storePixKey: z.string().trim().min(3).max(200).optional(),
   storePixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]).optional(),
   storePixKeyOwnershipConfirmed: z.boolean().optional(),
-}).strict().refine((value) => (value.storePixKey === undefined) === (value.storePixKeyType === undefined) && (value.storePixKey === undefined || value.storePixKeyOwnershipConfirmed !== undefined), "Informe chave, tipo e confirmação de titularidade juntos.");
+}).strict().refine((value) => value.couponDrawMode === "SHARED" || (value.couponBatchSize !== undefined && value.couponWinnersPerBatch !== undefined && value.couponWinnersPerBatch <= value.couponBatchSize), "Configure um lote individual válido e ganhadores sem superar seu tamanho.").refine((value) => (value.storePixKey === undefined) === (value.storePixKeyType === undefined) && (value.storePixKey === undefined || value.storePixKeyOwnershipConfirmed !== undefined), "Informe chave, tipo e confirmação de titularidade juntos.");
 
 async function requireAdmin(request: NextRequest) {
   const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
@@ -49,8 +50,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
   try { body = await request.json(); }
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = updateSchema.safeParse(body);
-  if (!parsed.success || parsed.data.couponWinnersPerBatch > parsed.data.couponBatchSize) {
-    return NextResponse.json({ error: "Informe percentual entre 0,01% e 100%, valor mínimo, tamanho do lote e quantidade de ganhadores não superior ao lote." }, { status: 400, headers });
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Informe uma comissão entre 0,01% e 100% e um lote válido, com ganhadores sem superar o tamanho do lote." }, { status: 400, headers });
   }
 
   const parsedPixKey = parsed.data.storePixKey === undefined ? null : parsePixKeyInput({ pixKey: parsed.data.storePixKey, pixKeyType: parsed.data.storePixKeyType });
@@ -60,20 +61,21 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const updated = await authPrisma.$transaction(async (tx) => {
       const previous = await tx.store.findUnique({
         where: { id: storeId },
-        select: { id: true, name: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true },
+        select: { id: true, name: true, couponDrawMode: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, commissionRateBasisPoints: true },
       });
       if (!previous) throw new Error("NOT_FOUND");
       const store = await tx.store.update({
         where: { id: storeId },
         data: {
+          couponDrawMode: parsed.data.couponDrawMode,
+          couponBatchSize: parsed.data.couponDrawMode === "INDIVIDUAL" ? parsed.data.couponBatchSize! : null,
+          couponWinnersPerBatch: parsed.data.couponDrawMode === "INDIVIDUAL" ? parsed.data.couponWinnersPerBatch! : null,
+          couponLimit: parsed.data.couponLimit,
           commissionRateBasisPoints: parsed.data.commissionRateBasisPoints,
-          minimumPurchaseAmountCents: parsed.data.minimumPurchaseAmountCents,
-          couponBatchSize: parsed.data.couponBatchSize,
-          couponWinnersPerBatch: parsed.data.couponWinnersPerBatch,
-          ...(previous.couponBatchSize !== parsed.data.couponBatchSize || previous.couponWinnersPerBatch !== parsed.data.couponWinnersPerBatch
+          ...((parsed.data.couponDrawMode === "INDIVIDUAL" && (previous.couponBatchSize !== parsed.data.couponBatchSize || previous.couponWinnersPerBatch !== parsed.data.couponWinnersPerBatch))
             ? { couponDrawRuleVersion: { increment: 1 } } : {}),
         },
-        select: { id: true, name: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true },
+        select: { id: true, name: true, couponDrawMode: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, commissionRateBasisPoints: true },
       });
       let pixKeyAudit: { before: string | null; after: string | null; type: string | null; ownershipVerified: boolean } | null = null;
       if (parsedPixKey) {
@@ -88,19 +90,21 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       }
       await tx.auditEvent.create({ data: {
         actorId: auth.user.id,
-        action: "STORE_COUPON_RULES_UPDATED",
+        action: "STORE_CONFIGURATION_UPDATED",
         entityType: "Store",
         entityId: store.id,
         metadata: {
           storeName: store.name,
-          commissionRateBasisPointsBefore: previous.commissionRateBasisPoints,
-          commissionRateBasisPointsAfter: store.commissionRateBasisPoints,
-          minimumPurchaseAmountCentsBefore: previous.minimumPurchaseAmountCents,
-          minimumPurchaseAmountCentsAfter: store.minimumPurchaseAmountCents,
+          couponDrawModeBefore: previous.couponDrawMode,
+          couponDrawModeAfter: store.couponDrawMode,
           couponBatchSizeBefore: previous.couponBatchSize,
           couponBatchSizeAfter: store.couponBatchSize,
           couponWinnersPerBatchBefore: previous.couponWinnersPerBatch,
           couponWinnersPerBatchAfter: store.couponWinnersPerBatch,
+          couponLimitBefore: previous.couponLimit,
+          couponLimitAfter: store.couponLimit,
+          commissionRateBasisPointsBefore: previous.commissionRateBasisPoints,
+          commissionRateBasisPointsAfter: store.commissionRateBasisPoints,
           couponDrawRuleVersion: store.couponDrawRuleVersion,
           storePixKey: pixKeyAudit,
         },
@@ -109,7 +113,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
     return NextResponse.json({
-      store: { ...updated, commissionPercent: updated.commissionRateBasisPoints / 100 },
+      store: updated,
     }, { headers });
   } catch (error) {
     if (error instanceof Error && error.message === "NOT_FOUND") return NextResponse.json({ error: "Loja não encontrada." }, { status: 404, headers });

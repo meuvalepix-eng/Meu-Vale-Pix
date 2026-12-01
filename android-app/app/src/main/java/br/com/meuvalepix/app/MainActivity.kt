@@ -13,6 +13,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,6 +33,8 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
     private lateinit var printer: BluetoothPrinterManager
+    private lateinit var printerButton: FloatingActionButton
+    private var openPrinterMenuAfterPermission = false
     private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
     private var pendingCameraRequest: android.webkit.PermissionRequest? = null
 
@@ -40,9 +43,11 @@ class MainActivity : ComponentActivity() {
     ) { results ->
         if (results.values.all { it }) {
             lifecycleScope.launch { printer.reconnectSaved() }
-            showPrinterMenu()
+            if (openPrinterMenuAfterPermission) showPrinterMenu()
+            openPrinterMenuAfterPermission = false
         } else {
-            toast("Permita o Bluetooth para conectar e imprimir recibos.")
+            openPrinterMenuAfterPermission = false
+            toast("Permita o Bluetooth para conectar e imprimir cupons.")
         }
     }
 
@@ -81,10 +86,9 @@ class MainActivity : ComponentActivity() {
         setContentView(R.layout.activity_main)
         printer = BluetoothPrinterManager(this)
         webView = findViewById(R.id.cashierWebView)
+        printerButton = findViewById(R.id.printerButton)
         configureWebView()
-        findViewById<FloatingActionButton>(R.id.printerButton).setOnClickListener {
-            requestBluetoothPermissions()
-        }
+        printerButton.setOnClickListener { requestBluetoothPermissions(autoOpenMenu = true) }
         // The app always starts at the dedicated CASHIER-only login.
         webView.loadUrl(CASHIER_LOGIN_URL)
 
@@ -99,7 +103,11 @@ class MainActivity : ComponentActivity() {
             }
         })
 
-        requestBluetoothPermissions(autoOpenMenu = false)
+        // Do not request Bluetooth permission during login/startup. Reconnect silently only
+        // when the permission was already granted; the operator can configure the printer explicitly.
+        if (requiredBluetoothPermissions().all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) {
+            lifecycleScope.launch { printer.reconnectSaved() }
+        }
     }
 
     private fun configureWebView() {
@@ -115,6 +123,8 @@ class MainActivity : ComponentActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 view?.evaluateJavascript("document.documentElement.classList.add('is-apk','is-android');", null)
+                val pagePath = runCatching { url?.let { Uri.parse(it).path } }.getOrNull()
+                printerButton.visibility = if (pagePath == "/cashier-app-login") View.VISIBLE else View.GONE
                 view?.evaluateJavascript("""
                     (function () {
                       function allowed(value) {
@@ -236,13 +246,12 @@ class MainActivity : ComponentActivity() {
 
     private fun requiredBluetoothPermissions(): Array<String> = when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ->
-            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+            arrayOf(Manifest.permission.BLUETOOTH_CONNECT)
         else -> emptyArray()
     }
 
     private fun requestBluetoothPermissions(autoOpenMenu: Boolean = true) {
+        openPrinterMenuAfterPermission = autoOpenMenu
         val missing = requiredBluetoothPermissions().filter {
             checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
         }
@@ -251,13 +260,13 @@ class MainActivity : ComponentActivity() {
         } else {
             lifecycleScope.launch { printer.reconnectSaved() }
             if (autoOpenMenu) showPrinterMenu()
+            openPrinterMenuAfterPermission = false
         }
     }
 
     private fun showPrinterMenu() {
         val options = arrayOf(
             "Selecionar impressora pareada",
-            "Papel 58 mm — 32 colunas",
             "Ver status da impressora"
         )
         AlertDialog.Builder(this)
@@ -265,11 +274,7 @@ class MainActivity : ComponentActivity() {
             .setItems(options) { _, index ->
                 when (index) {
                     0 -> showPrinterPicker()
-                    1 -> {
-                        printer.setPaperColumns(32)
-                        toast("Papel configurado: 58 mm (32 colunas).")
-                    }
-                    2 -> toast(printer.savedPrinterName()?.let { "Impressora: $it" }
+                    1 -> toast(printer.savedPrinterName()?.let { "Impressora: $it" }
                         ?: "Nenhuma impressora selecionada.")
                 }
             }
@@ -338,6 +343,40 @@ class MainActivity : ComponentActivity() {
                         val errorLiteral = org.json.JSONObject.quote(failure)
                         webView.evaluateJavascript(
                             "window.dispatchEvent(new CustomEvent('mvp:receipt-print-result',{detail:{requestId:'$safeRequestId',success:$successLiteral,error:$errorLiteral}}));",
+                            null
+                        )
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun imprimirCupomJson(json: String, requestId: String) {
+            val safeRequestId = requestId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(64)
+            runOnUiThread {
+                if (json.isBlank() || json.length > 10_000 || safeRequestId.isBlank()) {
+                    toast("Dados do cupom inválidos.")
+                    return@runOnUiThread
+                }
+                lifecycleScope.launch {
+                    var bitmap: android.graphics.Bitmap? = null
+                    var success = false
+                    var failure = "Falha ao gerar ou imprimir o cupom."
+                    try {
+                        val couponBitmap = CouponBitmapGenerator.fromCouponJson(json)
+                        bitmap = couponBitmap
+                        printer.printBitmap(couponBitmap, 384)
+                        success = true
+                        toast("Cupom enviado à impressora.")
+                    } catch (error: Exception) {
+                        failure = error.message ?: failure
+                        toast(failure)
+                    } finally {
+                        bitmap?.recycle()
+                        val successLiteral = if (success) "true" else "false"
+                        val errorLiteral = org.json.JSONObject.quote(failure)
+                        webView.evaluateJavascript(
+                            "window.dispatchEvent(new CustomEvent('mvp:coupon-print-result',{detail:{requestId:'$safeRequestId',success:$successLiteral,error:$errorLiteral}}));",
                             null
                         )
                     }

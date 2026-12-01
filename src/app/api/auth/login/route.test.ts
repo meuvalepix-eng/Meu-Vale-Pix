@@ -67,7 +67,7 @@ describe("POST /api/auth/login", () => {
   });
 
   it("does not create a session for a blocked account", async () => {
-    userLookup.mockResolvedValue({ id: "user-1", passwordHash: "encoded", status: "BLOCKED" } as never);
+    userLookup.mockResolvedValue({ id: "user-1", passwordHash: "encoded", status: "BLOCKED", role: "ADMIN" } as never);
     passwordVerify.mockResolvedValue(true);
     const response = await POST(request({ username: "blocked", password: "some-password" }));
     expect(response.status).toBe(401);
@@ -75,8 +75,17 @@ describe("POST /api/auth/login", () => {
     expect(sessionCreate).not.toHaveBeenCalled();
   });
 
+  it("rejects retired PLAYER accounts even when their password is valid", async () => {
+    userLookup.mockResolvedValue({ id: "legacy-player", passwordHash: "encoded", status: "ACTIVE", role: "PLAYER" } as never);
+    passwordVerify.mockResolvedValue(true);
+    const response = await POST(request({ username: "legacy-player", password: "some-password" }));
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: "Usuário ou senha inválidos." });
+    expect(sessionCreate).not.toHaveBeenCalled();
+  });
+
   it("creates a session only after a valid active-user password", async () => {
-    userLookup.mockResolvedValue({ id: "user-1", passwordHash: "encoded", status: "ACTIVE" } as never);
+    userLookup.mockResolvedValue({ id: "user-1", passwordHash: "encoded", status: "ACTIVE", role: "ADMIN" } as never);
     passwordVerify.mockResolvedValue(true);
     sessionCreate.mockResolvedValue({ token: "opaque-token", expiresAt: new Date("2035-01-01T00:00:00.000Z") });
     const response = await POST(request({ username: "active", password: "some-password" }));

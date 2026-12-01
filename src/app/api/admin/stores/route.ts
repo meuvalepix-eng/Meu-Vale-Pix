@@ -16,15 +16,15 @@ const createSchema = z.object({
   username: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9_.-]+$/),
   password: z.string().min(8).max(1024),
   whatsapp: z.string().trim().min(10).max(24),
-  commissionRateBasisPoints: z.number().int().min(1).max(10000),
-  minimumPurchaseAmountCents: z.number().int().min(1).max(2147483647),
-  couponBatchSize: z.number().int().min(1).max(100000).default(100),
-  couponWinnersPerBatch: z.number().int().min(1).max(100000).default(1),
+  couponDrawMode: z.enum(["INDIVIDUAL", "SHARED"]),
+  couponBatchSize: z.number().int().min(1).max(100000).optional(),
+  couponWinnersPerBatch: z.number().int().min(1).max(100000).optional(),
   couponLimit: z.number().int().min(1).max(100000).default(100),
+  commissionRateBasisPoints: z.number().int().min(1).max(10000),
   storePixKey: z.string().trim().min(3).max(200),
   storePixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]),
   storePixKeyOwnershipConfirmed: z.boolean().default(false),
-}).strict().refine((value) => value.couponWinnersPerBatch <= value.couponBatchSize, "A quantidade de ganhadores não pode superar o tamanho do lote.");
+}).strict().refine((value) => value.couponDrawMode === "SHARED" || (value.couponBatchSize !== undefined && value.couponWinnersPerBatch !== undefined && value.couponWinnersPerBatch <= value.couponBatchSize), "Configure um lote individual válido e ganhadores sem superar seu tamanho.");
 
 async function requireAdmin(request: NextRequest) {
   const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
   try {
     const stores = await authPrisma.store.findMany({
       select: {
-        id: true, name: true, status: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, createdAt: true,
+        id: true, name: true, status: true, couponDrawMode: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, commissionRateBasisPoints: true, createdAt: true,
         adminUser: { select: { id: true, username: true, fullName: true, whatsapp: true, status: true } },
         pixKey: { select: { keyMasked: true, keyType: true, validatedAt: true } },
         _count: { select: { users: true } },
@@ -48,7 +48,6 @@ export async function GET(request: NextRequest) {
     });
     return NextResponse.json({ stores: stores.map((store) => ({
       ...store,
-      commissionPercent: store.commissionRateBasisPoints / 100,
       storePixKey: store.pixKey ? { keyMasked: store.pixKey.keyMasked, keyType: store.pixKey.keyType, validated: Boolean(store.pixKey.validatedAt) } : null,
       createdAt: store.createdAt.toISOString(),
     })) }, { headers });
@@ -98,14 +97,14 @@ export async function POST(request: NextRequest) {
         data: {
           name: parsed.data.name,
           commissionRateBasisPoints: parsed.data.commissionRateBasisPoints,
-          minimumPurchaseAmountCents: parsed.data.minimumPurchaseAmountCents,
-          couponBatchSize: parsed.data.couponBatchSize,
-          couponWinnersPerBatch: parsed.data.couponWinnersPerBatch,
+          couponDrawMode: parsed.data.couponDrawMode,
+          couponBatchSize: parsed.data.couponDrawMode === "INDIVIDUAL" ? parsed.data.couponBatchSize! : null,
+          couponWinnersPerBatch: parsed.data.couponDrawMode === "INDIVIDUAL" ? parsed.data.couponWinnersPerBatch! : null,
           couponLimit: parsed.data.couponLimit,
           adminUserId: adminUser.id,
           users: { connect: { id: adminUser.id } },
         },
-        select: { id: true, name: true, status: true, commissionRateBasisPoints: true, minimumPurchaseAmountCents: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, createdAt: true },
+        select: { id: true, name: true, status: true, couponDrawMode: true, couponBatchSize: true, couponWinnersPerBatch: true, couponDrawRuleVersion: true, couponLimit: true, commissionRateBasisPoints: true, createdAt: true },
       });
       const pixKey = await tx.storePixKey.create({
         data: { storeId: createdStore.id, keyCiphertext: encryptStorePixKey(parsedPixKey.pixKey), keyMasked: maskPixKey(parsedPixKey.pixKey), keyType: parsedPixKey.pixKeyType, validatedAt: parsed.data.storePixKeyOwnershipConfirmed ? new Date() : null },
@@ -117,7 +116,8 @@ export async function POST(request: NextRequest) {
           metadata: {
             name: createdStore.name, adminUserId: adminUser.id, adminUsername: adminUser.username,
             adminFullName: adminUser.fullName, adminWhatsapp: adminUser.whatsapp,
-            commissionRateBasisPoints: createdStore.commissionRateBasisPoints, minimumPurchaseAmountCents: createdStore.minimumPurchaseAmountCents, couponBatchSize: createdStore.couponBatchSize, couponWinnersPerBatch: createdStore.couponWinnersPerBatch, couponLimit: createdStore.couponLimit,
+            couponDrawMode: createdStore.couponDrawMode, couponBatchSize: createdStore.couponBatchSize, couponWinnersPerBatch: createdStore.couponWinnersPerBatch, couponLimit: createdStore.couponLimit,
+            commissionRateBasisPoints: createdStore.commissionRateBasisPoints,
             storePixKeyMasked: pixKey.keyMasked, storePixKeyType: pixKey.keyType, storePixKeyOwnershipVerified: Boolean(parsed.data.storePixKeyOwnershipConfirmed),
           },
         },
@@ -125,7 +125,7 @@ export async function POST(request: NextRequest) {
       return { ...createdStore, adminUser, storePixKey: pixKey };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return NextResponse.json({
-      store: { ...store, commissionPercent: store.commissionRateBasisPoints / 100, createdAt: store.createdAt.toISOString() },
+      store: { ...store, createdAt: store.createdAt.toISOString() },
     }, { status: 201, headers });
   } catch (error) {
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {

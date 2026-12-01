@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getTransfer: vi.fn(),
   findPayout: vi.fn(),
+  findAttempt: vi.fn(),
+  attemptFindInTx: vi.fn(),
+  attemptFindFirst: vi.fn(),
+  attemptUpdate: vi.fn(),
   eventFind: vi.fn(),
   eventUpsert: vi.fn(),
   eventUpdate: vi.fn(),
@@ -15,7 +19,7 @@ const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
 }));
 vi.mock("@/lib/auth/session", () => ({
-  authPrisma: { couponPayout: { findUnique: mocks.findPayout }, $transaction: mocks.transaction },
+  authPrisma: { couponPayout: { findUnique: mocks.findPayout }, couponPayoutTransferAttempt: { findUnique: mocks.findAttempt }, $transaction: mocks.transaction },
 }));
 vi.mock("@/modules/payments/asaas", () => ({ getAsaasTransfer: mocks.getTransfer }));
 vi.mock("@/lib/wallet/store-pix-key", () => ({ decryptStorePixKey: () => "customer@example.test" }));
@@ -30,13 +34,16 @@ describe("Asaas coupon transfer webhook", () => {
       id: "transfer-1", status: "PENDING", externalReference: "coupon-payout-1",
       operationType: "PIX", value: 25, bankAccount: { pixAddressKey: "customer@example.test" },
     });
-    mocks.findPayout.mockResolvedValue({
-      id: "payout-1", couponId: "coupon-1", storeId: "store-1", requestedById: "cashier-1",
-      kind: "CUSTOMER_REDEMPTION", status: "PROCESSING", amountCents: 2500,
-      providerTransferId: "transfer-1", pixKeyCiphertext: "ciphertext", pixKeyType: "EMAIL",
-      pixKeyMasked: "cu***@example.test", method: "PIX",
-      store: { name: "Loja Teste" },
-      coupon: { status: "WINNER", publicCode: "CUPOM-TESTE", batch: { sequenceNumber: 3 } },
+    mocks.findAttempt.mockResolvedValue({
+      id: "attempt-1", payoutId: "payout-1", attemptNumber: 1, externalReference: "coupon-payout-1",
+      status: "PROCESSING", amountCents: 2500, providerTransferId: "transfer-1",
+      pixKeyCiphertext: "ciphertext", pixKeyType: "EMAIL", pixKeyMasked: "cu***@example.test",
+      payout: {
+        id: "payout-1", couponId: "coupon-1", storeId: "store-1", requestedById: "cashier-1",
+        kind: "CUSTOMER_REDEMPTION", status: "PROCESSING", amountCents: 2500, method: "PIX",
+        store: { name: "Loja Teste" },
+        coupon: { status: "WINNER", publicCode: "CUPOM-TESTE", batch: { sequenceNumber: 3 } },
+      },
     });
     mocks.eventFind.mockResolvedValue(null);
     mocks.eventUpsert.mockResolvedValue({});
@@ -45,11 +52,15 @@ describe("Asaas coupon transfer webhook", () => {
     mocks.couponFind.mockResolvedValue({ status: "REDEEMED" });
     mocks.payoutUpdate.mockResolvedValue({});
     mocks.payoutFindInTx.mockResolvedValue({ status: "PROCESSING" });
+    mocks.attemptFindInTx.mockResolvedValue({ status: "PROCESSING", attemptNumber: 1, payoutId: "payout-1" });
+    mocks.attemptFindFirst.mockResolvedValue({ id: "attempt-1", attemptNumber: 1 });
+    mocks.attemptUpdate.mockResolvedValue({});
     mocks.auditCreate.mockResolvedValue({});
     const tx = {
       asaasWebhookEvent: { findUnique: mocks.eventFind, upsert: mocks.eventUpsert, update: mocks.eventUpdate },
       coupon: { updateMany: mocks.couponUpdateMany, findUnique: mocks.couponFind },
       couponPayout: { update: mocks.payoutUpdate, findUnique: mocks.payoutFindInTx },
+      couponPayoutTransferAttempt: { findUnique: mocks.attemptFindInTx, findFirst: mocks.attemptFindFirst, update: mocks.attemptUpdate },
       couponPayoutReceipt: { upsert: mocks.receiptUpsert },
       auditEvent: { create: mocks.auditCreate },
     };
@@ -108,13 +119,14 @@ describe("Asaas coupon transfer webhook", () => {
   });
 
   it("creates a digital-only receipt for a store abandoned-prize claim", async () => {
-    mocks.findPayout.mockResolvedValueOnce({
-      id: "payout-1", couponId: "coupon-1", storeId: "store-1", requestedById: "store-admin-1",
-      kind: "STORE_EXPIRED_CLAIM", status: "PROCESSING", amountCents: 2500,
-      providerTransferId: "transfer-1", pixKeyCiphertext: "ciphertext", pixKeyType: "EMAIL",
-      pixKeyMasked: "lo***@example.test", method: "PIX",
-      store: { name: "Loja Teste" },
-      coupon: { status: "STORE_CLAIMABLE", publicCode: "CUPOM-TESTE", batch: { sequenceNumber: 3 } },
+    mocks.findAttempt.mockResolvedValueOnce({
+      id: "attempt-1", payoutId: "payout-1", attemptNumber: 1, externalReference: "coupon-payout-1",
+      status: "PROCESSING", amountCents: 2500, providerTransferId: "transfer-1",
+      pixKeyCiphertext: "ciphertext", pixKeyType: "EMAIL", pixKeyMasked: "lo***@example.test",
+      payout: { id: "payout-1", couponId: "coupon-1", storeId: "store-1", requestedById: "store-admin-1",
+        kind: "STORE_EXPIRED_CLAIM", status: "PROCESSING", amountCents: 2500, method: "PIX",
+        store: { name: "Loja Teste" },
+        coupon: { status: "STORE_CLAIMABLE", publicCode: "CUPOM-TESTE", batch: { sequenceNumber: 3 } } },
     });
     mocks.getTransfer.mockResolvedValueOnce({
       id: "transfer-1", status: "DONE", externalReference: "coupon-payout-1",
@@ -174,6 +186,29 @@ describe("Asaas coupon transfer webhook", () => {
     expect(mocks.couponUpdateMany).not.toHaveBeenCalled();
     expect(mocks.payoutUpdate).not.toHaveBeenCalled();
     expect(mocks.auditCreate).not.toHaveBeenCalled();
+  });
+
+  it("does not let a delayed failure from an older attempt downgrade a newer attempt", async () => {
+    mocks.getTransfer.mockResolvedValueOnce({
+      id: "transfer-1", status: "FAILED", externalReference: "coupon-payout-1",
+      operationType: "PIX", value: 25, bankAccount: { pixAddressKey: "customer@example.test" },
+      failReason: "Rejected",
+    });
+    mocks.attemptFindFirst.mockResolvedValueOnce({ id: "attempt-2", attemptNumber: 2 });
+    const response = await POST(request(notification("TRANSFER_FAILED")));
+    expect(response.status).toBe(200);
+    expect(mocks.attemptUpdate).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "attempt-1" },
+      data: expect.objectContaining({ status: "FAILED" }),
+    }));
+    expect(mocks.payoutUpdate).not.toHaveBeenCalled();
+  });
+
+  it("does not correlate an unlinked webhook by the shared external reference", async () => {
+    mocks.findAttempt.mockResolvedValueOnce(null);
+    const response = await POST(request(notification()));
+    expect(response.status).toBe(503);
+    expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
   it("rejects an invalid webhook token", async () => {

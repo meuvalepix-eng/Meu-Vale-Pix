@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { calculateAveragePurchaseCents, calculatePlatformFeeCents, chooseDistinct } from "./issue-coupon";
+import { calculateAveragePurchaseCents, calculatePlatformFeeCents, chooseDistinct, resolveStoreCommissionRate } from "./issue-coupon";
+
+
+describe("resolveStoreCommissionRate", () => {
+  it("uses the same configured store rate for purchases of any value from R$1 upward", () => {
+    expect(resolveStoreCommissionRate(100, 500)).toBe(500);
+    expect(resolveStoreCommissionRate(2000, 500)).toBe(500);
+    expect(resolveStoreCommissionRate(5000, 500)).toBe(500);
+    expect(resolveStoreCommissionRate(100001, 500)).toBe(500);
+    expect(resolveStoreCommissionRate(2_147_483_647, 500)).toBe(500);
+  });
+
+  it("rejects purchases below R$1 and missing or invalid store rates", () => {
+    expect(() => resolveStoreCommissionRate(99, 500)).toThrow("COUPON_STORE_COMMISSION_NOT_CONFIGURED");
+    expect(() => resolveStoreCommissionRate(100, 0)).toThrow("COUPON_STORE_COMMISSION_NOT_CONFIGURED");
+    expect(() => resolveStoreCommissionRate(100, 10001)).toThrow("COUPON_STORE_COMMISSION_NOT_CONFIGURED");
+  });
+});
 
 describe("calculatePlatformFeeCents", () => {
   it("calculates the configured percentage in cents", () => {

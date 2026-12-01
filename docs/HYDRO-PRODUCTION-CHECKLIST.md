@@ -1,3 +1,5 @@
+> **DOCUMENTO HISTÓRICO — NÃO É A ESPECIFICAÇÃO OPERACIONAL ATUAL.** Este arquivo descreve partes do sistema numérico anterior e foi preservado para rastreabilidade. Para a Plataforma de Benefícios, consulte README.md, ARCHITECTURE.md e docs/IDEIAS_PLATAFORMA_BENEFICIOS.md. Não reative fluxos, perfis ou endpoints descritos aqui sem nova decisão de produto.
+
 # Checklist de produção — AquaCloud/Hydro
 
 Este checklist cobre o serviço web módulo numérico legado. O APK Android é tratado separadamente.

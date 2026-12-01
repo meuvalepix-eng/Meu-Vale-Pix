@@ -33,7 +33,8 @@ export function parsePixKeyInput(value: unknown): { pixKey: string; pixKeyType: 
       : pixKeyType === "EMAIL"
         ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(pixKey)
         : pixKeyType === "PHONE"
-          ? /^\+?[0-9() .-]+$/.test(pixKey) && digits.length >= 10 && digits.length <= 13
+          ? /^\+?[0-9() .-]+$/.test(pixKey)
+            && (digits.length === 11 || (digits.length === 13 && digits.startsWith("55")))
           : pixKeyType === "EVP"
             ? /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(pixKey)
             : false;

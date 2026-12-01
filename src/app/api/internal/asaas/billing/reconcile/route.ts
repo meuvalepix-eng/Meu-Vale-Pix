@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { authPrisma } from "@/lib/auth/session";
-import { listAsaasPaymentsByQrCode } from "@/modules/payments/asaas";
+import { listAsaasPaymentsByExternalReference, listAsaasPaymentsByQrCode } from "@/modules/payments/asaas";
 import { releasePaidStoreBillingCounter } from "@/modules/benefits/release-paid-store-billing-counter";
 
 export const runtime = "nodejs";
@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   if (!authorized(request)) return NextResponse.json({ error: "Não autorizado." }, { status: 401 });
 
   const billings = await authPrisma.storeBilling.findMany({
-    where: { status: { in: ["PENDING", "PROCESSING"] }, providerQrCodeId: { not: null } },
+    where: { status: { in: ["PENDING", "PROCESSING"] } },
     select: { id: true, amountCents: true, externalReference: true, providerQrCodeId: true, providerPaymentId: true },
     orderBy: { createdAt: "asc" },
     take: 100,
@@ -28,13 +28,14 @@ export async function POST(request: NextRequest) {
 
   let checked = 0, confirmed = 0, errors = 0;
   for (const billing of billings) {
-    if (!billing.providerQrCodeId) continue;
     checked++;
     try {
-      const payments = await listAsaasPaymentsByQrCode(billing.providerQrCodeId);
+      const payments = billing.providerQrCodeId
+        ? await listAsaasPaymentsByQrCode(billing.providerQrCodeId)
+        : await listAsaasPaymentsByExternalReference(billing.externalReference);
       const matches = payments.filter((payment) =>
         payment.id
-        && payment.pixQrCodeId === billing.providerQrCodeId
+        && (!billing.providerQrCodeId || payment.pixQrCodeId === billing.providerQrCodeId)
         && payment.externalReference === billing.externalReference
         && payment.billingType === "PIX"
         && ["RECEIVED", "CONFIRMED"].includes(payment.status ?? "")
@@ -57,6 +58,7 @@ export async function POST(request: NextRequest) {
           data: {
             status: "PAID",
             providerPaymentId: payment.id,
+            ...(payment.pixQrCodeId && !billing.providerQrCodeId ? { providerQrCodeId: payment.pixQrCodeId } : {}),
             lastProviderStatus: payment.status,
             paidAt: new Date(),
           },

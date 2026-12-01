@@ -1,3 +1,5 @@
+> **DOCUMENTO HISTÓRICO — NÃO É A ESPECIFICAÇÃO OPERACIONAL ATUAL.** Este arquivo descreve partes do sistema numérico anterior e foi preservado para rastreabilidade. Para a Plataforma de Benefícios, consulte README.md, ARCHITECTURE.md e docs/IDEIAS_PLATAFORMA_BENEFICIOS.md. Não reative fluxos, perfis ou endpoints descritos aqui sem nova decisão de produto.
+
 # Critérios de qualidade, lacunas e plano de entrega — aplicativo legado de impressão
 
 Atualizado em 2026-11-05. Documento consolidado a partir da auditoria da branch `rebuild/legacy-printer-clean` e da fundação `foundation/legacy-printer-v2`. A implementação vigente e única branch oficial é `main`.

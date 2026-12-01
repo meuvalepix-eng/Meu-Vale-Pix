@@ -102,6 +102,9 @@ export function StoreBillingManager() {
                   style={{ maxWidth: "100%", height: "auto", imageRendering: "pixelated" }}
                 /></p>
               )}
+              {summary.billing.status === "PROCESSING" && !summary.billing.pixQrCodeBase64 && !summary.billing.pixCopyPaste && (
+                <p role="status" className="note-inline">A cobrança está sendo conciliada com o provedor. Não gere outra cobrança. Atualize esta tela em alguns instantes.</p>
+              )}
               {summary.billing.pixCopyPaste && (
                 <>
                   <label htmlFor="store-billing-pix-code">Pix copia e cola</label>
@@ -113,7 +116,7 @@ export function StoreBillingManager() {
           ) : (
             <p>Não há cobrança em aberto.</p>
           )}
-          <p>A cobrança pode ser gerada antes de completar 100 cupons. O pagamento quita somente os cupons vinculados a ela. O sorteio global não depende da cobrança.</p>
+          <p>A cobrança pode ser gerada antes de atingir o limite configurado de cupons. O pagamento quita somente os cupons vinculados a ela. Os grupos de cupons são independentes por loja e não dependem da cobrança.</p>
           <div className="round-actions">
             <button type="button" onClick={() => void createCharge()} disabled={creating || loading || summary.outstanding.couponCount === 0}>
               {creating ? "Preparando cobrança…" : summary.billing ? "Consultar cobrança Pix" : "Gerar cobrança Pix"}

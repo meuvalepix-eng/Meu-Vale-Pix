@@ -9,6 +9,28 @@ type PayoutKind = "CUSTOMER_REDEMPTION" | "STORE_EXPIRED_CLAIM";
 type PayoutMethod = "GOODS" | "PIX";
 type PixKeyType = "CPF" | "CNPJ" | "EMAIL" | "PHONE" | "EVP";
 
+
+async function withSerializableRetry<T>(operation: () => Promise<T>): Promise<T> {
+  // Heavy concurrent redemption bursts can produce transient PostgreSQL SSI conflicts.
+  // Retry only the reservation transaction; the provider call remains strictly outside it.
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    try {
+      return await operation();
+    } catch (error) {
+      const code = error && typeof error === "object" && "code" in error
+        ? String((error as { code?: unknown }).code ?? "")
+        : "";
+      const message = error instanceof Error ? error.message : String(error);
+      const retryable = code === "P2034" || /TransactionWriteConflict|could not serialize access|serialization failure/i.test(message);
+      if (!retryable || attempt === 7) throw error;
+      const backoffMs = Math.min(25 * 2 ** attempt, 400);
+      const delayMs = backoffMs + Math.floor(Math.random() * 50);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  throw new Error("COUPON_PAYOUT_RESERVATION_RETRY_EXHAUSTED");
+}
+
 function payoutReference(couponId: string) {
   const digest = createHash("sha256").update("coupon-payout:" + couponId).digest("hex");
   return "meu-vale-pix-coupon-payout-" + digest;
@@ -43,7 +65,7 @@ export async function startCouponPixPayout(input: {
     throw new Error("COUPON_PAYOUT_METHOD_INVALID");
   }
 
-  const reserved = await authPrisma.$transaction(async (tx) => {
+  const reserved = await withSerializableRetry(() => authPrisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "Coupon" WHERE "id" = ${input.couponId} FOR UPDATE`;
 
     const actor = await tx.user.findUnique({
@@ -119,6 +141,22 @@ export async function startCouponPixPayout(input: {
       },
     });
 
+    const attempt = await tx.couponPayoutTransferAttempt.create({
+      data: {
+        payoutId: payout.id,
+        attemptNumber: 1,
+        idempotencyKey: "coupon-payout-attempt:" + payout.id + ":1",
+        externalReference,
+        provider: "ASAAS",
+        status: "PROCESSING",
+        amountCents: payout.amountCents,
+        pixKeyCiphertext: payout.pixKeyCiphertext,
+        pixKeyMasked: destinationMasked,
+        pixKeyType,
+        requestedAt: now,
+      },
+    });
+
     await tx.auditEvent.create({
       data: {
         actorId: actor.id,
@@ -136,8 +174,8 @@ export async function startCouponPixPayout(input: {
         },
       },
     });
-    return { payout, pixKey, pixKeyType };
-  }, { isolationLevel: "Serializable", maxWait: 15_000, timeout: 30_000 });
+    return { payout, attempt, pixKey, pixKeyType };
+  }, { isolationLevel: "Serializable", maxWait: 15_000, timeout: 30_000 }));
 
   const transfer = await createAsaasPixTransfer({
     amountCents: reserved.payout.amountCents,
@@ -149,16 +187,21 @@ export async function startCouponPixPayout(input: {
 
   // A fast provider webhook may confirm the transfer before this POST returns.
   // Never let this late response downgrade a payout already marked PAID or FAILED.
-  const attached = await authPrisma.couponPayout.updateMany({
-    where: { id: reserved.payout.id, status: { in: ["PROCESSING", "UNKNOWN"] } },
-    data: {
-      providerTransferId: transfer.id,
-      providerStatus: transfer.status ?? "PENDING",
-      status: "PROCESSING",
-    },
+  await authPrisma.$transaction(async (tx) => {
+    const attemptAttached = await tx.couponPayoutTransferAttempt.updateMany({
+      where: { id: reserved.attempt.id, providerTransferId: null, status: "PROCESSING" },
+      data: { providerTransferId: transfer.id, providerStatus: transfer.status ?? "PENDING" },
+    });
+    if (attemptAttached.count === 1) {
+      await tx.couponPayout.updateMany({
+        where: { id: reserved.payout.id, status: { in: ["PROCESSING", "UNKNOWN"] } },
+        data: {
+          providerTransferId: transfer.id,
+          providerStatus: transfer.status ?? "PENDING",
+          status: "PROCESSING",
+        },
+      });
+    }
   });
-  if (attached.count === 1) {
-    return authPrisma.couponPayout.findUniqueOrThrow({ where: { id: reserved.payout.id } });
-  }
   return authPrisma.couponPayout.findUniqueOrThrow({ where: { id: reserved.payout.id } });
 }

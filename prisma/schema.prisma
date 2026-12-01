@@ -20,6 +20,11 @@ enum AccountStatus {
   PENDING
 }
 
+enum CouponDrawMode {
+  INDIVIDUAL
+  SHARED
+}
+
 enum CouponStatus {
   ACTIVE
   WINNER
@@ -185,6 +190,7 @@ model User {
   issuedCoupons          Coupon[] @relation("CouponIssuer")
   storeClaimedCoupons     Coupon[] @relation("CouponStoreClaimer")
   couponPayoutsRequested  CouponPayout[] @relation("CouponPayoutRequester")
+  couponPayoutAttemptsAuthorized CouponPayoutTransferAttempt[] @relation("CouponPayoutAttemptAuthorizer")
 
   @@index([role, status])
 }
@@ -193,12 +199,13 @@ model Store {
   id                       String        @id @default(cuid())
   name                     String
   status                   AccountStatus @default(ACTIVE)
+  /// Commission percentage configured by the platform administrator for this store (basis points).
   commissionRateBasisPoints Int
-  minimumPurchaseAmountCents Int          @default(0)
+  couponDrawMode            CouponDrawMode @default(INDIVIDUAL)
   couponLimit              Int           @default(100)
-  /// Active configuration for future per-store coupon batches.
-  couponBatchSize          Int           @default(100)
-  couponWinnersPerBatch    Int           @default(1)
+  /// Individual batch settings; null for stores that participate in the shared queue.
+  couponBatchSize          Int?          @default(100)
+  couponWinnersPerBatch    Int?          @default(1)
   couponDrawRuleVersion    Int           @default(1)
   outstandingCouponCount   Int           @default(0)
   adminUserId              String        @unique
@@ -679,7 +686,7 @@ model PrizePaymentBatchItem {
 
 
 model CouponQueueState {
-  /// "global" is retained for the read-only legacy queue; new queues use the store ID.
+  /// "global" is the active shared queue; store IDs identify isolated individual queues.
   id                    String   @id
   storeId               String?  @unique
   currentBatchId        String?
@@ -703,12 +710,12 @@ model CouponDrawConfig {
 
 model CouponBatch {
   id                         String            @id @default(cuid())
-  /// Null only for batches created by the historical global queue.
+  /// Null for batches in the shared global queue; individual batches reference their store.
   storeId                    String?
   sequenceNumber             Int
   status                     CouponBatchStatus @default(OPEN)
-  batchSize                  Int               @default(100)
-  winnersPerBatch            Int               @default(1)
+  batchSize                  Int
+  winnersPerBatch            Int
   ruleVersion                Int               @default(1)
   totalPurchaseAmountCents   BigInt?
   averagePurchaseAmountCents Int?
@@ -730,7 +737,7 @@ model Coupon {
   issuedById                 String
   batchId                    String
   purchaseAmountCents        Int
-  minimumPurchaseAmountCents Int          @default(0)
+  /// Flat commission rate from the issuing store, snapshotted when this coupon is created.
   commissionRateBasisPoints  Int
   platformFeeCents           Int
   status                     CouponStatus @default(ACTIVE)
@@ -821,9 +828,46 @@ model CouponPayout {
   store                 Store              @relation(fields: [storeId], references: [id], onDelete: Restrict)
   requestedBy           User?              @relation("CouponPayoutRequester", fields: [requestedById], references: [id], onDelete: Restrict)
   receipt               CouponPayoutReceipt?
+  transferAttempts      CouponPayoutTransferAttempt[]
 
   @@index([storeId, kind, status, createdAt])
   @@index([requestedById, createdAt])
+  @@index([status, updatedAt])
+}
+
+
+/// Immutable identity and operational history for each provider transfer attempt.
+/// Provider state fields may be refreshed by webhook/reconciliation for this attempt only.
+model CouponPayoutTransferAttempt {
+  id                    String             @id @default(cuid())
+  payoutId              String
+  attemptNumber         Int
+  idempotencyKey        String             @unique
+  externalReference     String
+  provider              String?
+  providerTransferId    String?            @unique
+  status                CouponPayoutStatus @default(PENDING)
+  providerStatus        String?
+  providerReceiptUrl    String?
+  providerFailureReason String?
+  amountCents           Int
+  pixKeyCiphertext      String?
+  pixKeyMasked          String?
+  pixKeyType            String?
+  requestedAt           DateTime?
+  lastReconciledAt      DateTime?
+  paidAt                DateTime?
+  authorizedById        String?
+  authorizedAt          DateTime?
+  authorizationReason   String?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+  payout                CouponPayout       @relation(fields: [payoutId], references: [id], onDelete: Restrict)
+  authorizedBy          User?              @relation("CouponPayoutAttemptAuthorizer", fields: [authorizedById], references: [id], onDelete: Restrict)
+
+  @@unique([payoutId, attemptNumber])
+  @@index([payoutId, status, attemptNumber])
+  @@index([externalReference, requestedAt])
   @@index([status, updatedAt])
 }
 
