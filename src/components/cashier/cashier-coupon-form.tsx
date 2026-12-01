@@ -7,7 +7,6 @@ type IssuedCoupon = {
   code: string;
   storeName: string;
   purchaseAmountCents: number;
-  prizeAmountCents: number | null;
 };
 
 type IssueResponse = {
@@ -47,7 +46,6 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
   const [idempotencyKey, setIdempotencyKey] = useState(() => makeIdempotencyKey());
   const [coupon, setCoupon] = useState<IssuedCoupon | null>(null);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [printMessage, setPrintMessage] = useState("");
@@ -68,7 +66,6 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
     setCoupon(null);
     setAmount("0,00");
     setError("");
-    setMessage("");
     setPrintMessage("");
     setIdempotencyKey(makeIdempotencyKey());
   }, []);
@@ -99,7 +96,6 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
           code: ticket.code,
           url: `${window.location.origin}/cupom/${encodeURIComponent(ticket.code)}`,
           purchaseAmountCents: ticket.purchaseAmountCents,
-          prizeAmountCents: ticket.prizeAmountCents,
           storeName: ticket.storeName,
         }), requestId);
       } catch {
@@ -164,7 +160,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
 
   return (
     <section className={`feature-card cashier-coupon-form${appMode ? " cashier-terminal-sale" : ""}`} aria-labelledby="cashier-coupon-heading">
-        <h1 id="cashier-coupon-heading">{coupon ? "Cupom" : "Nova compra"}</h1>
+        {!coupon && <h1 id="cashier-coupon-heading">Nova compra</h1>}
       {!coupon ? (
         <>
           <div className="cashier-terminal-amount-group">
@@ -181,18 +177,15 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
           <button className="cashier-terminal-primary" type="button" onClick={() => void issue()} disabled={submitting || (toCents(amount) ?? 0) < 100}>{submitting ? "AGUARDE…" : "EMITIR CUPOM"}</button>
           {onScan && <div className="cashier-terminal-scan-area"><button type="button" className="cashier-terminal-scan" onClick={onScan}>LER QR CODE</button></div>}
           {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
-          {message && <p role="status" className="note-inline">{message}</p>}
         </>
       ) : (
         <>
-          <p role="status" className="note-inline">{message}</p>
           <div className="cashier-coupon-ticket">
             <p className="cashier-coupon-ticket-brand"><strong>MEU VALE PIX</strong></p>
             <p className="cashier-coupon-ticket-store">Loja: <strong>{coupon.storeName}</strong></p>
             <p>Valor da compra: <strong>{money(coupon.purchaseAmountCents)}</strong></p>
             {qrDataUrl && <img src={qrDataUrl} alt={`QR Code do cupom ${coupon.code}`} width="240" height="240" /> }
             <p className="cashier-coupon-ticket-code"><strong>{coupon.code}</strong></p>
-            {coupon.prizeAmountCents !== null && coupon.prizeAmountCents > 0 && <p>Prêmio por ganhador: <strong>{money(coupon.prizeAmountCents)}</strong></p>}
           </div>
           {printMessage && <p role="status" className="note-inline">{printMessage}</p>}
           <div className="round-actions cashier-coupon-actions">
