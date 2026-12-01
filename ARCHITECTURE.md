@@ -32,8 +32,9 @@ A aplicação é uma plataforma de cupons promocionais com QR Code. A estrutura 
 - Cada cupom mantém sua loja de origem, valor de compra, comissão e operador.
 - Cada lote mantém snapshot imutável do tamanho, ganhadores e versão da regra.
 - A plataforma paga integralmente o prêmio, em ambos os modelos.
-- Comissão é calculada separadamente por cupom e loja; nunca integra a média do prêmio.
-- O prêmio individual de cada ganhador é a média aritmética dos valores de compra de todos os cupons do lote. Cada ganhador recebe essa média integral, sem dividir pelo número de ganhadores.
+- O fundo de premiação corresponde a 50% da soma das comissões congeladas nos cupons do lote; os outros 50% ficam com a plataforma.
+- O fundo é dividido igualmente, em centavos inteiros, entre a banca reservada e a quantidade configurada de ganhadores sorteados. A banca não é um cupom, não concorre e nunca entra na seleção aleatória.
+- Cada ganhador sorteado recebe o mesmo valor. A banca recebe a mesma parcela-base e todo resíduo da divisão inteira.
 - Alterações administrativas valem para novas emissões ou para o próximo lote da fila, preservando lotes abertos.
 - A emissão é idempotente e a concorrência é serializada por fila.
 
