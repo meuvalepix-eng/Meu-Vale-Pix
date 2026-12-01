@@ -353,7 +353,6 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
         status: true,
         batchSize: true,
         winnersPerBatch: true,
-        totalPurchaseAmountCents: true,
         totalCommissionCents: true,
         prizePoolCents: true,
         platformShareCents: true,
