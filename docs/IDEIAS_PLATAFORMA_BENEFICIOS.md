@@ -66,22 +66,24 @@ No cadastro da loja, o Administrador Geral registra a escolha confirmada pelo pr
 
 ## 5. Cálculo do prêmio — regra idêntica nos dois modelos
 
-O cálculo é exatamente o mesmo nos lotes individuais e compartilhados:
+1. O sistema soma as comissões registradas nos cupons do lote, usando o valor já calculado e congelado em cada cupom.
+2. Separa 50% desse total para o fundo de premiação. Se houver um centavo ímpar na divisão por dois, ele fica na parcela da plataforma.
+3. A banca é uma parcela reservada e garantida. Não é cupom, não concorre e nunca entra na lista do sorteio.
+4. O fundo é dividido em partes iguais entre a banca e todos os ganhadores sorteados.
+5. Cada ganhador recebe o mesmo valor em centavos inteiros. A banca recebe a mesma parcela-base e todos os centavos restantes da divisão.
 
-1. Cada cupom guarda o valor integral da compra que o originou.
-2. Quando o lote completa, o servidor soma os valores de compra de todos os cupons daquele lote.
-3. Divide a soma pela quantidade total de cupons do lote.
-4. O resultado é o valor individual do prêmio para cada ganhador daquele lote.
+`valorIndividual = floor(fundoPremiacao / (ganhadoresSorteados + 1))`
 
-**A quantidade de ganhadores não divide nem reduz o prêmio individual.** Se houver dois ou três ganhadores, cada um recebe o mesmo valor médio calculado para o lote.
+`reservaBanca = fundoPremiacao - (valorIndividual × ganhadoresSorteados)`
 
-Exemplo: se 100 cupons somarem R$ 5.000,00, a média será R$ 50,00. Com um ganhador, ele recebe R$ 50,00; com dois ganhadores, cada um recebe R$ 50,00; com três, cada um recebe R$ 50,00.
+O `+1` representa a banca reservada, não um concorrente. A seleção aleatória continua escolhendo exclusivamente cupons válidos, sem repetição.
 
-A comissão da loja não participa dessa conta em nenhuma etapa. Ela é calculada separadamente sobre o valor de cada compra, conforme o percentual daquela loja, e representa obrigação financeira da loja perante a plataforma. Não é contribuição para o prêmio e não altera a média.
+Exemplo: fundo de R$ 100,02 e dois ganhadores sorteados: cada ganhador recebe R$ 33,34; a banca recebe R$ 33,34. Qualquer resíduo de divisão inteira fica com a banca, sem alterar o valor pago aos ganhadores.
 
-**Não existe multiplicador ou fator adicional no cálculo do prêmio.** O único cálculo é a média aritmética do lote: soma dos valores das participações dividida pela quantidade de participações.
+Os outros 50% das comissões ficam com a plataforma. O lote grava um snapshot imutável do total de comissões, fundo, parcela da plataforma, reserva da banca, prêmio individual e versão da regra. A antiga média dos valores de compra e qualquer multiplicador deixam de participar do cálculo.
 
-A plataforma custeia e paga integralmente cada prêmio nos dois modelos.
+**Observação de caixa:** a comissão usada na fórmula é a comissão registrada nos cupons. Como a cobrança da loja ocorre em fluxo separado, esse valor pode ainda estar pendente de recebimento. A plataforma precisa manter liquidez para cumprir os prêmios enquanto houver cobranças pendentes; comissão contabilizada não deve ser confundida com dinheiro já conciliado.
+
 
 ## 6. Maquininha e resgate
 
