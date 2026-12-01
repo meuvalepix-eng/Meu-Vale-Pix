@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
     console.error("[store-billing] billing request failed", { errorCode: /^[A-Z0-9_:-]{1,100}$/.test(code) ? code : "UNEXPECTED_ERROR" });
     if (code === "STORE_BILLING_NO_UNBILLED_COUPONS") return NextResponse.json({ error: "Ainda não há cupons pendentes para cobrar." }, { status: 409, headers });
     if (code === "STORE_BILLING_STORE_INACTIVE") return NextResponse.json({ error: "A loja está inativa." }, { status: 403, headers });
-    if (code === "STORE_BILLING_PROVIDER_REQUEST_UNCERTAIN") return NextResponse.json({ error: "A cobrança está em processamento. Atualize a tela antes de tentar novamente." }, { status: 409, headers });
+    if (code === "STORE_BILLING_PROVIDER_REQUEST_UNCERTAIN") return NextResponse.json({ error: "A tentativa anterior ainda está em andamento. Aguarde cerca de 90 segundos e tente novamente." }, { status: 409, headers });
     if (code === "STORE_BILLING_AMOUNT_INVALID") return NextResponse.json({ error: "O total devido excede o limite suportado." }, { status: 422, headers });
     return NextResponse.json({ error: "Não foi possível gerar a cobrança Pix." }, { status: 502, headers });
   }
