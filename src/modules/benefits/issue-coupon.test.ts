@@ -56,21 +56,21 @@ describe("chooseDistinct coupon winners", () => {
 });
 
 describe("calculatePrizeAllocationCents", () => {
-  it("reserves half of commissions and divides equally between the bank and drawn winners", () => {
+  it("divides all commissions equally between the bank and drawn winners", () => {
     expect(calculatePrizeAllocationCents(20_000n, 1)).toEqual({
-      totalCommissionCents: 20_000n, prizePoolCents: 10_000n, platformShareCents: 10_000n,
-      bankReservedCents: 5_000n, prizePerWinnerCents: 5_000,
+      totalCommissionCents: 20_000n, prizePoolCents: 20_000n, platformShareCents: 0n,
+      bankReservedCents: 10_000n, prizePerWinnerCents: 10_000,
     });
-    expect(calculatePrizeAllocationCents(20_000n, 2).prizePerWinnerCents).toBe(3_333);
-    expect(calculatePrizeAllocationCents(20_000n, 2).bankReservedCents).toBe(3_334n);
-    expect(calculatePrizeAllocationCents(20_000n, 3).prizePerWinnerCents).toBe(2_500);
+    expect(calculatePrizeAllocationCents(20_000n, 2).prizePerWinnerCents).toBe(6_666);
+    expect(calculatePrizeAllocationCents(20_000n, 2).bankReservedCents).toBe(6_668n);
+    expect(calculatePrizeAllocationCents(20_000n, 3).prizePerWinnerCents).toBe(5_000);
   });
   it("assigns all integer-division remainder to the bank", () => {
     const a = calculatePrizeAllocationCents(20_007n, 2);
-    expect(a.prizePoolCents).toBe(10_003n);
-    expect(a.platformShareCents).toBe(10_004n);
-    expect(a.prizePerWinnerCents).toBe(3_334);
-    expect(a.bankReservedCents).toBe(3_335n);
+    expect(a.prizePoolCents).toBe(20_007n);
+    expect(a.platformShareCents).toBe(0n);
+    expect(a.prizePerWinnerCents).toBe(6_669);
+    expect(a.bankReservedCents).toBe(6_669n);
     expect(a.bankReservedCents + 2n * BigInt(a.prizePerWinnerCents)).toBe(a.prizePoolCents);
   });
   it("rejects insufficient funds and invalid input", () => {
