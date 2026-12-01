@@ -91,9 +91,9 @@ export function StoreExpiredCouponClaims() {
 
   return (
     <section className="feature-card" aria-labelledby="store-expired-coupon-claims-heading">
-      <span className="feature-label">Prêmios não resgatados pelo consumidor</span>
-      <h2 id="store-expired-coupon-claims-heading">Prêmios liberados para a loja</h2>
-      <p>Após 30 dias corridos da conclusão do sorteio, o direito de resgate passa exclusivamente para a loja que emitiu o cupom. O saque é feito por Pix para a chave cadastrada da própria loja.</p>
+      <span className="feature-label">Prêmios</span>
+      <h2 id="store-expired-coupon-claims-heading">Prêmios disponíveis</h2>
+      
       {loading ? <p>Consultando prêmios liberados…</p> : <>
         <div className="round-option">
           <strong>Chave Pix de recebimento</strong>
@@ -120,7 +120,7 @@ export function StoreExpiredCouponClaims() {
                   <p>Destino Pix: {coupon.payout.receipt.snapshot.destinationMasked ?? coupon.payout.destinationMasked ?? "—"}</p>
                   <p>Transação: {coupon.payout.receipt.snapshot.providerTransferId ?? "—"}</p>
                   {coupon.payout.receipt.snapshot.confirmedAt && <p>Confirmado em: {new Date(coupon.payout.receipt.snapshot.confirmedAt).toLocaleString("pt-BR")}</p>}
-                  <p className="note-inline">Comprovante exclusivamente digital. Não há impressão física para saque de prêmio abandonado.</p>
+                  
                 </div>}
               </> : coupon.status === "STORE_CLAIMABLE" ? <>
                 <p>Situação: <strong>Disponível para saque da loja</strong></p>

@@ -41,18 +41,18 @@ export function StorePixKeyManager() {
 
   return (
     <section className="feature-card" aria-labelledby="store-pix-key-heading">
-      <span className="feature-label">Dados para recebimento</span>
+      <span className="feature-label">Recebimento</span>
       <h2 id="store-pix-key-heading">Chave Pix da loja</h2>
-      <p>Esta é a chave de destino dos repasses à loja: quando o prêmio for entregue em mercadoria e quando o consumidor não retirar o prêmio em até 30 dias.</p>
+      
       {loading ? <p>Consultando chave cadastrada…</p> : saved ? (
         <div className="round-option">
           <strong>{saved.keyMasked}</strong>
           <p>Tipo: {keyTypes.find((item) => item.value === saved.keyType)?.label ?? saved.keyType}</p>
           <p>Situação: <strong>{saved.validated ? "Titularidade validada" : "Aguardando validação de titularidade"}</strong></p>
-          <p>Atualizada em: {new Date(saved.updatedAt).toLocaleString("pt-BR")}</p>
+          
         </div>
       ) : <p>Nenhuma chave Pix cadastrada.</p>}
-      <p>A chave Pix da loja é cadastrada e alterada exclusivamente pelo Administrador Geral. Para solicitar uma mudança, entre em contato com a administração da plataforma.</p>
+      <p className="store-compact-note">Alterações feitas pelo Administrador Geral.</p>
       <div className="form-feedback-slot" aria-live="polite">
         {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
       </div>

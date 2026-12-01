@@ -79,8 +79,8 @@ export function StoreBillingManager() {
 
   return (
     <section className="feature-card" aria-labelledby="store-billing-heading">
-      <span className="feature-label">Financeiro da loja</span>
-      <h2 id="store-billing-heading">Cobranças Pix da plataforma</h2>
+      <span className="feature-label">Financeiro</span>
+      <h2 id="store-billing-heading">Cobranças Pix</h2>
       {loading && !summary ? <p>Consultando valores pendentes…</p> : summary ? (
         <>
           <div className="round-options">
@@ -116,7 +116,7 @@ export function StoreBillingManager() {
           ) : (
             <p>Não há cobrança em aberto.</p>
           )}
-          <p>A cobrança pode ser gerada antes de atingir o limite configurado de cupons. O pagamento quita somente os cupons vinculados a ela. Os grupos de cupons são independentes por loja e não dependem da cobrança.</p>
+          
           <div className="round-actions">
             <button type="button" onClick={() => void createCharge()} disabled={creating || loading || summary.outstanding.couponCount === 0}>
               {creating ? "Preparando cobrança…" : summary.billing ? "Consultar cobrança Pix" : "Gerar cobrança Pix"}
