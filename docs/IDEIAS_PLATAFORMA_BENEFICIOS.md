@@ -25,7 +25,7 @@ O Administrador Geral pode alterar as configurações a qualquer momento, com va
 - Lote compartilhado: tamanho e quantidade de ganhadores definidos uma única vez em uma tela própria do Administrador Geral, para todas as lojas participantes.
 - Limite de cupons com saldo positivo pendente de cobrança por ciclo, configurado por loja.
 
-Não há valor mínimo configurável por loja nem limite máximo de compra. A comissão registrada em cada cupom compõe a base do fundo de premiação: 50% do total das comissões do lote é destinado ao fundo, e os outros 50% ficam com a plataforma. O valor de compra não é usado para calcular o prêmio.
+Não há valor mínimo configurável por loja nem limite máximo de compra. A comissão registrada em cada cupom compõe integralmente a base do rateio. Todo o total das comissões do lote é dividido em partes iguais entre a banca e os ganhadores sorteados. A parcela da plataforma nessa regra é zero. O valor de compra não é usado para calcular o prêmio.
 
 ### Quando as alterações passam a valer
 
@@ -67,7 +67,7 @@ No cadastro da loja, o Administrador Geral registra a escolha confirmada pelo pr
 ## 5. Cálculo do prêmio — regra idêntica nos dois modelos
 
 1. O sistema soma as comissões registradas nos cupons do lote, usando o valor já calculado e congelado em cada cupom.
-2. Separa 50% desse total para o fundo de premiação. Se houver um centavo ímpar na divisão por dois, ele fica na parcela da plataforma.
+2. Destina 100% desse total ao fundo de rateio, sem retenção prévia de uma parcela pela plataforma.
 3. A banca é uma parcela reservada e garantida. Não é cupom, não concorre e nunca entra na lista do sorteio.
 4. O fundo é dividido em partes iguais entre a banca e todos os ganhadores sorteados.
 5. Cada ganhador recebe o mesmo valor em centavos inteiros. A banca recebe a mesma parcela-base e todos os centavos restantes da divisão.
@@ -80,7 +80,7 @@ O `+1` representa a banca reservada, não um concorrente. A seleção aleatória
 
 Exemplo: fundo de R$ 100,02 e dois ganhadores sorteados: cada ganhador recebe R$ 33,34; a banca recebe R$ 33,34. Qualquer resíduo de divisão inteira fica com a banca, sem alterar o valor pago aos ganhadores.
 
-Os outros 50% das comissões ficam com a plataforma. O lote grava um snapshot imutável do total de comissões, fundo, parcela da plataforma, reserva da banca, prêmio individual e versão da regra. A antiga média dos valores de compra e qualquer multiplicador deixam de participar do cálculo.
+A parcela da plataforma nessa regra é zero. O lote grava um snapshot imutável do total de comissões, fundo integral, parcela zero da plataforma, reserva da banca, prêmio individual e versão da regra. A antiga média dos valores de compra e qualquer multiplicador deixam de participar do cálculo.
 
 **Observação de caixa:** a comissão usada na fórmula é a comissão registrada nos cupons. Como a cobrança da loja ocorre em fluxo separado, esse valor pode ainda estar pendente de recebimento. A plataforma precisa manter liquidez para cumprir os prêmios enquanto houver cobranças pendentes; comissão contabilizada não deve ser confundida com dinheiro já conciliado.
 
