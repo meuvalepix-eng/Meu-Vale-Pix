@@ -166,40 +166,25 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
 
   return (
     <section className={`feature-card cashier-coupon-form${appMode ? " cashier-terminal-sale" : ""}`} aria-labelledby="cashier-coupon-heading">
-      {!appMode && <span className="feature-label">Operação da maquininha</span>}
-      <h1 id="cashier-coupon-heading">{coupon ? "Cupom" : appMode ? "Valor da compra" : "Registrar compra e emitir cupom"}</h1>
+        <h1 id="cashier-coupon-heading">{coupon ? "Cupom" : "Nova compra"}</h1>
       {!coupon ? (
         <>
-          {!appMode && <p>Informe somente o valor integral da compra. Não solicite nome, telefone ou qualquer contato do consumidor.</p>}
-          <label className={appMode ? "cashier-terminal-amount-label" : ""} htmlFor="purchase-amount">{appMode ? "R$" : "Valor da compra (R$)"}</label>
-          <input
-            id="purchase-amount"
-            className={appMode ? "cashier-terminal-amount" : ""}
-            type="text"
-            inputMode="none"
-            placeholder="0,00"
-            value={amount}
-            onChange={(event) => appMode ? undefined : setAmount(event.target.value)}
-            readOnly={appMode}
-            disabled={submitting}
-            required
-          />
-          {appMode && (
-            <div className="cashier-terminal-keypad" aria-label="Teclado numérico">
-              {["1","2","3","4","5","6","7","8","9","clear","0",",","back"].map((key) => (
-                <button key={key} type="button" className={key === "clear" || key === "back" ? "is-utility" : ""} onClick={() => appendKey(key)} disabled={submitting}>
-                  {key === "clear" ? "C" : key === "back" ? "⌫" : key}
-                </button>
-              ))}
-            </div>
-          )}
-          <button className={appMode ? "cashier-terminal-primary" : ""} type="button" onClick={() => void issue()} disabled={submitting || !amount.trim()}>
-            {submitting ? "AGUARDE…" : appMode ? "OK · IMPRIMIR CUPOM" : "Emitir cupom"}
-          </button>
-          {onScan && <button type="button" className="cashier-terminal-scan" onClick={onScan}>{appMode ? "LER QR CODE" : "Ler QR Code"}</button>}
+          <div className="cashier-terminal-amount-group">
+            <label className="cashier-terminal-amount-label" htmlFor="purchase-amount">Valor da compra (R$)</label>
+            <input id="purchase-amount" className="cashier-terminal-amount" type="text" inputMode="none" placeholder="0,00" value={amount} readOnly disabled={submitting} required aria-label="Valor da compra" />
+          </div>
+          <div className="cashier-terminal-keypad" aria-label="Teclado numérico">
+            {["1","2","3","4","5","6","7","8","9","back","0",","].map((key) => (
+              <button key={key} type="button" className={key === "back" ? "is-utility" : ""} onClick={() => appendKey(key)} disabled={submitting} aria-label={key === "back" ? "Apagar último dígito" : undefined}>
+                {key === "back" ? "⌫" : key}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="cashier-terminal-clear" onClick={() => appendKey("clear")} disabled={submitting}>LIMPAR VALOR</button>
+          <button className="cashier-terminal-primary" type="button" onClick={() => void issue()} disabled={submitting || !amount.trim()}>{submitting ? "AGUARDE…" : "EMITIR CUPOM"}</button>
+          {onScan && <div className="cashier-terminal-scan-area"><button type="button" className="cashier-terminal-scan" onClick={onScan}>LER QR CODE</button></div>}
           {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
           {message && <p role="status" className="note-inline">{message}</p>}
-          {!appMode && <p className="note-inline">Se a conexão falhar, tente novamente com a mesma compra. A chave de segurança impede a emissão duplicada.</p>}
         </>
       ) : (
         <>
@@ -210,8 +195,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
             {coupon.prizeAmountCents !== null && <p>Prêmio por ganhador: <strong>{money(coupon.prizeAmountCents)}</strong></p>}
             {qrDataUrl && <img src={qrDataUrl} alt={`QR Code do cupom ${coupon.code}`} width="240" height="240" />}
             <p><strong>{coupon.code}</strong></p>
-            {!appMode && <p>Leia o QR Code para consultar o resultado do cupom.</p>}
-          </div>
+            </div>
           {!appMode && <p>Grupo da loja: <strong>{batch ? `#${batch.sequenceNumber}` : "Registrado"}</strong></p>}
           {!appMode && <p><strong>{coupon.status === "WINNER" ? "Cupom premiado!" : batch?.status === "DRAWN" ? "Cupom não premiado." : "Aguardando completar o grupo da loja."}</strong></p>}
           {coupon.status === "WINNER" && coupon.redemptionDeadline && !appMode && <p>Prazo de resgate: <strong>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(coupon.redemptionDeadline))}</strong></p>}
