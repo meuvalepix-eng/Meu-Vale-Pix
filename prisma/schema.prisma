@@ -717,8 +717,12 @@ model CouponBatch {
   batchSize                  Int
   winnersPerBatch            Int
   ruleVersion                Int               @default(1)
-  totalPurchaseAmountCents   BigInt?
-  averagePurchaseAmountCents Int?
+  totalCommissionCents       BigInt?
+  prizePoolCents              BigInt?
+  platformShareCents          BigInt?
+  bankReservedCents           BigInt?
+  prizePerWinnerCents         Int?
+  prizeRuleVersion            Int?
   createdAt                  DateTime          @default(now())
   completedAt                DateTime?
   store                      Store?            @relation(fields: [storeId], references: [id], onDelete: Restrict)
