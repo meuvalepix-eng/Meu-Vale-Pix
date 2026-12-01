@@ -55,9 +55,13 @@ function assertAmount(amountCents: number, errorCode: string) {
 }
 
 function normalizePixKey(pixKey: string, pixKeyType: AsaasPixKeyType) {
-  const value = ["CPF", "CNPJ", "PHONE"].includes(pixKeyType)
-    ? pixKey.replace(/\D/g, "")
-    : pixKey.trim();
+  if (pixKeyType === "PHONE") {
+    const digits = pixKey.replace(/\D/g, "");
+    const national = digits.startsWith("55") && digits.length === 13 ? digits.slice(2) : digits;
+    if (national.length !== 11) throw new Error("ASAAS_PIX_KEY_INVALID");
+    return national;
+  }
+  const value = ["CPF", "CNPJ"].includes(pixKeyType) ? pixKey.replace(/\D/g, "") : pixKey.trim();
   if (!value) throw new Error("ASAAS_PIX_KEY_INVALID");
   return value;
 }
