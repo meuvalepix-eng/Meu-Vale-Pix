@@ -15,7 +15,7 @@ const createSchema = z.object({
   name: z.string().trim().min(2).max(160),
   adminFullName: z.string().trim().min(3).max(120),
   username: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9_.-]+$/),
-  password: z.string().min(8).max(1024),
+  password: z.string().min(6).max(1024),
   whatsapp: z.string().trim().min(10).max(24),
   couponDrawMode: z.enum(["INDIVIDUAL", "SHARED"]),
   couponBatchSize: z.number().int().min(1).max(100000).optional(),
