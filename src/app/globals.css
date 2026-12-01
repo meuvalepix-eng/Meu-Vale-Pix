@@ -5080,3 +5080,119 @@ html.is-apk:has(.cashier-workspace-app) body {
 @media (prefers-reduced-motion: reduce) {
   .cashier-payout-choice { transition: none; }
 }
+
+
+/* Cupom da maquininha: comprovante centralizado e ações separadas da impressão. */
+.cashier-workspace-app .cashier-terminal-sale .cashier-coupon-ticket {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  width: min(100%, 384px);
+  margin: 8px auto 14px;
+  padding: 20px 18px;
+  border: 1px dashed #718096;
+  border-radius: 14px;
+  background: #fff;
+  color: #101820;
+  text-align: center;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 18%);
+}
+.cashier-workspace-app .cashier-terminal-sale .cashier-coupon-ticket p {
+  width: 100%;
+  margin: 0;
+  color: #101820;
+  font-size: clamp(.96rem, 3.8vw, 1.08rem);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.cashier-workspace-app .cashier-terminal-sale .cashier-coupon-ticket .cashier-coupon-ticket-brand {
+  font-size: 1.45rem;
+  font-weight: 900;
+  letter-spacing: .04em;
+}
+.cashier-workspace-app .cashier-terminal-sale .cashier-coupon-ticket .cashier-coupon-ticket-subtitle {
+  font-size: 1rem;
+  font-weight: 850;
+  letter-spacing: .07em;
+}
+.cashier-workspace-app .cashier-terminal-sale .cashier-coupon-ticket .cashier-coupon-ticket-store {
+  padding-top: 8px;
+  border-top: 1px solid #cbd5e1;
+}
+.cashier-workspace-app .cashier-terminal-sale .cashier-coupon-ticket img {
+  display: block;
+  width: min(68vw, 240px);
+  height: auto;
+  margin: 5px auto;
+  object-fit: contain;
+}
+.cashier-workspace-app .cashier-terminal-sale .cashier-coupon-ticket .cashier-coupon-ticket-code {
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: .025em;
+}
+.cashier-workspace-app .cashier-terminal-sale .cashier-coupon-ticket .cashier-coupon-ticket-instruction,
+.cashier-workspace-app .cashier-terminal-sale .cashier-coupon-ticket .cashier-coupon-ticket-footer {
+  font-size: .92rem;
+}
+.cashier-workspace-app .cashier-terminal-sale .cashier-coupon-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 12px;
+  width: min(100%, 384px);
+  margin: 0 auto;
+}
+.cashier-workspace-app .cashier-terminal-sale .cashier-coupon-actions button {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 62px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 14px;
+  background: #168fbd;
+  color: #fff;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: .025em;
+  text-align: center;
+  box-shadow: 0 4px 0 #0c6388;
+  touch-action: manipulation;
+}
+.cashier-workspace-app .cashier-terminal-sale .cashier-coupon-actions button + button {
+  border: 1px solid #52d49a;
+  background: #176d48;
+  box-shadow: 0 4px 0 #0c5034;
+}
+.cashier-workspace-app .cashier-terminal-sale .cashier-coupon-actions button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+.cashier-workspace-app .cashier-terminal-sale .cashier-coupon-actions button:focus-visible {
+  outline: 3px solid #ffd34d;
+  outline-offset: 3px;
+}
+@media print {
+  .cashier-coupon-actions,
+  .cashier-coupon-actions *,
+  .cashier-terminal-primary,
+  .cashier-terminal-scan,
+  .cashier-terminal-keypad,
+  .cashier-coupon-form > h1 {
+    display: none !important;
+  }
+  .cashier-coupon-ticket {
+    color: #000 !important;
+    background: #fff !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+}
