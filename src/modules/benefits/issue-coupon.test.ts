@@ -66,10 +66,11 @@ describe("calculatePrizeAllocationCents", () => {
     expect(calculatePrizeAllocationCents(20_000n, 3).prizePerWinnerCents).toBe(2_500);
   });
   it("assigns all integer-division remainder to the bank", () => {
-    const a = calculatePrizeAllocationCents(20_005n, 2);
-    expect(a.prizePoolCents).toBe(10_002n);
-    expect(a.platformShareCents).toBe(10_003n);
+    const a = calculatePrizeAllocationCents(20_007n, 2);
+    expect(a.prizePoolCents).toBe(10_003n);
+    expect(a.platformShareCents).toBe(10_004n);
     expect(a.prizePerWinnerCents).toBe(3_334);
+    expect(a.bankReservedCents).toBe(3_335n);
     expect(a.bankReservedCents + 2n * BigInt(a.prizePerWinnerCents)).toBe(a.prizePoolCents);
   });
   it("rejects insufficient funds and invalid input", () => {
