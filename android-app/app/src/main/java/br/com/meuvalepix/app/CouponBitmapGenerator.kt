@@ -75,6 +75,7 @@ object CouponBitmapGenerator {
         lines += "Loja: $storeName" to (17f to false)
         lines += "Valor da compra: ${formatMoney(purchaseAmountCents)}" to (18f to false)
         lines += code to (19f to true)
+        lines += "Você está concorrendo a um prêmio em mercadorias ou Pix. Em breve ocorrerá o sorteio. Acompanhe pelo QR Code." to (16f to false)
 
         var estimatedHeight = 24f + QR_SIZE + 28f
         for ((value, style) in lines) {
@@ -105,7 +106,8 @@ object CouponBitmapGenerator {
         y += QR_SIZE + 10f
         qr.recycle()
 
-        drawCentered(code, 19f, true, 4f)
+        drawCentered(code, 19f, true, 6f)
+        drawCentered("Você está concorrendo a um prêmio em mercadorias ou Pix. Em breve ocorrerá o sorteio. Acompanhe pelo QR Code.", 16f, false, 6f)
 
         val finalHeight = (y + 12f).toInt()
         val cropped = Bitmap.createBitmap(bitmap, 0, 0, WIDTH, finalHeight.coerceAtMost(bitmap.height))
