@@ -42,6 +42,23 @@ describe("Asaas client", () => {
     });
   });
 
+  it.each(["77999990000", "5577999990000", "+55 (77) 99999-0000"])(
+    "normalizes Brazilian phone Pix keys to DDD plus number before sending to Asaas (%s)",
+    async (pixKey) => {
+      vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({
+        id: "trf-phone", status: "PENDING",
+      }), { status: 200, headers: { "content-type": "application/json" } }));
+      await createAsaasPixTransfer({
+        amountCents: 1000, pixKey, pixKeyType: "PHONE", externalReference: "phone-normalization",
+      });
+      const [, init] = vi.mocked(fetch).mock.calls[0];
+      expect(JSON.parse(String(init?.body))).toMatchObject({
+        pixAddressKey: "77999990000",
+        pixAddressKeyType: "PHONE",
+      });
+    },
+  );
+
   it("creates a static Pix QR code with an explicit reference", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({
       id: "qr-123", payload: "pix-payload", encodedImage: "base64-image",
