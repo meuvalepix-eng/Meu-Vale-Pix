@@ -4260,7 +4260,7 @@ body, .page-shell, .site-page-shell, .auth-layout, .area-page,
 }
 .cashier-workspace-app .cashier-terminal-lookup .cashier-coupon-redemption-options {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 .cashier-workspace-app .cashier-terminal-lookup .cashier-coupon-redemption-options button {
@@ -4269,13 +4269,11 @@ body, .page-shell, .site-page-shell, .auth-layout, .area-page,
   font-size: clamp(.95rem, 3.7vw, 1.15rem);
   font-weight: 900;
 }
-.cashier-workspace-app .cashier-terminal-lookup .round-option {
-  display: grid;
-  gap: 8px;
-  max-height: 52vh;
+.cashier-workspace-app .cashier-terminal-lookup .cashier-coupon-summary {
+  max-height: min(52dvh, 520px);
   overflow-y: auto;
 }
-.cashier-workspace-app .cashier-terminal-lookup .round-option > p {
+.cashier-workspace-app .cashier-terminal-lookup .cashier-coupon-summary > p {
   margin: 0;
 }
 .cashier-workspace-app .cashier-terminal-lookup .note-inline {
@@ -4636,6 +4634,65 @@ html.is-apk:has(.cashier-workspace-app) body {
   .cashier-terminal-back { min-height: 56px; min-width: 156px; }
 }
 
+
+/* Resultado da consulta na maquininha: conteúdo em coluna, sem herdar o layout de opções. */
+.cashier-coupon-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 16px 0;
+  padding: clamp(14px, 3vw, 20px);
+  border: 1px solid #40536a;
+  border-radius: 14px;
+  background: #172536;
+  color: #f7f9fc;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.cashier-coupon-summary > strong {
+  display: block;
+  font-size: 1.08rem;
+  line-height: 1.35;
+}
+.cashier-coupon-summary > p {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.cashier-coupon-summary > button {
+  width: 100%;
+  min-width: 0;
+}
+.cashier-coupon-receipt {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin-top: 8px;
+  padding: 14px;
+  border: 1px solid #60758d;
+  border-radius: 12px;
+  background: #26394e;
+  overflow-wrap: anywhere;
+}
+.cashier-coupon-receipt > p {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
 
 /* Consulta de cupons: painel centralizado e controles proporcionais em telas móveis. */
 .cashier-coupon-lookup {
