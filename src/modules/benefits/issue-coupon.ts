@@ -168,7 +168,7 @@ async function issueSharedCoupon(
   if (slotCount === currentBatch.batchSize) {
     const members = await tx.coupon.findMany({
       where: { batchId: currentBatch.id },
-      select: { id: true, purchaseAmountCents: true, platformFeeCents: true },
+      select: { id: true, platformFeeCents: true },
     });
     if (members.length !== currentBatch.batchSize) throw new Error("COUPON_BATCH_COMPLETION_INVARIANT");
     const allocation = calculatePrizeAllocationCents(
@@ -432,7 +432,7 @@ export async function issueCoupon(input: {
       if (slot.currentBatchCount === slot.batchSize) {
         const members = await tx.coupon.findMany({
           where: { batchId: slot.currentBatchId, storeId: store.id },
-          select: { id: true, purchaseAmountCents: true, platformFeeCents: true },
+          select: { id: true, platformFeeCents: true },
         });
         if (members.length !== slot.batchSize) throw new Error("COUPON_BATCH_COMPLETION_INVARIANT");
         const allocation = calculatePrizeAllocationCents(
