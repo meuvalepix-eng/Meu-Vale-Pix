@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Meu Vale Pix",
     description: "Plataforma de Benefícios para estabelecimentos comerciais.",
-    images: ["/images/brand/meu-vale-pix-compartilhamento.svg"],
+    images: ["/images/brand/compartilhamento.png"],
   },
   manifest: "/manifest.webmanifest",
   icons: {
