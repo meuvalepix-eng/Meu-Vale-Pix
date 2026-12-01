@@ -121,8 +121,8 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
   }
 
   function formatTerminalAmount(digits: string) {
-    const normalized = digits.replace(/\D/g, "").slice(0, 11).padStart(3, "0");
-    const whole = normalized.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    const normalized = digits.replace(/\D/g, "").slice(0, 11).replace(/^0+(?=\d)/, "").padStart(3, "0");
+    const whole = (normalized.slice(0, -2) || "0").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
     return `${whole},${normalized.slice(-2)}`;
   }
 
@@ -178,13 +178,12 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
             <input id="purchase-amount" className="cashier-terminal-amount" type="text" inputMode="none" placeholder="0,00" value={amount} readOnly disabled={submitting} required aria-label="Valor da compra" />
           </div>
           <div className="cashier-terminal-keypad" aria-label="Teclado numérico">
-            {["1","2","3","4","5","6","7","8","9","back","0"].map((key) => (
-              <button key={key} type="button" className={key === "back" ? "is-utility" : ""} onClick={() => appendKey(key)} disabled={submitting} aria-label={key === "back" ? "Apagar último dígito" : undefined}>
-                {key === "back" ? "⌫" : key}
+            {["1","2","3","4","5","6","7","8","9","back","0","clear"].map((key) => (
+              <button key={key} type="button" className={key === "back" ? "is-utility" : ""} onClick={() => appendKey(key)} disabled={submitting} aria-label={key === "back" ? "Apagar último dígito" : key === "clear" ? "Limpar valor" : undefined}>
+                {key === "back" ? "⌫" : key === "clear" ? "LIMPAR" : key}
               </button>
             ))}
           </div>
-          <button type="button" className="cashier-terminal-clear" onClick={() => appendKey("clear")} disabled={submitting}>LIMPAR VALOR</button>
           <button className="cashier-terminal-primary" type="button" onClick={() => void issue()} disabled={submitting || (toCents(amount) ?? 0) < 100}>{submitting ? "AGUARDE…" : "EMITIR CUPOM"}</button>
           {onScan && <div className="cashier-terminal-scan-area"><button type="button" className="cashier-terminal-scan" onClick={onScan}>LER QR CODE</button></div>}
           {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
