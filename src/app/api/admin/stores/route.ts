@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
@@ -128,7 +129,7 @@ export async function POST(request: NextRequest) {
       store: { ...store, createdAt: store.createdAt.toISOString() },
     }, { status: 201, headers });
   } catch (error) {
-    const requestId = crypto.randomUUID();
+    const requestId = randomUUID();
     const prismaCode = typeof error === "object" && error !== null && "code" in error && typeof error.code === "string"
       ? error.code
       : null;
