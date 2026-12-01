@@ -18,7 +18,7 @@ export function BrandLogo({
   return (
     <Link href="/" className={className} aria-label={label}>
       <Image
-        src="/images/brand/meu-vale-pix-logo.svg"
+        src="/images/brand/logo.png"
         alt="Meu Vale Pix"
         width={190}
         height={45}
