@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
@@ -14,7 +15,7 @@ const createSchema = z.object({
   name: z.string().trim().min(2).max(160),
   adminFullName: z.string().trim().min(3).max(120),
   username: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9_.-]+$/),
-  password: z.string().min(8).max(1024),
+  password: z.string().min(6).max(1024),
   whatsapp: z.string().trim().min(10).max(24),
   couponDrawMode: z.enum(["INDIVIDUAL", "SHARED"]),
   couponBatchSize: z.number().int().min(1).max(100000).optional(),
@@ -128,9 +129,47 @@ export async function POST(request: NextRequest) {
       store: { ...store, createdAt: store.createdAt.toISOString() },
     }, { status: 201, headers });
   } catch (error) {
-    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+    const requestId = randomUUID();
+    const prismaCode = typeof error === "object" && error !== null && "code" in error && typeof error.code === "string"
+      ? error.code
+      : null;
+    const prismaMeta = typeof error === "object" && error !== null && "meta" in error && error.meta && typeof error.meta === "object"
+      ? error.meta as Record<string, unknown>
+      : null;
+    const target = prismaMeta?.target;
+    const uniqueTarget = Array.isArray(target) ? target.join(",") : typeof target === "string" ? target : null;
+    const safeConfigurationError = error instanceof Error
+      && (error.message === "STORE_PIX_KEY_ENCRYPTION_KEY_MISSING" || error.message === "STORE_PIX_KEY_ENCRYPTION_KEY_INVALID")
+      ? error.message
+      : null;
+
+    // Never log submitted form values, passwords, Pix keys, ciphertext, or database connection details.
+    console.error("[admin-store-create] failed", {
+      requestId,
+      errorName: error instanceof Error ? error.name : "UnknownError",
+      prismaCode,
+      uniqueTarget,
+      safeConfigurationError,
+    });
+
+    if (prismaCode === "P2002" && uniqueTarget?.toLowerCase().includes("username")) {
       return NextResponse.json({ error: "Esse nome de usuário já está em uso." }, { status: 409, headers });
     }
-    return NextResponse.json({ error: "Não foi possível cadastrar a loja e seu administrador." }, { status: 500, headers });
+    if (safeConfigurationError) {
+      return NextResponse.json({
+        error: "A configuração de proteção da chave Pix está inválida. Confira a variável de criptografia no servidor.",
+        reference: requestId,
+      }, { status: 500, headers });
+    }
+    if (prismaCode === "P2034") {
+      return NextResponse.json({
+        error: "O cadastro encontrou uma disputa temporária no banco de dados. Tente novamente.",
+        reference: requestId,
+      }, { status: 409, headers });
+    }
+    return NextResponse.json({
+      error: "Não foi possível cadastrar a loja e seu administrador.",
+      reference: requestId,
+    }, { status: 500, headers });
   }
 }

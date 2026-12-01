@@ -128,7 +128,7 @@ export function AdminStoreManager() {
         }),
       });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Não foi possível cadastrar a loja.");
+      if (!response.ok) throw new Error([body.error ?? "Não foi possível cadastrar a loja.", body.reference ? `Referência: ${body.reference}` : ""].filter(Boolean).join(" "));
       setForm(emptyForm);
       setNotice("Loja e administrador cadastrados. O administrador deverá trocar a senha no primeiro acesso.");
       await load();
@@ -155,7 +155,7 @@ export function AdminStoreManager() {
         <input autoComplete="username" value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} minLength={3} maxLength={24} pattern="[A-Za-z0-9_.-]+" required />
       </label>
       <label>Senha inicial
-        <input type="password" autoComplete="new-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} minLength={8} maxLength={1024} required />
+        <input type="password" autoComplete="new-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} minLength={6} maxLength={1024} required />
       </label>
       <label>WhatsApp do administrador
         <input type="tel" value={form.whatsapp} onChange={(event) => setForm({ ...form, whatsapp: event.target.value })} minLength={10} maxLength={24} required />
