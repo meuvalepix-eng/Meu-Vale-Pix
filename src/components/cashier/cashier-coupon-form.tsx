@@ -137,7 +137,6 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
     }
     setSubmitting(true);
     setError("");
-    setMessage("");
     setPrintMessage("");
     try {
       const response = await fetch("/api/cashier/coupons", {
