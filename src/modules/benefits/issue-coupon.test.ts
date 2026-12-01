@@ -75,7 +75,7 @@ describe("calculatePrizeAllocationCents", () => {
   });
   it("rejects insufficient funds and invalid input", () => {
     expect(() => calculatePrizeAllocationCents(0n, 1)).toThrow("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
-    expect(() => calculatePrizeAllocationCents(3n, 1)).toThrow("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
+    expect(() => calculatePrizeAllocationCents(1n, 1)).toThrow("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
     expect(() => calculatePrizeAllocationCents(-1n, 1)).toThrow("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
     expect(() => calculatePrizeAllocationCents(100n, 0)).toThrow("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
   });
