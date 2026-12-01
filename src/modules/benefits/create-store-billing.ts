@@ -7,6 +7,11 @@ import { canRetryStoreBillingQr } from "@/modules/benefits/store-billing-recover
 
 const QR_CREATE_IN_PROGRESS = "QR_CREATE_ATTEMPT";
 
+function referenceFor(storeId: string, cycleKey: string) {
+  const digest = createHash("sha256").update(storeId + ":" + cycleKey).digest("hex");
+  return "meu-vale-pix-store-billing-" + digest;
+}
+
 /**
  * Creates or safely recovers the open charge for a store.
  * Coupon membership is frozen before contacting Asaas; later coupons belong
