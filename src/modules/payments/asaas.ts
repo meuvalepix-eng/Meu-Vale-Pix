@@ -44,9 +44,15 @@ type AsaasPayment = {
 
 function config() {
   const apiKey = process.env.ASAAS_API_KEY?.trim();
-  const baseUrl = (process.env.ASAAS_BASE_URL || "https://api.asaas.com/v3").trim().replace(/\/$/, "");
+  const baseUrl = process.env.ASAAS_BASE_URL?.trim().replace(/\/+$/, "");
   if (!apiKey) throw new Error("ASAAS_API_KEY_MISSING");
-  if (!/^https:\/\//i.test(baseUrl)) throw new Error("ASAAS_BASE_URL_INVALID");
+  if (!baseUrl) throw new Error("ASAAS_BASE_URL_MISSING");
+  // Never infer the environment from an absent setting: a Sandbox test must
+  // not silently fall through to the production API.
+  if (baseUrl !== "https://api-sandbox.asaas.com/v3"
+    && baseUrl !== "https://api.asaas.com/v3") {
+    throw new Error("ASAAS_BASE_URL_INVALID");
+  }
   return { apiKey, baseUrl };
 }
 
