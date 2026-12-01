@@ -84,6 +84,8 @@ Os outros 50% das comissões ficam com a plataforma. O lote grava um snapshot im
 
 **Observação de caixa:** a comissão usada na fórmula é a comissão registrada nos cupons. Como a cobrança da loja ocorre em fluxo separado, esse valor pode ainda estar pendente de recebimento. A plataforma precisa manter liquidez para cumprir os prêmios enquanto houver cobranças pendentes; comissão contabilizada não deve ser confundida com dinheiro já conciliado.
 
+Para fechar um lote, o fundo precisa comportar pelo menos R$ 0,01 para cada destinatário (banca + ganhadores sorteados). Se não atingir esse mínimo, a transação não fecha o lote nem emite o último cupom; o Administrador Geral deve revisar a configuração antes de uma nova tentativa. O sistema não cria ganhadores com prêmio zero.
+
 
 ## 6. Maquininha e resgate
 
