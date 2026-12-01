@@ -4240,8 +4240,7 @@ body, .page-shell, .site-page-shell, .auth-layout, .area-page,
 .cashier-workspace-app .cashier-terminal-primary,
 .cashier-workspace-app .cashier-terminal-scan,
 .cashier-workspace-app .cashier-qr-start,
-.cashier-workspace-app .cashier-qr-cancel,
-.cashier-workspace-app .cashier-terminal-back {
+.cashier-workspace-app .cashier-qr-cancel {
   width: 100%;
   min-height: clamp(54px, 8vh, 70px);
   border: 0;
@@ -4255,15 +4254,6 @@ body, .page-shell, .site-page-shell, .auth-layout, .area-page,
 }
 .cashier-workspace-app .cashier-terminal-scan {
   background: #176d48;
-}
-.cashier-workspace-app .cashier-terminal-back {
-  min-height: 42px;
-  align-self: flex-start;
-  width: auto;
-  padding: 8px 18px;
-  background: transparent;
-  border: 1px solid var(--border, #34445a);
-  font-size: .95rem;
 }
 .cashier-workspace-app .cashier-qr-camera video {
   max-height: min(42vh, 360px);
