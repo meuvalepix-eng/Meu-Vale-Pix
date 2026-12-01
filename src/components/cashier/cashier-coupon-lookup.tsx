@@ -461,7 +461,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
                 <span className="cashier-payout-choice-arrow" aria-hidden="true">›</span>
               </button>
             </div>
-            {selectedMethod && <div className="cashier-payout-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !submittingPayout) { setSelectedMethod(null); setCustomerPixKey(""); } }}>
+            {selectedMethod && <div className="cashier-payout-modal-backdrop" role="presentation">
               <section className="cashier-payout-modal" role="dialog" aria-modal="true" aria-labelledby="cashier-payout-modal-title">
                 <button type="button" className="cashier-payout-modal-close" aria-label="Fechar janela" disabled={submittingPayout} onClick={() => { setSelectedMethod(null); setCustomerPixKey(""); }}>×</button>
                 {selectedMethod === "GOODS" ? <>
