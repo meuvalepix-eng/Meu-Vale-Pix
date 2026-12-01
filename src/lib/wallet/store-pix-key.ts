@@ -1,16 +1,38 @@
 import "server-only";
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 
 const ALGORITHM = "aes-256-gcm";
 
+/**
+ * Resolve the configured secret to an AES-256 key.
+ *
+ * Backward compatibility:
+ * - 64 hexadecimal characters are decoded as 32 raw bytes (existing format).
+ * - Base64 is accepted only when it decodes to exactly 32 bytes (existing format).
+ * - A 32-byte UTF-8 secret is accepted as raw bytes.
+ * - Any other non-empty secret is deterministically SHA-256-derived to 32 bytes.
+ *
+ * This avoids rejecting valid high-entropy secrets merely because they were
+ * generated in a different textual format. Existing valid hex/base64 keys keep
+ * their exact bytes, so previously encrypted Pix keys remain decryptable.
+ */
 function encryptionKey() {
   const raw = process.env.STORE_PIX_KEY_ENCRYPTION_KEY?.trim();
   if (!raw) throw new Error("STORE_PIX_KEY_ENCRYPTION_KEY_MISSING");
-  const key = /^[0-9a-f]{64}$/i.test(raw)
-    ? Buffer.from(raw, "hex")
-    : Buffer.from(raw, "base64");
-  if (key.length !== 32) throw new Error("STORE_PIX_KEY_ENCRYPTION_KEY_INVALID");
-  return key;
+
+  if (/^[0-9a-f]{64}$/i.test(raw)) {
+    return Buffer.from(raw, "hex");
+  }
+
+  const base64 = Buffer.from(raw, "base64");
+  if (base64.length === 32 && base64.toString("base64").replace(/=+$/, "") === raw.replace(/=+$/, "")) {
+    return base64;
+  }
+
+  const utf8 = Buffer.from(raw, "utf8");
+  if (utf8.length === 32) return utf8;
+
+  return createHash("sha256").update(raw, "utf8").digest();
 }
 
 /** Authenticated encryption for stored Pix keys. Never log plaintext or ciphertext. */
