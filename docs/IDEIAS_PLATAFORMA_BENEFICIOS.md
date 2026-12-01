@@ -25,7 +25,7 @@ O Administrador Geral pode alterar as configurações a qualquer momento, com va
 - Lote compartilhado: tamanho e quantidade de ganhadores definidos uma única vez em uma tela própria do Administrador Geral, para todas as lojas participantes.
 - Limite de cupons com saldo positivo pendente de cobrança por ciclo, configurado por loja.
 
-Não há valor mínimo configurável por loja nem limite máximo de compra. A comissão é independente do cálculo do prêmio.
+Não há valor mínimo configurável por loja nem limite máximo de compra. A comissão registrada em cada cupom compõe a base do fundo de premiação: 50% do total das comissões do lote é destinado ao fundo, e os outros 50% ficam com a plataforma. O valor de compra não é usado para calcular o prêmio.
 
 ### Quando as alterações passam a valer
 
