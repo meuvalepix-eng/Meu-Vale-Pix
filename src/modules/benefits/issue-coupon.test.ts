@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateAveragePurchaseCents, calculatePlatformFeeCents, chooseDistinct, resolveStoreCommissionRate } from "./issue-coupon";
+import { calculatePrizeAllocationCents, calculatePlatformFeeCents, chooseDistinct, resolveStoreCommissionRate } from "./issue-coupon";
 
 
 describe("resolveStoreCommissionRate", () => {
@@ -55,23 +55,27 @@ describe("chooseDistinct coupon winners", () => {
   });
 });
 
-describe("calculateAveragePurchaseCents", () => {
-  it("calculates the arithmetic mean from different purchase amounts", () => {
-    expect(calculateAveragePurchaseCents([5000, 2500, 7500])).toEqual({
-      totalPurchaseAmountCents: 15000n,
-      averagePurchaseAmountCents: 5000,
+describe("calculatePrizeAllocationCents", () => {
+  it("reserves half of commissions and divides equally between the bank and drawn winners", () => {
+    expect(calculatePrizeAllocationCents(20_000n, 1)).toEqual({
+      totalCommissionCents: 20_000n, prizePoolCents: 10_000n, platformShareCents: 10_000n,
+      bankReservedCents: 5_000n, prizePerWinnerCents: 5_000,
     });
+    expect(calculatePrizeAllocationCents(20_000n, 2).prizePerWinnerCents).toBe(3_333);
+    expect(calculatePrizeAllocationCents(20_000n, 2).bankReservedCents).toBe(3_334n);
+    expect(calculatePrizeAllocationCents(20_000n, 3).prizePerWinnerCents).toBe(2_500);
   });
-
-  it("rounds half-cent averages half up to a cent", () => {
-    expect(calculateAveragePurchaseCents([100, 101]).averagePurchaseAmountCents).toBe(101);
-    expect(calculateAveragePurchaseCents([100, 102]).averagePurchaseAmountCents).toBe(101);
+  it("assigns all integer-division remainder to the bank", () => {
+    const a = calculatePrizeAllocationCents(20_005n, 2);
+    expect(a.prizePoolCents).toBe(10_002n);
+    expect(a.platformShareCents).toBe(10_003n);
+    expect(a.prizePerWinnerCents).toBe(3_334);
+    expect(a.bankReservedCents + 2n * BigInt(a.prizePerWinnerCents)).toBe(a.prizePoolCents);
   });
-
-  it("rejects empty, zero, negative, unsafe, and out-of-range purchases", () => {
-    expect(() => calculateAveragePurchaseCents([])).toThrow("COUPON_BATCH_AVERAGE_INPUT_INVALID");
-    expect(() => calculateAveragePurchaseCents([0])).toThrow("COUPON_BATCH_AVERAGE_INPUT_INVALID");
-    expect(() => calculateAveragePurchaseCents([-1])).toThrow("COUPON_BATCH_AVERAGE_INPUT_INVALID");
-    expect(() => calculateAveragePurchaseCents([Number.MAX_SAFE_INTEGER])).toThrow("COUPON_BATCH_AVERAGE_INPUT_INVALID");
+  it("rejects insufficient funds and invalid input", () => {
+    expect(() => calculatePrizeAllocationCents(0n, 1)).toThrow("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
+    expect(() => calculatePrizeAllocationCents(3n, 1)).toThrow("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
+    expect(() => calculatePrizeAllocationCents(-1n, 1)).toThrow("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
+    expect(() => calculatePrizeAllocationCents(100n, 0)).toThrow("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
   });
 });
