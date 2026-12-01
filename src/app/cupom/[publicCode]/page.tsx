@@ -19,9 +19,6 @@ type PublicCoupon = {
 };
 
 const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const date = (value: string | null) => value
-  ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }).format(new Date(value))
-  : "—";
 
 function statusFor(coupon: PublicCoupon) {
   if (coupon.status === "REDEEMED") return {
@@ -58,7 +55,6 @@ function statusFor(coupon: PublicCoupon) {
 }
 
 export default function PublicCouponPage({ params }: { params: Promise<{ publicCode: string }> }) {
-  const [code, setCode] = useState("");
   const [coupon, setCoupon] = useState<PublicCoupon | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -67,7 +63,6 @@ export default function PublicCouponPage({ params }: { params: Promise<{ publicC
     let active = true;
     void params.then(({ publicCode }) => {
       if (!active) return;
-      setCode(publicCode);
       return fetch("/api/public/coupons/" + encodeURIComponent(publicCode), { cache: "no-store" })
         .then(async (response) => {
           const body = await response.json();
