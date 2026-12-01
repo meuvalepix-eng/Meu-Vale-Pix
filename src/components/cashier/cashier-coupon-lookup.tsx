@@ -386,9 +386,16 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
   };
 
   return (
-    <section className={`feature-card cashier-coupon-lookup${isApk ? " cashier-terminal-lookup" : ""}`} aria-labelledby="cashier-coupon-lookup-heading">
-      {onHome && <button type="button" className="cashier-terminal-back" onClick={onHome}>VOLTAR</button>}
-      {!isApk && <span className="feature-label">Atendimento ao consumidor</span>}
+    <>
+      {onHome && (
+        <div className="cashier-coupon-lookup-backbar">
+          <button type="button" className="cashier-terminal-back" onClick={onHome} aria-label="Voltar para a tela anterior">
+            <span aria-hidden="true">←</span> VOLTAR
+          </button>
+        </div>
+      )}
+      <section className={`feature-card cashier-coupon-lookup${isApk ? " cashier-terminal-lookup" : ""}`} aria-labelledby="cashier-coupon-lookup-heading">
+      {!isApk && <span className="feature-label">Atendimento ao consumidor</span>
       <h2 id="cashier-coupon-lookup-heading">{isApk ? "Ler cupom" : "Ler QR Code e consultar cupom"}</h2>
       <div className="cashier-qr-scanner">
         <div className="cashier-qr-camera" hidden={!scanning}>
@@ -480,6 +487,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
         </article>
         <p className="note-inline">A solicitação fica em processamento até o provedor confirmar a transferência. O cupom só será baixado após a confirmação e a conferência do destino Pix.</p>
       </>}
-    </section>
+      </section>
+    </>
   );
 }
