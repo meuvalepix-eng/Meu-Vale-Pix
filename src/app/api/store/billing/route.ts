@@ -77,7 +77,8 @@ export async function POST(request: NextRequest) {
       },
     }, { status: 201, headers });
   } catch (error) {
-    const code = error instanceof Error ? error.message : "";
+    const code = error instanceof Error ? error.message : "UNEXPECTED_ERROR";
+    console.error("[store-billing] billing request failed", { errorCode: /^[A-Z0-9_:-]{1,100}$/.test(code) ? code : "UNEXPECTED_ERROR" });
     if (code === "STORE_BILLING_NO_UNBILLED_COUPONS") return NextResponse.json({ error: "Ainda não há cupons pendentes para cobrar." }, { status: 409, headers });
     if (code === "STORE_BILLING_STORE_INACTIVE") return NextResponse.json({ error: "A loja está inativa." }, { status: 403, headers });
     if (code === "STORE_BILLING_PROVIDER_REQUEST_UNCERTAIN") return NextResponse.json({ error: "A cobrança está em processamento. Atualize a tela antes de tentar novamente." }, { status: 409, headers });
