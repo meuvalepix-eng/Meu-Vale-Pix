@@ -15,10 +15,47 @@ export default async function AdminPage() {
   return (
     <AreaShell title="Administrador Geral" username={user.username} description="Gestão da plataforma Meu Vale Pix.">
       <div className="admin-page-layout">
-        <AdminBenefitsOverview />
-        <AdminCouponMonitor />
-        <AdminSharedCouponDrawConfig initialConfig={sharedConfig ? { batchSize: sharedConfig.batchSize, winnersPerBatch: sharedConfig.winnersPerBatch, version: sharedConfig.version, updatedAt: sharedConfig.updatedAt.toISOString() } : null} />
-        <AdminStoreManager />
+        <div className="admin-accordion-list">
+          <details className="admin-accordion">
+            <summary>
+              <span>Visão geral da plataforma</span>
+              <span className="admin-accordion-description">Indicadores gerais e resumo da operação.</span>
+            </summary>
+            <div className="admin-accordion-content">
+              <AdminBenefitsOverview />
+            </div>
+          </details>
+
+          <details className="admin-accordion">
+            <summary>
+              <span>Cupons e premiações</span>
+              <span className="admin-accordion-description">Consultar cupons, acompanhar resultados e premiações.</span>
+            </summary>
+            <div className="admin-accordion-content">
+              <AdminCouponMonitor />
+            </div>
+          </details>
+
+          <details className="admin-accordion">
+            <summary>
+              <span>Configuração dos lotes compartilhados</span>
+              <span className="admin-accordion-description">Definir a quantidade de cupons e ganhadores dos lotes compartilhados.</span>
+            </summary>
+            <div className="admin-accordion-content">
+              <AdminSharedCouponDrawConfig initialConfig={sharedConfig ? { batchSize: sharedConfig.batchSize, winnersPerBatch: sharedConfig.winnersPerBatch, version: sharedConfig.version, updatedAt: sharedConfig.updatedAt.toISOString() } : null} />
+            </div>
+          </details>
+
+          <details className="admin-accordion">
+            <summary>
+              <span>Lojas e administradores</span>
+              <span className="admin-accordion-description">Cadastrar lojas, gerenciar administradores e ajustar regras operacionais.</span>
+            </summary>
+            <div className="admin-accordion-content">
+              <AdminStoreManager />
+            </div>
+          </details>
+        </div>
       </div>
     </AreaShell>
   );
