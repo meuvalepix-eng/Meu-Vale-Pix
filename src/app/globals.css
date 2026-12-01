@@ -4635,3 +4635,120 @@ html.is-apk:has(.cashier-workspace-app) body {
   .cashier-coupon-lookup-backbar { margin-bottom: 10px; }
   .cashier-terminal-back { min-height: 56px; min-width: 156px; }
 }
+
+
+/* Consulta de cupons: painel centralizado e controles proporcionais em telas móveis. */
+.cashier-coupon-lookup {
+  width: min(100%, 780px);
+  margin-inline: auto;
+}
+.cashier-coupon-lookup > .feature-label,
+.cashier-coupon-lookup > h2,
+.cashier-coupon-lookup > .cashier-coupon-lookup-description {
+  text-align: center;
+}
+.cashier-coupon-lookup > h2 {
+  margin: 8px 0 4px;
+  line-height: 1.2;
+}
+.cashier-coupon-lookup-description {
+  max-width: 650px;
+  margin: 0 auto 10px;
+  color: #d5dfeb;
+  font-size: clamp(.98rem, 3.8vw, 1.08rem);
+  line-height: 1.55;
+}
+.cashier-coupon-lookup > .cashier-qr-scanner {
+  width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
+  gap: 12px;
+}
+.cashier-coupon-lookup .cashier-qr-start,
+.cashier-coupon-lookup .cashier-qr-cancel {
+  min-height: 60px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  font-size: clamp(1rem, 4vw, 1.15rem);
+  font-weight: 800;
+}
+.cashier-coupon-lookup > form.admin-round-create {
+  width: 100%;
+  margin: 16px auto 4px;
+  padding: clamp(16px, 4vw, 22px);
+  gap: 14px;
+  border: 1px solid #40536a;
+  border-radius: 16px;
+  background: #172437;
+  text-align: left;
+}
+.cashier-coupon-lookup > form.admin-round-create label {
+  font-size: clamp(1rem, 4vw, 1.12rem);
+  line-height: 1.35;
+}
+.cashier-coupon-lookup > form.admin-round-create input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 58px;
+  padding: 12px 15px;
+  border: 2px solid #40536a;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 1.05rem;
+}
+.cashier-coupon-lookup > form.admin-round-create input:focus-visible {
+  outline: 3px solid #59d5f2;
+  outline-offset: 2px;
+}
+.cashier-coupon-lookup > form.admin-round-create button[type="submit"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 60px;
+  padding: 13px 18px;
+  border: 1px solid #59d5f2;
+  border-radius: 14px;
+  background: #202936;
+  color: #f4f6fb;
+  font-size: clamp(1rem, 4vw, 1.12rem);
+  font-weight: 800;
+  line-height: 1.25;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cashier-coupon-lookup > form.admin-round-create button[type="submit"]:not(:disabled) {
+  background: #59d5f2;
+  color: #08121d;
+}
+.cashier-coupon-lookup > form.admin-round-create button[type="submit"]:disabled {
+  opacity: .72;
+  cursor: not-allowed;
+}
+.cashier-coupon-lookup-backbar {
+  margin-bottom: 12px;
+}
+.cashier-terminal-back {
+  min-width: 142px;
+  min-height: 48px;
+  padding: 9px 17px;
+  gap: 8px;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 #0c6388;
+  font-size: 1rem;
+}
+.cashier-terminal-back span {
+  font-size: 1.25em;
+}
+@media (max-width: 480px) {
+  .cashier-coupon-lookup-backbar { margin-bottom: 10px; }
+  .cashier-terminal-back {
+    min-width: 142px;
+    min-height: 48px;
+    padding: 9px 17px;
+    font-size: .98rem;
+  }
+  .cashier-coupon-lookup > form.admin-round-create {
+    padding: 16px;
+  }
+}
