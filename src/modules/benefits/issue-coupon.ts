@@ -26,8 +26,8 @@ export function calculatePrizeAllocationCents(totalCommissionCents: bigint, winn
     || !Number.isSafeInteger(winnersCount) || winnersCount < 1) {
     throw new Error("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
   }
-  const prizePoolCents = totalCommissionCents / 2n;
-  const platformShareCents = totalCommissionCents - prizePoolCents;
+  const prizePoolCents = totalCommissionCents;
+  const platformShareCents = 0n;
   const prizePerWinner = prizePoolCents / BigInt(winnersCount + 1);
   if (prizePerWinner < 1n || prizePerWinner > BigInt(MAX_INT)) {
     throw new Error("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
@@ -195,7 +195,7 @@ async function issueSharedCoupon(
         platformShareCents: allocation.platformShareCents,
         bankReservedCents: allocation.bankReservedCents,
         prizePerWinnerCents: allocation.prizePerWinnerCents,
-        prizeRuleVersion: 1,
+        prizeRuleVersion: 2,
       },
     });
     const latestConfigs = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number }>>`
@@ -463,7 +463,7 @@ export async function issueCoupon(input: {
             platformShareCents: allocation.platformShareCents,
             bankReservedCents: allocation.bankReservedCents,
             prizePerWinnerCents: allocation.prizePerWinnerCents,
-            prizeRuleVersion: 1,
+            prizeRuleVersion: 2,
           },
         });
 
