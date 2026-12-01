@@ -4752,3 +4752,93 @@ html.is-apk:has(.cashier-workspace-app) body {
     padding: 16px;
   }
 }
+
+
+/* Consulta pública do cupom: resultado simples, legível e organizado no celular. */
+.public-coupon-page {
+  width: min(100%, 620px);
+  margin: 24px auto;
+  padding: clamp(20px, 5vw, 32px);
+}
+.public-coupon-page > .feature-label {
+  display: block;
+  margin-bottom: 8px;
+  text-align: center;
+  letter-spacing: .12em;
+}
+.public-coupon-page > h1 {
+  margin: 0 0 22px;
+  text-align: center;
+  font-size: clamp(1.5rem, 6vw, 2rem);
+  line-height: 1.2;
+}
+.public-coupon-loading {
+  margin: 0;
+  padding: 22px 12px;
+  text-align: center;
+  font-size: 1.05rem;
+}
+.public-coupon-result {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: clamp(20px, 5vw, 28px);
+  border: 1px solid #40536a;
+  border-radius: 18px;
+  background: #172437;
+  text-align: center;
+}
+.public-coupon-result h2 {
+  margin: 0;
+  font-size: clamp(1.45rem, 6vw, 1.9rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.public-coupon-result.is-pending h2 { color: #f4f6fb; }
+.public-coupon-result.is-winner h2 { color: #65e0a0; }
+.public-coupon-result.is-not-winner h2 { color: #ffb9c2; }
+.public-coupon-result.is-expired h2,
+.public-coupon-result.is-completed h2 { color: #f5cb75; }
+.public-coupon-detail {
+  max-width: 440px;
+  margin: 0;
+  color: #d5dfeb;
+  font-size: clamp(1rem, 4vw, 1.08rem);
+  line-height: 1.6;
+}
+.public-coupon-prize {
+  margin: 0;
+  color: #f4f6fb;
+  font-size: clamp(1.08rem, 4.5vw, 1.25rem);
+  line-height: 1.45;
+}
+.public-coupon-prize strong {
+  display: block;
+  margin-top: 4px;
+  color: #65e0a0;
+  font-size: clamp(1.7rem, 7vw, 2.2rem);
+  font-variant-numeric: tabular-nums;
+}
+.public-coupon-code {
+  width: 100%;
+  margin: 6px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid #40536a;
+  color: #aebdcd;
+  font-size: .88rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.public-coupon-code strong {
+  color: #d5dfeb;
+  font-weight: 700;
+}
+@media (max-width: 480px) {
+  .public-coupon-page {
+    margin: 12px auto;
+    padding: 18px 16px;
+  }
+  .public-coupon-page > h1 { margin-bottom: 18px; }
+  .public-coupon-result { gap: 12px; }
+}
