@@ -15,6 +15,19 @@ describe("store Pix key encryption", () => {
     expect(decryptStorePixKey(ciphertext)).toBe(secret);
   });
 
+  it("accepts a 64-character high-entropy secret that is not hexadecimal", () => {
+    vi.stubEnv("STORE_PIX_KEY_ENCRYPTION_KEY", "Z".repeat(64));
+    const ciphertext = encryptStorePixKey("11999990000");
+    expect(decryptStorePixKey(ciphertext)).toBe("11999990000");
+  });
+
+  it("accepts a canonical base64 secret representing exactly 32 bytes", () => {
+    const secret = Buffer.alloc(32, 7).toString("base64");
+    vi.stubEnv("STORE_PIX_KEY_ENCRYPTION_KEY", secret);
+    const ciphertext = encryptStorePixKey("loja@example.com");
+    expect(decryptStorePixKey(ciphertext)).toBe("loja@example.com");
+  });
+
   it("uses a fresh nonce for every encryption", () => {
     const a = encryptStorePixKey("key");
     const b = encryptStorePixKey("key");
