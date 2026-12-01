@@ -3,26 +3,9 @@ import { createHash } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { authPrisma } from "@/lib/auth/session";
 import { createAsaasStaticPixQrCode } from "@/modules/payments/asaas";
+import { canRetryStoreBillingQr } from "@/modules/benefits/store-billing-recovery";
 
-const QR_CREATE_STALE_AFTER_MS = 90_000;
 const QR_CREATE_IN_PROGRESS = "QR_CREATE_ATTEMPT";
-
-function referenceFor(storeId: string, cycleKey: string) {
-  const digest = createHash("sha256").update(storeId + ":" + cycleKey).digest("hex");
-  return "meu-vale-pix-store-billing-" + digest;
-}
-
-export function canRetryStoreBillingQr(input: {
-  status: string;
-  lastProviderStatus: string | null;
-  updatedAt: Date;
-  now?: Date;
-}) {
-  if (input.status !== "PROCESSING" && input.status !== "PENDING") return false;
-  if (input.lastProviderStatus?.startsWith("QR_CREATE_FAILED:")) return true;
-  const ageMs = (input.now ?? new Date()).getTime() - input.updatedAt.getTime();
-  return ageMs >= QR_CREATE_STALE_AFTER_MS;
-}
 
 /**
  * Creates or safely recovers the open charge for a store.
