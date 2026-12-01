@@ -9,47 +9,71 @@ type CampaignSlide = {
   store: string;
   headline: string;
   description: string;
-  image: string | null;
+  image: string;
   href: string | null;
   eyebrow: string;
+  imageAlt: string;
 };
 
-// Quando as imagens oficiais forem adicionadas à pasta public, informe os caminhos
-// em image (por exemplo: /images/partners/campanha-01.webp).
+// Fotos demonstrativas temporárias (Unsplash). Substitua cada URL por uma imagem
+// oficial da loja quando houver uma campanha real cadastrada.
 const campaignSlides: CampaignSlide[] = [
   {
-    id: "parceiro-01",
-    store: "Sua loja pode aparecer aqui",
-    headline: "Destaque sua loja para novos clientes",
-    description: "Este espaço será reservado para a campanha de um estabelecimento participante.",
-    image: null,
+    id: "demo-supermercado",
+    store: "Exemplo demonstrativo · Supermercado",
+    headline: "Sua loja pode ganhar destaque aqui.",
+    description: "Este espaço será personalizado com a foto, a identidade e a campanha de uma loja participante.",
+    image: "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1600&q=85",
     href: null,
-    eyebrow: "Vitrine de lojas parceiras",
+    eyebrow: "Imagem ilustrativa · Não é parceiro cadastrado",
+    imageAlt: "Setor de frutas e verduras de um supermercado",
   },
   {
-    id: "parceiro-02",
-    store: "Divulgue seus produtos e serviços",
-    headline: "Sua próxima campanha pode estar aqui",
-    description: "Apresente ofertas, novidades e benefícios para os consumidores da região.",
-    image: null,
+    id: "demo-moda",
+    store: "Exemplo demonstrativo · Moda",
+    headline: "Mostre seus produtos para mais pessoas.",
+    description: "Quando sua loja participar, esta área poderá divulgar seus produtos, novidades e campanhas.",
+    image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1600&q=85",
     href: null,
-    eyebrow: "Publicidade dos participantes",
+    eyebrow: "Imagem ilustrativa · Não é parceiro cadastrado",
+    imageAlt: "Pessoas escolhendo roupas em uma loja",
   },
   {
-    id: "parceiro-03",
-    store: "Faça parte do Meu Vale Pix",
-    headline: "Mais visibilidade para o seu negócio",
-    description: "Um espaço de divulgação pensado para aproximar lojas e consumidores.",
-    image: null,
+    id: "demo-eletronicos",
+    store: "Exemplo demonstrativo · Eletrônicos",
+    headline: "Uma vitrine para o seu negócio.",
+    description: "A imagem e as informações serão trocadas pelos materiais oficiais do estabelecimento.",
+    image: "https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=1600&q=85",
     href: null,
-    eyebrow: "Participe do programa",
+    eyebrow: "Imagem ilustrativa · Não é parceiro cadastrado",
+    imageAlt: "Produtos eletrônicos expostos em uma loja",
+  },
+  {
+    id: "demo-farmacia",
+    store: "Exemplo demonstrativo · Farmácia",
+    headline: "Sua marca também pode aparecer por aqui.",
+    description: "Um espaço de divulgação que será personalizado quando houver uma loja participante.",
+    image: "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1600&q=85",
+    href: null,
+    eyebrow: "Imagem ilustrativa · Não é parceiro cadastrado",
+    imageAlt: "Prateleiras de produtos em uma farmácia",
+  },
+  {
+    id: "demo-restaurante",
+    store: "Exemplo demonstrativo · Restaurante",
+    headline: "Aproxime seu estabelecimento dos consumidores.",
+    description: "Use este espaço para apresentar seu ambiente, seus produtos e suas campanhas.",
+    image: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1600&q=85",
+    href: null,
+    eyebrow: "Imagem ilustrativa · Não é parceiro cadastrado",
+    imageAlt: "Ambiente interno de um restaurante",
   },
 ];
 
 const partnerSlots = [
-  { id: "loja-01", title: "Espaço para loja participante" },
-  { id: "loja-02", title: "Espaço para loja participante" },
-  { id: "loja-03", title: "Espaço para loja participante" },
+  { id: "demo-loja-01", title: "Exemplo ilustrativo · Mercado", image: campaignSlides[0].image, alt: campaignSlides[0].imageAlt },
+  { id: "demo-loja-02", title: "Exemplo ilustrativo · Moda", image: campaignSlides[1].image, alt: campaignSlides[1].imageAlt },
+  { id: "demo-loja-03", title: "Exemplo ilustrativo · Restaurante", image: campaignSlides[4].image, alt: campaignSlides[4].imageAlt },
 ];
 
 export function HomepageShowcase() {
@@ -101,34 +125,27 @@ export function HomepageShowcase() {
           <span className={styles.slideCount}>{String(activeSlide + 1).padStart(2, "0")} / {String(campaignSlides.length).padStart(2, "0")}</span>
         </div>
 
-        <div className={styles.carousel} aria-roledescription="carrossel" aria-label="Campanhas das lojas participantes">
+        <div className={styles.carousel} aria-roledescription="carrossel" aria-label="Imagens demonstrativas de segmentos comerciais">
           <div className={styles.slide} key={slide.id}>
-            {slide.image ? (
-              <div className={styles.slideImage} style={{ backgroundImage: `url("${slide.image}")` }} role="img" aria-label={slide.store} />
-            ) : (
-              <div className={styles.imagePlaceholder}>
-                <span className={styles.placeholderMark}>MV</span>
-                <span>Imagem da campanha da loja</span>
-                <small>Espaço reservado para arquivo enviado à pasta public</small>
-              </div>
-            )}
+            <div className={styles.slideImage} style={{ backgroundImage: `url("${slide.image}")` }} role="img" aria-label={slide.imageAlt}>
+              <span className={styles.demoImageTag}>Imagem demonstrativa</span>
+            </div>
             <div className={styles.slideContent}>
               <span className={styles.slideEyebrow}>{slide.eyebrow}</span>
               <span className={styles.slideStore}>{slide.store}</span>
               <h3>{slide.headline}</h3>
               <p>{slide.description}</p>
-              {slide.href ? <Link href={slide.href} className={styles.slideLink}>Conhecer loja <span aria-hidden="true">→</span></Link> : null}
             </div>
           </div>
           <button className={styles.carouselArrow} type="button" onClick={() => moveSlide(-1)} aria-label="Campanha anterior">‹</button>
           <button className={styles.carouselArrowNext} type="button" onClick={() => moveSlide(1)} aria-label="Próxima campanha">›</button>
           <div className={styles.dots} aria-label="Selecionar campanha">
             {campaignSlides.map((item, index) => (
-              <button key={item.id} type="button" className={index === activeSlide ? styles.activeDot : styles.dot} onClick={() => setActiveSlide(index)} aria-label={`Mostrar campanha ${index + 1}`} aria-current={index === activeSlide ? "true" : undefined} />
+              <button key={item.id} type="button" className={index === activeSlide ? styles.activeDot : styles.dot} onClick={() => setActiveSlide(index)} aria-label={`Mostrar campanha demonstrativa ${index + 1}`} aria-current={index === activeSlide ? "true" : undefined} />
             ))}
           </div>
         </div>
-        <p className={styles.carouselHint}>As campanhas passam automaticamente. Use as setas para navegar.</p>
+        <p className={styles.carouselHint}>Fotos ilustrativas para apresentação. Não representam lojas parceiras cadastradas. As imagens serão substituídas pelas oficiais.</p>
       </section>
 
       <section className={styles.partnersSection} aria-labelledby="partners-title">
@@ -137,13 +154,15 @@ export function HomepageShowcase() {
             <span className={styles.kicker}>Comércio local em destaque</span>
             <h2 id="partners-title">Conheça nossos parceiros</h2>
           </div>
-          <p>Um espaço para apresentar os estabelecimentos participantes.</p>
+          <p>Imagens de demonstração enquanto as lojas participantes são cadastradas.</p>
         </div>
         <div className={styles.partnerGrid}>
-          {partnerSlots.map((partner, index) => (
+          {partnerSlots.map((partner) => (
             <article className={styles.partnerCard} key={partner.id}>
-              <div className={styles.partnerImage}><span>Imagem da loja {index + 1}</span></div>
-              <div className={styles.partnerCardText}><span>{partner.title}</span><small>Logomarca, foto e informações serão adicionadas aqui</small></div>
+              <div className={styles.partnerImage} style={{ backgroundImage: `url("${partner.image}")` }} role="img" aria-label={partner.alt}>
+                <span className={styles.partnerDemoTag}>Imagem demonstrativa</span>
+              </div>
+              <div className={styles.partnerCardText}><span>{partner.title}</span><small>Foto ilustrativa — não representa um estabelecimento parceiro.</small></div>
             </article>
           ))}
         </div>
