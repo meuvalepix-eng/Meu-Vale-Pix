@@ -5196,3 +5196,88 @@ html.is-apk:has(.cashier-workspace-app) body {
     box-shadow: none !important;
   }
 }
+
+
+/* Comprovante do cupom: conteúdo essencial e ações centralizadas em qualquer modo. */
+.cashier-coupon-form .cashier-coupon-ticket {
+  box-sizing: border-box;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 12px !important;
+  width: min(100%, 384px) !important;
+  margin: 8px auto 16px !important;
+  padding: 22px 18px !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 14px !important;
+  background: #fff !important;
+  color: #101820 !important;
+  text-align: center !important;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 16%) !important;
+}
+.cashier-coupon-form .cashier-coupon-ticket p {
+  width: 100%;
+  margin: 0;
+  color: #101820 !important;
+  font-size: clamp(1rem, 4vw, 1.1rem);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.cashier-coupon-form .cashier-coupon-ticket .cashier-coupon-ticket-brand {
+  margin-bottom: 4px;
+  font-size: 1.45rem;
+  font-weight: 900;
+  letter-spacing: .02em;
+}
+.cashier-coupon-form .cashier-coupon-ticket .cashier-coupon-ticket-store {
+  margin-top: 4px;
+}
+.cashier-coupon-form .cashier-coupon-ticket img {
+  display: block;
+  width: min(68vw, 240px);
+  height: auto;
+  margin: 4px auto;
+  object-fit: contain;
+}
+.cashier-coupon-form .cashier-coupon-ticket .cashier-coupon-ticket-code {
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: .025em;
+}
+.cashier-coupon-form .cashier-coupon-actions {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  justify-items: center !important;
+  gap: 12px !important;
+  width: min(100%, 384px) !important;
+  margin: 0 auto !important;
+}
+.cashier-coupon-form .cashier-coupon-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 58px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 13px;
+  background: #168fbd;
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 850;
+  text-align: center;
+  box-shadow: 0 4px 0 #0c6388;
+  touch-action: manipulation;
+}
+.cashier-coupon-form .cashier-coupon-actions button + button {
+  border: 1px solid #52d49a;
+  background: #176d48;
+  box-shadow: 0 4px 0 #0c5034;
+}
+.cashier-coupon-form .cashier-coupon-actions button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
