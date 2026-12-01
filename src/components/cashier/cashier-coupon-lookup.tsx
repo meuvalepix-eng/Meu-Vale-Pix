@@ -395,7 +395,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
         </div>
       )}
       <section className={`feature-card cashier-coupon-lookup${isApk ? " cashier-terminal-lookup" : ""}`} aria-labelledby="cashier-coupon-lookup-heading">
-      {!isApk && <span className="feature-label">Atendimento ao consumidor</span>
+      {!isApk && <span className="feature-label">Atendimento ao consumidor</span>}
       <h2 id="cashier-coupon-lookup-heading">{isApk ? "Ler cupom" : "Ler QR Code e consultar cupom"}</h2>
       <div className="cashier-qr-scanner">
         <div className="cashier-qr-camera" hidden={!scanning}>
