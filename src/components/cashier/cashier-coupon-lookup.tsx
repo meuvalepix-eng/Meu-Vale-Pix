@@ -449,45 +449,53 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
           {printNotice && <p role="status" className="note-inline">{printNotice}</p>}
           {result.coupon.status === "WINNER" && result.redemption.available && <>
             <p>Prêmio válido para resgate presencial nesta loja. Escolha exatamente uma modalidade:</p>
-            <div className="round-actions cashier-coupon-redemption-options">
-              <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod("GOODS"); setCustomerPixKey(""); setError(""); }}>
-                SAQUE PARA A LOJA
+            <div className="cashier-coupon-redemption-options">
+              <button type="button" className="cashier-payout-choice cashier-payout-choice-store" disabled={submittingPayout} onClick={() => { setSelectedMethod("GOODS"); setCustomerPixKey(""); setError(""); }}>
+                <span className="cashier-payout-choice-icon" aria-hidden="true">🏪</span>
+                <span className="cashier-payout-choice-copy"><strong>TRANSFERIR PARA A LOJA</strong><small>A plataforma envia o valor para a chave Pix validada da loja</small></span>
+                <span className="cashier-payout-choice-arrow" aria-hidden="true">›</span>
               </button>
-              <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod("PIX"); setError(""); }}>
-                SAQUE PARA O CLIENTE
+              <button type="button" className="cashier-payout-choice cashier-payout-choice-customer" disabled={submittingPayout} onClick={() => { setSelectedMethod("PIX"); setError(""); }}>
+                <span className="cashier-payout-choice-icon" aria-hidden="true">Ⓟ</span>
+                <span className="cashier-payout-choice-copy"><strong>TRANSFERIR PARA O CLIENTE</strong><small>Informe a chave Pix de quem ganhou o prêmio</small></span>
+                <span className="cashier-payout-choice-arrow" aria-hidden="true">›</span>
               </button>
             </div>
-            {selectedMethod === "GOODS" && <div className="round-option">
-              <strong>Saque para a loja</strong>
-              <p>A plataforma transfere {money(result.coupon.prizeAmountCents ?? result.coupon.purchaseAmountCents)} para a chave Pix validada da loja; o estabelecimento entrega o benefício ao cliente.</p>
-              <p>Destino: <strong>{result.redemption.storePix.available ? result.redemption.storePix.destinationMasked : "Chave da loja sem validação"}</strong></p>
-              {!result.redemption.storePix.available
-                ? <p role="alert" className="note-inline form-feedback-error">Indisponível até a validação da titularidade da chave Pix da loja.</p>
-                : <button type="button" disabled={submittingPayout} onClick={() => void confirmRedemption()}>{submittingPayout ? "Solicitando…" : "CONFIRMAR SAQUE"}</button>}
-              <button type="button" disabled={submittingPayout} onClick={() => setSelectedMethod(null)}>Cancelar</button>
+            {selectedMethod && <div className="cashier-payout-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !submittingPayout) { setSelectedMethod(null); setCustomerPixKey(""); } }}>
+              <section className="cashier-payout-modal" role="dialog" aria-modal="true" aria-labelledby="cashier-payout-modal-title">
+                <button type="button" className="cashier-payout-modal-close" aria-label="Fechar janela" disabled={submittingPayout} onClick={() => { setSelectedMethod(null); setCustomerPixKey(""); }}>×</button>
+                {selectedMethod === "GOODS" ? <>
+                  <span className="cashier-payout-modal-eyebrow">Resgate do prêmio</span>
+                  <h3 id="cashier-payout-modal-title">Transferência para a loja</h3>
+                  <p className="cashier-payout-modal-description">A plataforma transfere o valor para a chave Pix validada da loja. Depois, o estabelecimento entrega o benefício ao cliente.</p>
+                  <div className="cashier-payout-amount"><span>Valor do prêmio</span><strong>{money(result.coupon.prizeAmountCents ?? result.coupon.purchaseAmountCents)}</strong></div>
+                  <div className="cashier-payout-destination"><span>Destino da transferência</span><strong>{result.redemption.storePix.available ? result.redemption.storePix.destinationMasked : "Chave da loja sem validação"}</strong></div>
+                  {!result.redemption.storePix.available
+                    ? <p role="alert" className="cashier-payout-modal-error">Esta opção está indisponível até a titularidade da chave Pix da loja ser validada pelo administrador.</p>
+                    : <button type="button" className="cashier-payout-confirm cashier-payout-confirm-store" disabled={submittingPayout} onClick={() => void confirmRedemption()}>{submittingPayout ? "ENVIANDO SOLICITAÇÃO…" : "CONFIRMAR TRANSFERÊNCIA PARA A LOJA"}</button>}
+                </> : <form className="cashier-payout-modal-form" onSubmit={(event) => { event.preventDefault(); void confirmRedemption(); }}>
+                  <span className="cashier-payout-modal-eyebrow">Resgate do prêmio</span>
+                  <h3 id="cashier-payout-modal-title">Transferência Pix para o cliente</h3>
+                  <div className="cashier-payout-amount"><span>Valor que será transferido</span><strong>{money(result.coupon.prizeAmountCents ?? result.coupon.purchaseAmountCents)}</strong></div>
+                  <label>Tipo da chave Pix
+                    <select value={customerPixKeyType} onChange={(event) => setCustomerPixKeyType(event.target.value as typeof customerPixKeyType)}>
+                      <option value="CPF">CPF</option>
+                      <option value="CNPJ">CNPJ</option>
+                      <option value="PHONE">Telefone</option>
+                      <option value="EMAIL">E-mail</option>
+                      <option value="EVP">Chave aleatória</option>
+                    </select>
+                  </label>
+                  <label>Chave Pix do cliente
+                    <input value={customerPixKey} onChange={(event) => setCustomerPixKey(event.target.value)} maxLength={200} autoComplete="off" autoFocus required placeholder="Digite ou cole a chave Pix" />
+                  </label>
+                  <div className="cashier-payout-destination"><span>Conferência do destino</span><strong>{maskCustomerPixKey(customerPixKey, customerPixKeyType)}</strong></div>
+                  <p className="cashier-payout-modal-description">Confira o valor e a chave antes de confirmar. A transferência só será considerada concluída após a confirmação do provedor Pix.</p>
+                  <button type="submit" className="cashier-payout-confirm cashier-payout-confirm-customer" disabled={submittingPayout || !customerPixKey.trim()}>{submittingPayout ? "ENVIANDO SOLICITAÇÃO…" : "CONFIRMAR TRANSFERÊNCIA PIX"}</button>
+                </form>}
+                <button type="button" className="cashier-payout-cancel" disabled={submittingPayout} onClick={() => { setSelectedMethod(null); setCustomerPixKey(""); }}>VOLTAR / CANCELAR</button>
+              </section>
             </div>}
-            {selectedMethod === "PIX" && <form className="admin-round-create" onSubmit={(event) => { event.preventDefault(); void confirmRedemption(); }}>
-              <h3>Saque para o cliente</h3>
-              <label>Tipo da chave Pix
-                <select value={customerPixKeyType} onChange={(event) => setCustomerPixKeyType(event.target.value as typeof customerPixKeyType)}>
-                  <option value="CPF">CPF</option>
-                  <option value="CNPJ">CNPJ</option>
-                  <option value="PHONE">Telefone</option>
-                  <option value="EMAIL">E-mail</option>
-                  <option value="EVP">Chave aleatória</option>
-                </select>
-              </label>
-              <label>Chave Pix do consumidor
-                <input value={customerPixKey} onChange={(event) => setCustomerPixKey(event.target.value)} maxLength={200} autoComplete="off" required />
-              </label>
-              <p>Valor: <strong>{money(result.coupon.prizeAmountCents ?? result.coupon.purchaseAmountCents)}</strong></p>
-              <p>Destino Pix para conferência: <strong>{maskCustomerPixKey(customerPixKey, customerPixKeyType)}</strong></p>
-              <p>Confira o valor e o destino mascarado antes de confirmar a transferência.</p>
-              <div className="round-actions">
-                <button type="submit" disabled={submittingPayout || !customerPixKey.trim()}>{submittingPayout ? "Solicitando…" : "CONFIRMAR SAQUE"}</button>
-                <button type="button" disabled={submittingPayout} onClick={() => { setSelectedMethod(null); setCustomerPixKey(""); }}>Cancelar</button>
-              </div>
-            </form>}
           </>}
         </article>
         <p className="note-inline">A solicitação fica em processamento até o provedor confirmar a transferência. O cupom só será baixado após a confirmação e a conferência do destino Pix.</p>
