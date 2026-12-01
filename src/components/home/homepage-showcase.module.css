@@ -62,3 +62,43 @@
   align-self:end;
   margin:0 8px 12px;
 }
+
+
+/* Identidade Vale Pix aplicada discretamente às fotos ilustrativas. */
+.brandStamp,.partnerBrandStamp{
+  position:absolute;
+  right:16px;
+  bottom:14px;
+  display:flex;
+  align-items:center;
+  gap:7px;
+  padding:6px 12px 6px 7px;
+  border:1px solid #ffffff70;
+  border-radius:999px;
+  background:#08266ce8;
+  color:#fff;
+  box-shadow:0 4px 16px #061b3c55;
+}
+.brandStamp img,.partnerBrandStamp img{
+  display:block;
+  width:34px;
+  height:31px;
+  object-fit:contain;
+}
+.brandStamp strong,.partnerBrandStamp strong{
+  color:#fff;
+  font-size:.78rem;
+  font-weight:850;
+  letter-spacing:-.02em;
+}
+.partnerBrandStamp{
+  right:10px;
+  bottom:10px;
+  gap:5px;
+  padding:4px 9px 4px 5px;
+}
+.partnerBrandStamp img{width:26px;height:24px}
+.partnerBrandStamp strong{font-size:.68rem}
+@media(max-width:760px){
+  .brandStamp{right:12px;bottom:12px}
+}
