@@ -26,7 +26,12 @@ export async function POST(request: NextRequest) {
     include: {
       payout: { select: { id: true, status: true, providerTransferId: true, transferAttempts: { select: { providerTransferId: true } } } },
     },
-    orderBy: { requestedAt: "asc" },
+    // Rotate through the queue: attempts never reconciled (NULL) come first,
+    // then the least recently checked. requestedAt breaks ties deterministically.
+    orderBy: [
+      { lastReconciledAt: { sort: "asc", nulls: "first" } },
+      { requestedAt: "asc" },
+    ],
     take: 100,
   });
 
@@ -34,6 +39,13 @@ export async function POST(request: NextRequest) {
   for (const attempt of attempts) {
     checked++;
     try {
+      // Advance the attempt before provider I/O so timeouts and errors cannot
+      // pin the oldest rows at the front of every subsequent 100-item scan.
+      const touched = await authPrisma.couponPayoutTransferAttempt.updateMany({
+        where: { id: attempt.id, status: { in: ["PROCESSING", "UNKNOWN"] } },
+        data: { lastReconciledAt: new Date() },
+      });
+      if (touched.count !== 1) continue;
       let transferId = attempt.providerTransferId;
       if (!transferId) {
         if (!attempt.requestedAt) { errors++; continue; }
@@ -64,13 +76,7 @@ export async function POST(request: NextRequest) {
           continue;
         }
         transferId = matches[0]?.id ?? null;
-        if (!transferId) {
-          await authPrisma.couponPayoutTransferAttempt.updateMany({
-            where: { id: attempt.id, providerTransferId: null, status: { in: ["PROCESSING", "UNKNOWN"] } },
-            data: { lastReconciledAt: new Date() },
-          });
-          continue;
-        }
+        if (!transferId) continue;
         const attached = await authPrisma.$transaction(async (tx) => {
           const latest = await tx.couponPayoutTransferAttempt.findFirst({
             where: { payoutId: attempt.payoutId },
