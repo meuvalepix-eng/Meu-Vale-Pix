@@ -86,7 +86,7 @@ export default function PublicCouponPage({ params }: { params: Promise<{ publicC
   }, [coupon?.code]);
 
   return (
-    <main className="page-shell site-page-shell">
+    <main className="page-shell site-page-shell public-coupon-page-shell">
       <header className="site-header site-header-scenery">
         <BrandLogo
           className="site-header-home-link"
