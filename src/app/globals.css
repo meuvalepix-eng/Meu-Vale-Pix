@@ -4404,7 +4404,6 @@ html.is-apk:has(.cashier-workspace-app) body {
   background: #17243a;
   color: #7eddf5;
 }
-.cashier-coupon-form .cashier-terminal-clear,
 .cashier-coupon-form .cashier-terminal-primary,
 .cashier-coupon-form .cashier-terminal-scan {
   display: flex;
@@ -4422,18 +4421,11 @@ html.is-apk:has(.cashier-workspace-app) body {
   letter-spacing: .025em;
   touch-action: manipulation;
 }
-.cashier-coupon-form .cashier-terminal-clear {
-  min-height: 48px;
-  border: 1px solid #59718e;
-  background: #17243a;
-  font-size: .95rem;
-}
 .cashier-coupon-form .cashier-terminal-primary {
   background: #269fe0;
   box-shadow: 0 4px 0 #176b9f;
 }
 .cashier-coupon-form .cashier-terminal-primary:disabled,
-.cashier-coupon-form .cashier-terminal-clear:disabled,
 .cashier-coupon-form .cashier-terminal-keypad button:disabled {
   opacity: .55;
 }
@@ -4492,14 +4484,6 @@ html.is-apk:has(.cashier-workspace-app) body {
   border-radius: 18px !important;
   font-size: clamp(2.5rem, 10vw, 3.5rem) !important;
   font-weight: 900 !important;
-}
-.cashier-workspace-app .cashier-terminal-sale .cashier-terminal-clear {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 100% !important;
-  min-height: 56px !important;
-  font-size: 1rem !important;
 }
 .cashier-workspace-app .cashier-terminal-sale .cashier-terminal-primary,
 .cashier-workspace-app .cashier-terminal-sale .cashier-terminal-scan {
