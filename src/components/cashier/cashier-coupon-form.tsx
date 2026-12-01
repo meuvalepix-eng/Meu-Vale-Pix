@@ -185,6 +185,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
             <p>Valor da compra: <strong>{money(coupon.purchaseAmountCents)}</strong></p>
             {qrDataUrl && <img src={qrDataUrl} alt={`QR Code do cupom ${coupon.code}`} width="240" height="240" /> }
             <p className="cashier-coupon-ticket-code"><strong>{coupon.code}</strong></p>
+            <p className="cashier-coupon-ticket-message">Você está concorrendo a um prêmio em mercadorias ou Pix. Em breve ocorrerá o sorteio. Acompanhe pelo QR Code.</p>
           </div>
           {printMessage && <p role="status" className="note-inline">{printMessage}</p>}
           <div className="round-actions cashier-coupon-actions">
