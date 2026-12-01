@@ -73,16 +73,12 @@ object CouponBitmapGenerator {
 
         val lines = mutableListOf<Pair<String, Pair<Float, Boolean>>>()
         lines += "MEU VALE PIX" to (27f to true)
-        lines += "CUPOM DE BENEFÍCIO" to (18f to true)
         lines += "Loja: $storeName" to (17f to false)
         lines += "Valor da compra: ${formatMoney(purchaseAmountCents)}" to (18f to false)
         if (prizeAmountCents > 0) {
             lines += "Prêmio por ganhador: ${formatMoney(prizeAmountCents)}" to (17f to false)
         }
         lines += code to (19f to true)
-        lines += "Leia o QR Code para consultar" to (16f to false)
-        lines += "o resultado do seu cupom." to (16f to false)
-        lines += "Guarde este comprovante." to (15f to false)
 
         var estimatedHeight = 24f + QR_SIZE + 28f
         for ((value, style) in lines) {
@@ -105,7 +101,6 @@ object CouponBitmapGenerator {
         }
 
         drawCentered("MEU VALE PIX", 27f, true, 1f)
-        drawCentered("CUPOM DE BENEFÍCIO", 18f, true, 7f)
         drawCentered("Loja: $storeName", 17f, false, 4f)
         drawCentered("Valor da compra: ${formatMoney(purchaseAmountCents)}", 18f, false, 8f)
 
@@ -115,10 +110,7 @@ object CouponBitmapGenerator {
         qr.recycle()
 
         drawCentered(code, 19f, true, 4f)
-        drawCentered("Leia o QR Code para consultar", 16f, false, 0f)
-        drawCentered("o resultado do seu cupom.", 16f, false, 4f)
         if (prizeAmountCents > 0) drawCentered("Prêmio por ganhador: ${formatMoney(prizeAmountCents)}", 17f, false, 4f)
-        drawCentered("Guarde este comprovante.", 15f, false, 12f)
 
         val finalHeight = (y + 12f).toInt()
         val cropped = Bitmap.createBitmap(bitmap, 0, 0, WIDTH, finalHeight.coerceAtMost(bitmap.height))
