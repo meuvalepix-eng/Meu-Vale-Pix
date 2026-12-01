@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import styles from "./homepage-showcase.module.css";
+import styles from "./homepage-showcase.module.css";\nimport { BrandLogo } from "@/components/brand-logo";
 
 type CampaignSlide = {
   id: string;
@@ -129,7 +129,7 @@ export function HomepageShowcase() {
           <div className={styles.slide} key={slide.id}>
             <div className={styles.slideImage} style={{ backgroundImage: `url("${slide.image}")` }} role="img" aria-label={slide.imageAlt}>
               <span className={styles.demoImageTag}>Imagem demonstrativa</span>
-              <span className={styles.brandStamp}><img src="/images/vale-pix-mark.png" alt="" /><strong>Meu Vale Pix</strong></span>
+              <span className={styles.brandStamp}><img src="/images/brand/favicon.png" alt="" /><strong>Meu Vale Pix</strong></span>
             </div>
             <div className={styles.slideContent}>
               <span className={styles.slideEyebrow}>{slide.eyebrow}</span>
