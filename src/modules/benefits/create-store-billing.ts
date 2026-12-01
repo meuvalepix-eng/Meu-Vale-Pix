@@ -21,7 +21,7 @@ export function canRetryStoreBillingQr(input: {
   if (input.status !== "PROCESSING" && input.status !== "PENDING") return false;
   if (input.lastProviderStatus?.startsWith("QR_CREATE_FAILED:")) return true;
   const ageMs = (input.now ?? new Date()).getTime() - input.updatedAt.getTime();
-  return ageMs >= QR_CREATE_STALE_AFTER_MS && input.lastProviderStatus !== QR_CREATE_IN_PROGRESS;
+  return ageMs >= QR_CREATE_STALE_AFTER_MS;
 }
 
 /**
