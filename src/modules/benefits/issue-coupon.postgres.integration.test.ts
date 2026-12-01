@@ -200,7 +200,7 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     expect(await authPrisma.coupon.count({ where: { batchId: nextBatch.id, status: "WINNER" } })).toBe(2);
   });
 
-  it("mixes coupons from shared stores and pays every winner the same average purchase amount", async () => {
+  it("mixes coupons from shared stores and divides all commissions between bank and winners", async () => {
     const previousQueue = await authPrisma.couponQueueState.findUnique({ where: { id: "global" } });
     expect(previousQueue?.currentBatchId ?? null).toBeNull();
     priorSharedConfig = await authPrisma.couponDrawConfig.findUnique({ where: { id: "global" } }).then((value) => value
@@ -255,7 +255,7 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
     expect(completed.batch?.status).toBe("DRAWN");
     expect(completed.batch?.batchSize).toBe(4);
     expect(completed.batch?.winnersPerBatch).toBe(2);
-    expect(completed.batch?.prizePerWinnerCents).toBe(250);
+    expect(completed.batch?.prizePerWinnerCents).toBe(500);
     sharedBatchIds.push(completed.batch!.id);
 
     const members = await authPrisma.coupon.findMany({
@@ -375,15 +375,15 @@ suite("PostgreSQL coupon issuance load and concurrency", () => {
         expect(batch._count.coupons).toBe(batch.batchSize);
         expect(await authPrisma.coupon.count({ where: { batchId: batch.id, status: "WINNER" } })).toBe(batch.winnersPerBatch);
         const commissionTotal = batchCoupons.reduce((total, coupon) => total + BigInt(coupon.platformFeeCents), 0n);
-        const prizePool = commissionTotal / 2n;
+        const prizePool = commissionTotal;
         const perRecipient = prizePool / BigInt(batch.winnersPerBatch + 1);
         const bankReserve = prizePool - perRecipient * BigInt(batch.winnersPerBatch);
         expect(batch.totalCommissionCents).toBe(commissionTotal);
         expect(batch.prizePoolCents).toBe(prizePool);
-        expect(batch.platformShareCents).toBe(commissionTotal - prizePool);
+        expect(batch.platformShareCents).toBe(0n);
         expect(batch.bankReservedCents).toBe(bankReserve);
         expect(batch.prizePerWinnerCents).toBe(Number(perRecipient));
-        expect(batch.prizeRuleVersion).toBe(1);
+        expect(batch.prizeRuleVersion).toBe(2);
       } else {
         expect(batch._count.coupons).toBeLessThan(batch.batchSize);
         expect(await authPrisma.coupon.count({ where: { batchId: batch.id, status: "WINNER" } })).toBe(0);
