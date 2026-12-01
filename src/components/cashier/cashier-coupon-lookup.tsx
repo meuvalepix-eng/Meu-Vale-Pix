@@ -399,7 +399,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
       <h2 id="cashier-coupon-lookup-heading">{isApk ? "Ler cupom" : "Ler QR Code e consultar cupom"}</h2>
       {!isApk && (
         <p className="cashier-coupon-lookup-description">
-          O cupom é o comprovante da sua participação no sorteio do grupo da loja. Consulte o código para acompanhar a situação e verificar se ele foi premiado.
+          Você está concorrendo a um prêmio em mercadorias ou Pix.
         </p>
       )}
       <div className="cashier-qr-scanner">
