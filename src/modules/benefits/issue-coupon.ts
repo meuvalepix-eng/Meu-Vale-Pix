@@ -21,18 +21,21 @@ export function chooseDistinct<T>(items: T[], count: number): T[] {
   return pool.slice(0, count);
 }
 
-export function calculateAveragePurchaseCents(amounts: number[]) {
-  if (amounts.length < 1 || amounts.some((amount) =>
-    !Number.isSafeInteger(amount) || amount <= 0 || amount > MAX_INT
-  )) {
-    throw new Error("COUPON_BATCH_AVERAGE_INPUT_INVALID");
+export function calculatePrizeAllocationCents(totalCommissionCents: bigint, winnersCount: number) {
+  if (typeof totalCommissionCents !== "bigint" || totalCommissionCents < 0n
+    || !Number.isSafeInteger(winnersCount) || winnersCount < 1) {
+    throw new Error("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
   }
-  const total = amounts.reduce((sum, amount) => sum + BigInt(amount), 0n);
-  const average = Number((total + BigInt(Math.floor(amounts.length / 2))) / BigInt(amounts.length));
-  if (!Number.isSafeInteger(average) || average < 1 || average > MAX_INT) {
-    throw new Error("COUPON_BATCH_AVERAGE_OUT_OF_RANGE");
+  const prizePoolCents = totalCommissionCents / 2n;
+  const platformShareCents = totalCommissionCents - prizePoolCents;
+  const prizePerWinner = prizePoolCents / BigInt(winnersCount + 1);
+  if (prizePerWinner < 1n || prizePerWinner > BigInt(MAX_INT)) {
+    throw new Error("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
   }
-  return { totalPurchaseAmountCents: total, averagePurchaseAmountCents: average };
+  // The bank is a guaranteed reserve, not a coupon or a draw participant.
+  // It receives the same base share as each winner plus all division remainder.
+  const bankReservedCents = prizePoolCents - prizePerWinner * BigInt(winnersCount);
+  return { totalCommissionCents, prizePoolCents, platformShareCents, bankReservedCents, prizePerWinnerCents: Number(prizePerWinner) };
 }
 
 export function resolveStoreCommissionRate(amountCents: number, rateBasisPoints: number) {
@@ -159,17 +162,18 @@ async function issueSharedCoupon(
     batchSize: number;
     winnersPerBatch: number;
     ruleVersion: number;
-    averagePurchaseAmountCents: number | null;
+    prizePerWinnerCents: number | null;
   };
 
   if (slotCount === currentBatch.batchSize) {
     const members = await tx.coupon.findMany({
       where: { batchId: currentBatch.id },
-      select: { id: true, purchaseAmountCents: true },
+      select: { id: true, purchaseAmountCents: true, platformFeeCents: true },
     });
     if (members.length !== currentBatch.batchSize) throw new Error("COUPON_BATCH_COMPLETION_INVARIANT");
-    const { totalPurchaseAmountCents, averagePurchaseAmountCents } = calculateAveragePurchaseCents(
-      members.map((member) => member.purchaseAmountCents),
+    const allocation = calculatePrizeAllocationCents(
+      members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n),
+      currentBatch.winnersPerBatch,
     );
     const winners = chooseDistinct(members, currentBatch.winnersPerBatch);
     const winnerIds = winners.map((winner) => winner.id);
@@ -184,7 +188,15 @@ async function issueSharedCoupon(
 
     const drawnBatch = await tx.couponBatch.update({
       where: { id: currentBatch.id },
-      data: { status: "DRAWN", completedAt: now, totalPurchaseAmountCents, averagePurchaseAmountCents },
+      data: {
+        status: "DRAWN", completedAt: now,
+        totalCommissionCents: allocation.totalCommissionCents,
+        prizePoolCents: allocation.prizePoolCents,
+        platformShareCents: allocation.platformShareCents,
+        bankReservedCents: allocation.bankReservedCents,
+        prizePerWinnerCents: allocation.prizePerWinnerCents,
+        prizeRuleVersion: 1,
+      },
     });
     const latestConfigs = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number }>>`
       SELECT "batchSize", "winnersPerBatch", "version"
@@ -220,7 +232,7 @@ async function issueSharedCoupon(
       batchSize: currentBatch.batchSize,
       winnersPerBatch: currentBatch.winnersPerBatch,
       ruleVersion: currentBatch.ruleVersion,
-      averagePurchaseAmountCents,
+      prizePerWinnerCents: allocation.prizePerWinnerCents,
     };
   } else {
     batch = {
@@ -231,7 +243,7 @@ async function issueSharedCoupon(
       batchSize: currentBatch.batchSize,
       winnersPerBatch: currentBatch.winnersPerBatch,
       ruleVersion: currentBatch.ruleVersion,
-      averagePurchaseAmountCents: null,
+      prizePerWinnerCents: null,
     };
   }
 
@@ -414,17 +426,18 @@ export async function issueCoupon(input: {
         batchSize: number;
         winnersPerBatch: number;
         ruleVersion: number;
-        averagePurchaseAmountCents: number | null;
+        prizePerWinnerCents: number | null;
       };
 
       if (slot.currentBatchCount === slot.batchSize) {
         const members = await tx.coupon.findMany({
           where: { batchId: slot.currentBatchId, storeId: store.id },
-          select: { id: true, purchaseAmountCents: true },
+          select: { id: true, purchaseAmountCents: true, platformFeeCents: true },
         });
         if (members.length !== slot.batchSize) throw new Error("COUPON_BATCH_COMPLETION_INVARIANT");
-        const { totalPurchaseAmountCents, averagePurchaseAmountCents } = calculateAveragePurchaseCents(
-          members.map((member) => member.purchaseAmountCents),
+        const allocation = calculatePrizeAllocationCents(
+          members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n),
+          slot.winnersPerBatch,
         );
 
         const winners = chooseDistinct(members, slot.winnersPerBatch);
@@ -445,8 +458,12 @@ export async function issueCoupon(input: {
           data: {
             status: "DRAWN",
             completedAt: now,
-            totalPurchaseAmountCents,
-            averagePurchaseAmountCents,
+            totalCommissionCents: allocation.totalCommissionCents,
+            prizePoolCents: allocation.prizePoolCents,
+            platformShareCents: allocation.platformShareCents,
+            bankReservedCents: allocation.bankReservedCents,
+            prizePerWinnerCents: allocation.prizePerWinnerCents,
+            prizeRuleVersion: 1,
           },
         });
 
@@ -486,7 +503,7 @@ export async function issueCoupon(input: {
           batchSize: slot.batchSize,
           winnersPerBatch: slot.winnersPerBatch,
           ruleVersion: slot.ruleVersion,
-          averagePurchaseAmountCents,
+          prizePerWinnerCents: allocation.prizePerWinnerCents,
         };
       } else {
         batch = {
@@ -497,7 +514,7 @@ export async function issueCoupon(input: {
           batchSize: slot.batchSize,
           winnersPerBatch: slot.winnersPerBatch,
           ruleVersion: slot.ruleVersion,
-          averagePurchaseAmountCents: null,
+          prizePerWinnerCents: null,
         };
       }
 
