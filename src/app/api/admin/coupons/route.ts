@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
           issuedAt: true, drawnAt: true, customerRedemptionDeadline: true,
           redeemedAt: true, storeClaimedAt: true,
           store: { select: { id: true, name: true } },
-          batch: { select: { sequenceNumber: true, averagePurchaseAmountCents: true, status: true } },
+          batch: { select: { sequenceNumber: true, prizePerWinnerCents: true, prizePoolCents: true, bankReservedCents: true, platformShareCents: true, totalCommissionCents: true, prizeRuleVersion: true, status: true } },
           payout: { select: { id: true, kind: true, method: true, status: true, amountCents: true, providerFailureReason: true, requestedAt: true, paidAt: true, updatedAt: true, transferAttempts: { orderBy: { attemptNumber: "asc" }, select: { id: true, attemptNumber: true, status: true, providerStatus: true, providerFailureReason: true, providerTransferId: true, requestedAt: true, paidAt: true, authorizedAt: true, authorizationReason: true, authorizedBy: { select: { username: true } } } } } },
         },
       }),
@@ -58,6 +58,13 @@ export async function GET(request: NextRequest) {
         customerRedemptionDeadline: coupon.customerRedemptionDeadline?.toISOString() ?? null,
         redeemedAt: coupon.redeemedAt?.toISOString() ?? null,
         storeClaimedAt: coupon.storeClaimedAt?.toISOString() ?? null,
+        batch: coupon.batch ? {
+          ...coupon.batch,
+          prizePoolCents: coupon.batch.prizePoolCents === null ? null : Number(coupon.batch.prizePoolCents),
+          bankReservedCents: coupon.batch.bankReservedCents === null ? null : Number(coupon.batch.bankReservedCents),
+          platformShareCents: coupon.batch.platformShareCents === null ? null : Number(coupon.batch.platformShareCents),
+          totalCommissionCents: coupon.batch.totalCommissionCents === null ? null : Number(coupon.batch.totalCommissionCents),
+        } : null,
         payout: coupon.payout ? {
           ...coupon.payout,
           requestedAt: coupon.payout.requestedAt?.toISOString() ?? null,
