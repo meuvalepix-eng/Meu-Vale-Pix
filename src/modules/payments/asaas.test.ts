@@ -135,6 +135,22 @@ describe("Asaas client", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("requires an explicit Asaas environment URL instead of defaulting to production", async () => {
+    vi.stubEnv("ASAAS_BASE_URL", "");
+    await expect(createAsaasPixTransfer({
+      amountCents: 100, pixKey: "key", pixKeyType: "EVP", externalReference: "ref",
+    })).rejects.toThrow("ASAAS_BASE_URL_MISSING");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("rejects non-official Asaas API hosts before sending credentials", async () => {
+    vi.stubEnv("ASAAS_BASE_URL", "https://example.test/v3");
+    await expect(createAsaasPixTransfer({
+      amountCents: 100, pixKey: "key", pixKeyType: "EVP", externalReference: "ref",
+    })).rejects.toThrow("ASAAS_BASE_URL_INVALID");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("fails closed when provider requests fail", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response("{}", { status: 503 }));
     await expect(createAsaasPixTransfer({
