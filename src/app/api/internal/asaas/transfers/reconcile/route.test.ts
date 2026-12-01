@@ -96,6 +96,17 @@ describe("Asaas transfer reconciliation", () => {
     const response = await POST(request());
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ success: true, checked: 1, recovered: 1, errors: 0 });
+    expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      orderBy: [
+        { lastReconciledAt: { sort: "asc", nulls: "first" } },
+        { requestedAt: "asc" },
+      ],
+      take: 100,
+    }));
+    expect(mocks.attemptUpdateMany).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      where: { id: "attempt-1", status: { in: ["PROCESSING", "UNKNOWN"] } },
+      data: expect.objectContaining({ lastReconciledAt: expect.any(Date) }),
+    }));
     expect(mocks.findTransfers).toHaveBeenCalledWith({
       externalReference: "stable-reference",
       requestedAt: new Date("2026-11-30T12:00:00.000Z"),
@@ -125,6 +136,17 @@ describe("Asaas transfer reconciliation", () => {
     }));
     expect(mocks.auditCreate).toHaveBeenCalledTimes(1);
     expect(mocks.processWebhook).not.toHaveBeenCalled();
+  });
+
+  it("advances the reconciliation cursor when provider lookup fails", async () => {
+    mocks.findTransfers.mockRejectedValueOnce(new Error("temporary provider outage"));
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ success: false, checked: 1, errors: 1 });
+    expect(mocks.attemptUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "attempt-1", status: { in: ["PROCESSING", "UNKNOWN"] } },
+      data: expect.objectContaining({ lastReconciledAt: expect.any(Date) }),
+    }));
   });
 
   it("does not create or resend a transfer when no provider match exists", async () => {
