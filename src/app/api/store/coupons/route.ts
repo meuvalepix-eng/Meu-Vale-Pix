@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
           issuedAt: true, drawnAt: true, customerRedemptionDeadline: true,
           redeemedAt: true, storeClaimedAt: true,
           issuedBy: { select: { username: true } },
-          batch: { select: { sequenceNumber: true, averagePurchaseAmountCents: true, status: true } },
+          batch: { select: { sequenceNumber: true, prizePerWinnerCents: true, status: true } },
           payout: { select: { method: true, status: true, amountCents: true, providerFailureReason: true, paidAt: true, updatedAt: true } },
         },
       }),
