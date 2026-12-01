@@ -46,7 +46,7 @@ function toCents(value: string) {
 }
 
 export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boolean; onScan?: () => void }) {
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState("0,00");
   const [idempotencyKey, setIdempotencyKey] = useState(() => makeIdempotencyKey());
   const [coupon, setCoupon] = useState<IssuedCoupon | null>(null);
   const [batch, setBatch] = useState<IssueResponse["batch"]>(null);
@@ -71,7 +71,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
   const newSale = useCallback(() => {
     setCoupon(null);
     setBatch(null);
-    setAmount("");
+    setAmount("0,00");
     setError("");
     setMessage("");
     setPrintMessage("");
@@ -120,15 +120,19 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
     window.print();
   }
 
+  function formatTerminalAmount(digits: string) {
+    const normalized = digits.replace(/\D/g, "").slice(0, 11).padStart(3, "0");
+    const whole = normalized.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return `${whole},${normalized.slice(-2)}`;
+  }
+
   function appendKey(key: string) {
     setAmount((current) => {
-      if (key === "clear") return "";
-      if (key === "back") return current.slice(0, -1);
-      if (key === "," || key === ".") return current.includes(",") ? current : (current || "0") + ",";
-      const separator = current.indexOf(",");
-      if (separator >= 0 && current.length - separator > 2) return current;
-      if (current.replace(",", "").length >= 11) return current;
-      return current + key;
+      const digits = current.replace(/\D/g, "");
+      if (key === "clear") return "0,00";
+      if (key === "back") return formatTerminalAmount(digits.slice(0, -1));
+      if (!/^\d$/.test(key) || digits.length >= 11) return current;
+      return formatTerminalAmount(digits + key);
     });
     setError("");
   }
@@ -181,7 +185,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
             ))}
           </div>
           <button type="button" className="cashier-terminal-clear" onClick={() => appendKey("clear")} disabled={submitting}>LIMPAR VALOR</button>
-          <button className="cashier-terminal-primary" type="button" onClick={() => void issue()} disabled={submitting || !amount.trim()}>{submitting ? "AGUARDE…" : "EMITIR CUPOM"}</button>
+          <button className="cashier-terminal-primary" type="button" onClick={() => void issue()} disabled={submitting || (toCents(amount) ?? 0) < 100}>{submitting ? "AGUARDE…" : "EMITIR CUPOM"}</button>
           {onScan && <div className="cashier-terminal-scan-area"><button type="button" className="cashier-terminal-scan" onClick={onScan}>LER QR CODE</button></div>}
           {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
           {message && <p role="status" className="note-inline">{message}</p>}
