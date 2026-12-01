@@ -4820,6 +4820,23 @@ html.is-apk:has(.cashier-workspace-app) body {
   font-size: clamp(1.7rem, 7vw, 2.2rem);
   font-variant-numeric: tabular-nums;
 }
+.public-coupon-store {
+  width: 100%;
+  margin: 2px 0 0;
+  padding: 12px 14px;
+  border: 1px solid #40536a;
+  border-radius: 12px;
+  background: #101d2d;
+  color: #aebdcd;
+  font-size: .98rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.public-coupon-store strong {
+  color: #f4f6fb;
+  font-weight: 800;
+}
 .public-coupon-code {
   width: 100%;
   margin: 6px 0 0;
