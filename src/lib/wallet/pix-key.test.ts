@@ -18,7 +18,11 @@ describe("Pix key helpers", () => {
   
   it("validates Pix keys against their selected type for both withdrawal flows", () => {
     expect(parsePixKeyInput({ pixKey: "529.982.247-25", pixKeyType: "CPF" })).toEqual({ pixKey: "529.982.247-25", pixKeyType: "CPF" });
+    expect(parsePixKeyInput({ pixKey: "77998315360", pixKeyType: "PHONE" })).not.toBeNull();
+    expect(parsePixKeyInput({ pixKey: "5577998315360", pixKeyType: "PHONE" })).not.toBeNull();
     expect(parsePixKeyInput({ pixKey: "+55 (77) 99831-5360", pixKeyType: "PHONE" })).not.toBeNull();
+    expect(parsePixKeyInput({ pixKey: "7799831536", pixKeyType: "PHONE" })).toBeNull();
+    expect(parsePixKeyInput({ pixKey: "557799831536", pixKeyType: "PHONE" })).toBeNull();
     expect(parsePixKeyInput({ pixKey: "jogador@example.com", pixKeyType: "EMAIL" })).not.toBeNull();
     expect(parsePixKeyInput({ pixKey: "123e4567-e89b-42d3-a456-426614174000", pixKeyType: "EVP" })).not.toBeNull();
     expect(parsePixKeyInput({ pixKey: "jogador@example.com", pixKeyType: "CPF" })).toBeNull();
