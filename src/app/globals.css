@@ -5287,9 +5287,9 @@ html.is-apk:has(.cashier-workspace-app) body {
 .cashier-coupon-form .cashier-coupon-ticket .cashier-coupon-ticket-message {
   max-width: 300px;
   margin: 2px auto 0;
-  color: #46515d !important;
-  font-size: .76rem;
-  font-weight: 500;
+  color: #202832 !important;
+  font-size: .9rem;
+  font-weight: 800;
   line-height: 1.35;
   letter-spacing: 0;
   text-align: center;
