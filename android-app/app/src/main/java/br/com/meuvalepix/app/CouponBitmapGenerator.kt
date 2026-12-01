@@ -52,7 +52,6 @@ object CouponBitmapGenerator {
         val url = data.optString("url").take(2_000)
         val storeName = data.optString("storeName", "Loja participante").take(120)
         val purchaseAmountCents = data.optInt("purchaseAmountCents", 0)
-        val prizeAmountCents = data.optInt("prizeAmountCents", 0)
         require(code.isNotBlank() && url.startsWith("https://") && purchaseAmountCents >= 100) {
             "QR Code do cupom inválido."
         }
@@ -75,9 +74,6 @@ object CouponBitmapGenerator {
         lines += "MEU VALE PIX" to (27f to true)
         lines += "Loja: $storeName" to (17f to false)
         lines += "Valor da compra: ${formatMoney(purchaseAmountCents)}" to (18f to false)
-        if (prizeAmountCents > 0) {
-            lines += "Prêmio por ganhador: ${formatMoney(prizeAmountCents)}" to (17f to false)
-        }
         lines += code to (19f to true)
 
         var estimatedHeight = 24f + QR_SIZE + 28f
@@ -110,7 +106,6 @@ object CouponBitmapGenerator {
         qr.recycle()
 
         drawCentered(code, 19f, true, 4f)
-        if (prizeAmountCents > 0) drawCentered("Prêmio por ganhador: ${formatMoney(prizeAmountCents)}", 17f, false, 4f)
 
         val finalHeight = (y + 12f).toInt()
         val cropped = Bitmap.createBitmap(bitmap, 0, 0, WIDTH, finalHeight.coerceAtMost(bitmap.height))
