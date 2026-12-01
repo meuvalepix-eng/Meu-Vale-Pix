@@ -138,7 +138,7 @@ export function AdminCouponMonitor() {
                 <strong>{coupon.store?.name ?? "Histórico sem loja vinculada"} · {labels[coupon.status] ?? coupon.status}</strong>
                 <p>Cupom: <strong>{coupon.publicCode}</strong> · {coupon.batch ? `Grupo #${coupon.batch.sequenceNumber}` : "Registro histórico"}</p>
                 <p>Compra: <strong>{money(coupon.purchaseAmountCents)}</strong> · Prêmio individual: <strong>{coupon.batch?.prizePerWinnerCents == null ? "—" : money(coupon.batch.prizePerWinnerCents)}</strong></p>
-                {coupon.batch?.prizePoolCents != null && <p>Fundo de prêmios: <strong>{money(coupon.batch.prizePoolCents)}</strong> · Reserva da banca: <strong>{money(coupon.batch.bankReservedCents ?? 0)}</strong></p>}
+                {coupon.batch?.prizePoolCents != null && <p>Comissões: <strong>{money(coupon.batch.totalCommissionCents ?? 0)}</strong> · Fundo: <strong>{money(coupon.batch.prizePoolCents)}</strong> · Plataforma: <strong>{money(coupon.batch.platformShareCents ?? 0)}</strong> · Reserva da banca: <strong>{money(coupon.batch.bankReservedCents ?? 0)}</strong></p>}
                 <p>Emitido: {date(coupon.issuedAt)} · Sorteado: {date(coupon.drawnAt)}</p>
                 {deadline && <p>Prazo do cliente: <strong>{date(coupon.customerRedemptionDeadline)}</strong>{coupon.nearDeadline ? " · Atenção: prazo próximo ou vencido" : ""}</p>}
                 {coupon.payout && <p>Pagamento: <strong>{coupon.payout.status}</strong> · {money(coupon.payout.amountCents)} · Atualizado: {date(coupon.payout.updatedAt)}</p>}
