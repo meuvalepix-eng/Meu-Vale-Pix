@@ -85,7 +85,6 @@ export function HomepageShowcase() {
           <span className={styles.kicker}>Uma rede de benefícios para todos</span>
           <h1 id="hero-title">Sua próxima compra pode trazer mais vantagens.</h1>
           <p>Descubra lojas participantes, aproveite as oportunidades e acompanhe seus cupons em um só lugar.</p>
-          <Link className={styles.heroLink} href="/login">Acessar minha conta <span aria-hidden="true">→</span></Link>
         </div>
         <div className={styles.heroNote} aria-hidden="true">
           <span className={styles.heroNoteIcon}>%</span>
@@ -162,7 +161,6 @@ export function HomepageShowcase() {
 
       <section className={styles.storeCallout}>
         <div><span className={styles.kicker}>Para estabelecimentos comerciais</span><h2>Traga sua loja para o Meu Vale Pix.</h2><p>Participe de uma rede que aproxima seu negócio dos consumidores.</p></div>
-        <Link href="/login" className={styles.calloutLink}>Conheça a plataforma <span aria-hidden="true">→</span></Link>
       </section>
 
       <footer className={styles.footer}>
