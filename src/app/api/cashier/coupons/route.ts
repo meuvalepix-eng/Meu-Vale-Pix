@@ -50,9 +50,14 @@ export async function POST(request: NextRequest) {
       idempotencyKey: parsed.data.idempotencyKey,
       purchaseAmountCents: parsed.data.purchaseAmountCents,
     });
+    const store = await authPrisma.store.findUnique({
+      where: { id: result.coupon.storeId },
+      select: { name: true },
+    });
     return NextResponse.json({
       coupon: {
         code: result.coupon.publicCode,
+        storeName: store?.name ?? "Loja participante",
         purchaseAmountCents: result.coupon.purchaseAmountCents,
         prizeAmountCents: result.batch?.prizePerWinnerCents ?? null,
         status: result.coupon.status,
