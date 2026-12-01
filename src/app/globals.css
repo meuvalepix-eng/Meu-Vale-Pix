@@ -5294,3 +5294,21 @@ html.is-apk:has(.cashier-workspace-app) body {
   letter-spacing: 0;
   text-align: center;
 }
+
+
+/* Consulta pública: QR Code do próprio cupom, centralizado abaixo do status. */
+.public-coupon-qr {
+  display: block;
+  width: min(62vw, 220px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 2px auto 6px;
+  padding: 8px;
+  border: 1px solid #d9e0e8;
+  border-radius: 10px;
+  background: #fff;
+  object-fit: contain;
+}
+.public-coupon-page .site-header-home-link {
+  text-decoration: none;
+}
