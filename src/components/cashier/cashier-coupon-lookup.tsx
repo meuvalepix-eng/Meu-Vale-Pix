@@ -397,6 +397,11 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
       <section className={`feature-card cashier-coupon-lookup${isApk ? " cashier-terminal-lookup" : ""}`} aria-labelledby="cashier-coupon-lookup-heading">
       {!isApk && <span className="feature-label">Atendimento ao consumidor</span>}
       <h2 id="cashier-coupon-lookup-heading">{isApk ? "Ler cupom" : "Ler QR Code e consultar cupom"}</h2>
+      {!isApk && (
+        <p className="cashier-coupon-lookup-description">
+          O cupom é o comprovante da sua participação no sorteio do grupo da loja. Consulte o código para acompanhar a situação e verificar se ele foi premiado.
+        </p>
+      )}
       <div className="cashier-qr-scanner">
         <div className="cashier-qr-camera" hidden={!scanning}>
           <video ref={videoRef} muted playsInline aria-label="Câmera para leitura do QR Code do cupom" />
