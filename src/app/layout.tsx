@@ -24,18 +24,21 @@ export const metadata: Metadata = {
     type: "website",
     locale: "pt_BR",
     siteName: "Meu Vale Pix",
-    images: [{ url: "/images/brand/meu-vale-pix-compartilhamento.svg", width: 1200, height: 630, alt: "Meu Vale Pix — Plataforma de Benefícios" }],
+    images: [{ url: "/images/brand/compartilhamento.png", width: 1024, height: 1024, alt: "Meu Vale Pix — Plataforma de Benefícios" }],
     title: "Meu Vale Pix | Plataforma de Benefícios",
     description: "Cupons promocionais com QR Code para lojas e consumidores.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Meu Vale Pix",
     description: "Plataforma de Benefícios para estabelecimentos comerciais.",
     images: ["/images/brand/meu-vale-pix-compartilhamento.svg"],
   },
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon.svg" },
+  icons: {
+    icon: [{ url: "/images/brand/favicon.png", sizes: "512x512", type: "image/png" }],
+    apple: [{ url: "/images/brand/favicon.png", sizes: "512x512", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {
