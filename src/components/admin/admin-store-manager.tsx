@@ -128,7 +128,7 @@ export function AdminStoreManager() {
         }),
       });
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error ?? "Não foi possível cadastrar a loja.");
+      if (!response.ok) throw new Error([body.error ?? "Não foi possível cadastrar a loja.", body.reference ? `Referência: ${body.reference}` : ""].filter(Boolean).join(" "));
       setForm(emptyForm);
       setNotice("Loja e administrador cadastrados. O administrador deverá trocar a senha no primeiro acesso.");
       await load();
