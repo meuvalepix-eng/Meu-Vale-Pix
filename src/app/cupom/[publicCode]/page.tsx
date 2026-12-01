@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import qrcode from "qrcode-generator";
+import { BrandLogo } from "@/components/brand-logo";
 
 type PublicCoupon = {
   code: string;
@@ -76,10 +77,23 @@ export default function PublicCouponPage({ params }: { params: Promise<{ publicC
   }, [params]);
 
   const result = coupon ? statusFor(coupon) : null;
+  const couponQrDataUrl = useMemo(() => {
+    if (!coupon || typeof window === "undefined") return "";
+    const qr = qrcode(0, "M");
+    qr.addData(`${window.location.origin}/cupom/${encodeURIComponent(coupon.code)}`);
+    qr.make();
+    return qr.createDataURL(6, 8);
+  }, [coupon?.code]);
 
   return (
     <main className="page-shell site-page-shell">
-      <header className="site-header"><Link href="/">MEU VALE PIX</Link></header>
+      <header className="site-header site-header-scenery">
+        <BrandLogo
+          className="site-header-home-link"
+          imageClassName="site-header-scenery-image"
+          imageStyle={{ width: "220px", height: "auto" }}
+        />
+      </header>
       <section className="feature-card public-coupon-page" aria-labelledby="coupon-lookup-heading">
         <span className="feature-label">MEU VALE PIX</span>
         <h1 id="coupon-lookup-heading">Resultado do cupom</h1>
@@ -90,6 +104,15 @@ export default function PublicCouponPage({ params }: { params: Promise<{ publicC
         ) : coupon && result ? (
           <div className={`public-coupon-result is-${result.tone}`} aria-live="polite">
             <h2>{result.title}</h2>
+            {couponQrDataUrl && (
+              <img
+                className="public-coupon-qr"
+                src={couponQrDataUrl}
+                alt="QR Code para consultar este cupom"
+                width="220"
+                height="220"
+              />
+            )}
             {coupon.status === "WINNER" && result.tone === "winner" && coupon.prizeAmountCents !== null && (
               <p className="public-coupon-prize">
                 Prêmio por ganhador: <strong>{money(coupon.prizeAmountCents)}</strong>
