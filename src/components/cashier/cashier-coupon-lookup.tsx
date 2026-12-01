@@ -421,7 +421,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
       {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
       {notice && <p role="status" className="note-inline">{notice}</p>}
       {result && <>
-        <article className="round-option">
+        <article className="cashier-coupon-summary">
           <strong>{statusLabel[result.coupon.status] ?? result.coupon.status}</strong>
           <p>Cupom: <strong>{result.coupon.code}</strong></p>
           <p>Valor da compra: <strong>{money(result.coupon.purchaseAmountCents)}</strong></p>
@@ -432,7 +432,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
           {result.redemption.payout && <p>Resgate: <strong>{result.redemption.payout.method === "GOODS" ? "Saque para a loja" : "Saque para o cliente"}</strong> · Situação: <strong>{result.redemption.payout.status === "PAID" ? "Pago" : result.redemption.payout.status === "FAILED" ? "Falha confirmada" : "Em processamento"}</strong>{result.redemption.payout.destinationMasked ? " · Destino " + result.redemption.payout.destinationMasked : ""}</p>}
           {result.redemption.payout && result.redemption.payout.status !== "PAID" && <button type="button" disabled={loading} onClick={() => void refreshCoupon()}>{loading ? "Atualizando…" : "Atualizar situação do pagamento"}</button>}
           {result.redemption.payout?.status === "PAID" && result.redemption.payout.receipt && <>
-            <div className="round-option" aria-label="Comprovante de pagamento confirmado">
+            <div className="cashier-coupon-receipt" aria-label="Comprovante de pagamento confirmado">
               <strong>Comprovante {result.redemption.payout.receipt.receiptCode}</strong>
               <p>Loja: <strong>{result.redemption.payout.receipt.snapshot.storeName ?? "—"}</strong></p>
               <p>Valor confirmado: <strong>{money(result.redemption.payout.receipt.snapshot.amountCents ?? result.redemption.payout.amountCents)}</strong></p>
