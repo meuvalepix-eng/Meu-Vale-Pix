@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import styles from "./homepage-showcase.module.css";\nimport { BrandLogo } from "@/components/brand-logo";
+import styles from "./homepage-showcase.module.css";
+import { BrandLogo } from "@/components/brand-logo";
 
 type CampaignSlide = {
   id: string;
@@ -97,10 +98,7 @@ export function HomepageShowcase() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <Link className={styles.wordmark} href="/" aria-label="Meu Vale Pix — início">
-          <span>Meu Vale <strong>Pix</strong></span>
-          <small>BENEFÍCIOS • LOJAS • CONSUMIDORES</small>
-        </Link>
+        <BrandLogo className={styles.wordmark} imageClassName={styles.wordmarkImage} imageStyle={{ width: "clamp(150px, 42vw, 220px)", height: "auto" }} />
         <Link className={styles.loginButton} href="/login">Entrar <span aria-hidden="true">→</span></Link>
       </header>
 
@@ -162,7 +160,7 @@ export function HomepageShowcase() {
             <article className={styles.partnerCard} key={partner.id}>
               <div className={styles.partnerImage} style={{ backgroundImage: `url("${partner.image}")` }} role="img" aria-label={partner.alt}>
                 <span className={styles.partnerDemoTag}>Imagem demonstrativa</span>
-                <span className={styles.partnerBrandStamp}><img src="/images/vale-pix-mark.png" alt="" /><strong>Meu Vale Pix</strong></span>
+                <span className={styles.partnerBrandStamp}><img src="/images/brand/favicon.png" alt="" /><strong>Meu Vale Pix</strong></span>
               </div>
               <div className={styles.partnerCardText}><span>{partner.title}</span><small>Foto ilustrativa — não representa um estabelecimento parceiro.</small></div>
             </article>
@@ -185,7 +183,7 @@ export function HomepageShowcase() {
       </section>
 
       <footer className={styles.footer}>
-        <span>Meu Vale Pix</span>
+        <BrandLogo className={styles.footerBrand} imageStyle={{ width: "150px", height: "auto" }} />
         <span>Benefícios para lojas e consumidores</span>
       </footer>
     </main>
