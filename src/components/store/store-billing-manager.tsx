@@ -103,7 +103,7 @@ export function StoreBillingManager() {
                 /></p>
               )}
               {summary.billing.status === "PROCESSING" && !summary.billing.pixQrCodeBase64 && !summary.billing.pixCopyPaste && (
-                <p role="status" className="note-inline">A cobrança está sendo conciliada com o provedor. Não gere outra cobrança. Atualize esta tela em alguns instantes.</p>
+                <p role="status" className="note-inline">A cobrança anterior ficou sem confirmação do QR Code. Use “Tentar recuperar QR Code” para verificar e concluir a mesma cobrança. Não faça um Pix manual separado.</p>
               )}
               {summary.billing.pixCopyPaste && (
                 <>
@@ -119,7 +119,7 @@ export function StoreBillingManager() {
           
           <div className="round-actions">
             <button type="button" onClick={() => void createCharge()} disabled={creating || loading || summary.outstanding.couponCount === 0}>
-              {creating ? "Preparando cobrança…" : summary.billing ? "Consultar cobrança Pix" : "Gerar cobrança Pix"}
+              {creating ? "Preparando cobrança…" : summary.billing?.status === "PROCESSING" && !summary.billing.pixQrCodeBase64 ? "Tentar recuperar QR Code" : summary.billing ? "Consultar cobrança Pix" : "Gerar cobrança Pix"}
             </button>
             <button type="button" onClick={() => void load()} disabled={loading || creating}>Atualizar</button>
           </div>
