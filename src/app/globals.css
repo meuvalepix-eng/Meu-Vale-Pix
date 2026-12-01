@@ -4599,3 +4599,49 @@ html.is-apk:has(.cashier-workspace-app) body {
     padding: 18px 54px 18px 16px;
   }
 }
+
+
+/* Botão de retorno: padrão global, destacado e fora dos formulários. */
+.cashier-coupon-lookup-backbar {
+  display: flex;
+  justify-content: flex-start;
+  width: min(100%, 780px);
+  margin: 0 auto 12px;
+  padding-inline: 2px;
+}
+.cashier-terminal-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-width: 148px;
+  min-height: 54px;
+  padding: 12px 22px;
+  border: 1px solid #63d4f2;
+  border-radius: 14px;
+  background: #168fbd;
+  color: #fff;
+  box-shadow: 0 4px 0 #0c6388;
+  font: inherit;
+  font-size: 1.08rem;
+  font-weight: 900;
+  letter-spacing: .02em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cashier-terminal-back span {
+  font-size: 1.45em;
+  line-height: 1;
+}
+.cashier-terminal-back:focus-visible {
+  outline: 3px solid #ffd34d;
+  outline-offset: 3px;
+}
+.cashier-terminal-back:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #0c6388;
+}
+@media (max-width: 480px) {
+  .cashier-coupon-lookup-backbar { margin-bottom: 10px; }
+  .cashier-terminal-back { min-height: 56px; min-width: 156px; }
+}
