@@ -391,11 +391,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
     }
   }
 
-  useEffect(() => {
-    if (!onHome || result?.redemption.payout?.status !== "PAID" || pendingAutoPrintCoupon || printingReceipt) return;
-    const timeout = window.setTimeout(onHome, 3_500);
-    return () => window.clearTimeout(timeout);
-  }, [onHome, result?.redemption.payout?.status, pendingAutoPrintCoupon, printingReceipt]);
+  // A tela de confirmação permanece visível até o operador concluir ou voltar manualmente.
 
   const statusLabel: Record<string, string> = {
     ACTIVE: "Aguardando sorteio",
