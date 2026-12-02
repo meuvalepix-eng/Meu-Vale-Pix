@@ -96,6 +96,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (code === "COUPON_PAYOUT_METHOD_INVALID") return NextResponse.json({ error: "A modalidade de resgate não corresponde aos dados enviados." }, { status: 400, headers });
     if (code === "COUPON_PAYOUT_ALREADY_EXISTS") return NextResponse.json({ error: "O prêmio ainda possui uma transferência ativa ou inconclusiva. Atualize a situação antes de solicitar novamente." }, { status: 409, headers });
     if (code === "COUPON_PAYOUT_PREVIOUS_TRANSFER_NOT_TERMINAL") return NextResponse.json({ error: "O Asaas ainda não confirmou o cancelamento ou a falha definitiva da transferência anterior. O prêmio permanece protegido e nenhuma nova transferência foi criada." }, { status: 409, headers });
+    if (code === "COUPON_PAYOUT_PROVIDER_REJECTED") return NextResponse.json({ error: "O Asaas recusou a transferência. A falha foi registrada e nenhum Pix foi criado. Atualize a situação e confira o saldo antes de tentar novamente." }, { status: 422, headers });
     const prismaCode = error && typeof error === "object" && "code" in error ? String(error.code) : "";
     if (prismaCode === "P2002") return NextResponse.json({ error: "Este cupom já possui uma solicitação de pagamento. Atualize a consulta antes de tentar novamente." }, { status: 409, headers });
     return NextResponse.json({ error: "Não foi possível iniciar a transferência. O estado será preservado para conciliação; consulte o cupom antes de repetir." }, { status: 502, headers });

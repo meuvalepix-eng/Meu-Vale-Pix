@@ -27,6 +27,7 @@ type CouponLookup = {
       amountCents: number;
       destinationMasked: string | null;
       providerStatus: string | null;
+      providerFailureReason: string | null;
       requestedAt: string | null;
       paidAt: string | null;
       receipt: null | {
@@ -301,6 +302,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
             amountCents: body.payout.amountCents,
             destinationMasked: body.payout.destinationMasked,
             providerStatus: body.payout.providerStatus,
+            providerFailureReason: body.payout.providerFailureReason ?? null,
             requestedAt: body.payout.requestedAt,
             paidAt: null,
             receipt: null,
@@ -312,7 +314,28 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
       setPendingAutoPrintCoupon(result.coupon.code);
       setNotice(body.message ?? "Solicitação registrada. Aguarde a confirmação do provedor Pix.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Falha ao solicitar o resgate.");
+      const message = reason instanceof Error ? reason.message : "Falha ao solicitar o resgate.";
+      // Reload the persisted payout after a definitive provider rejection so the
+      // cashier sees the exact reason and only retries after the server marks it FAILED.
+      try {
+        const refresh = await fetch("/api/cashier/coupons/" + encodeURIComponent(result.coupon.code), { cache: "no-store" });
+        if (refresh.ok) {
+          const latest = await refresh.json() as CouponLookup;
+          setResult(latest);
+          if (latest.redemption.payout?.status === "FAILED") {
+            setNotice(latest.redemption.payout.providerFailureReason
+              ? "Solicitação recusada pelo Asaas: " + latest.redemption.payout.providerFailureReason
+              : "A transferência anterior falhou. Confira o saldo e tente novamente.");
+            setError("");
+          } else {
+            setError(message);
+          }
+        } else {
+          setError(message);
+        }
+      } catch {
+        setError(message);
+      }
     } finally {
       setSubmittingPayout(false);
     }
@@ -439,7 +462,9 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
           <p>Cupom: <strong>{result.coupon.code}</strong></p>
           {result.coupon.status === "WINNER" && <p>Valor do prêmio: <strong>{result.coupon.prizeAmountCents === null ? "A calcular" : money(result.coupon.prizeAmountCents)}</strong></p>}
           {result.redemption.payout && <p>Resgate: <strong>{result.redemption.payout.method === "GOODS" ? "Transferência para a loja" : "Transferência para o cliente"}</strong> · <strong>{result.redemption.payout.status === "PAID" ? "Pago" : result.redemption.payout.status === "FAILED" ? "Falha confirmada" : "Em processamento"}</strong></p>}
-          {result.redemption.payout && result.redemption.payout.status !== "PAID" && <button type="button" disabled={loading} onClick={() => void refreshCoupon()}>{loading ? "Atualizando…" : "Atualizar pagamento"}</button>}
+          {result.redemption.payout?.status === "FAILED" && result.redemption.payout.providerFailureReason && <p role="alert" className="note-inline form-feedback-error">Motivo informado pelo Asaas: <strong>{result.redemption.payout.providerFailureReason}</strong></p>}
+          {result.redemption.payout && result.redemption.payout.status !== "PAID" && result.redemption.payout.status !== "FAILED" && <button type="button" disabled={loading} onClick={() => void refreshCoupon()}>{loading ? "Consultando Asaas…" : "Atualizar situação do pagamento"}</button>}
+          {result.redemption.payout?.status === "FAILED" && <button type="button" disabled={loading} onClick={() => void refreshCoupon()}>{loading ? "Consultando Asaas…" : "Conferir novamente no Asaas"}</button>}
           {result.redemption.payout?.status === "PAID" && result.redemption.payout.receipt && <>
             <div className="cashier-coupon-receipt" aria-label="Comprovante de pagamento confirmado">
               <strong>Comprovante {result.redemption.payout.receipt.receiptCode}</strong>
@@ -507,7 +532,9 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
             </div>}
           </>}
         </article>
-        {result.coupon.status === "WINNER" && <p className="note-inline">A solicitação fica em processamento até o provedor confirmar a transferência. O cupom só será baixado após a confirmação e a conferência do destino Pix.</p>}
+        {result.redemption.payout?.status === "FAILED"
+          ? <p className="note-inline">A transferência anterior não foi concluída. Confira o saldo e o destino Pix; uma nova tentativa só fica disponível após a confirmação de que o Asaas não criou ou encerrou a transferência anterior.</p>
+          : result.coupon.status === "WINNER" && <p className="note-inline">A solicitação fica em processamento até o provedor confirmar a transferência. O cupom só será baixado após a confirmação e a conferência do destino Pix.</p>}
       </>}
       </section>
     </>
