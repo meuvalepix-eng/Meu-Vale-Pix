@@ -256,7 +256,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
         if (!active || body.coupon.code !== pendingAutoPrintCoupon) return;
         setResult(body);
         if (body.redemption.payout?.status === "FAILED" ||
-            (body.redemption.payout?.status === "PAID" && !body.redemption.payout.receipt)) {
+            (body.redemption.payout?.status === "PAID" && body.redemption.payout.receipt)) {
           setPendingAutoPrintCoupon(null);
         }
       } catch {
@@ -269,14 +269,6 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
       window.clearInterval(interval);
     };
   }, [pendingAutoPrintCoupon]);
-
-  useEffect(() => {
-    const payout = result?.redemption.payout;
-    if (result && pendingAutoPrintCoupon === result.coupon.code && payout?.status === "PAID" && payout.receipt) {
-      // Pagamento confirmado: mantém o comprovante disponível e aguarda o operador pedir a impressão.
-      setPendingAutoPrintCoupon(null);
-    }
-  }, [result, pendingAutoPrintCoupon]);
 
   async function confirmRedemption() {
     if (!result || !selectedMethod) return;
