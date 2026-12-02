@@ -75,20 +75,33 @@ export async function startCouponPixPayout(input: {
   let terminalPreviousAttemptId: string | null = null;
   if (existingPayout) {
     const previous = existingPayout.transferAttempts[0];
+    const providerConfirmedNoTransfer = Boolean(previous
+      && existingPayout.status === "FAILED"
+      && previous.status === "FAILED"
+      && !previous.providerTransferId
+      && ["REJECTED", "NOT_CREATED_CONFIRMED"].includes(previous.providerStatus ?? "")
+      && ["REJECTED", "NOT_CREATED_CONFIRMED"].includes(existingPayout.providerStatus ?? ""));
     if (input.kind !== "CUSTOMER_REDEMPTION" || existingPayout.kind !== "CUSTOMER_REDEMPTION"
       || existingPayout.status !== "FAILED" || previous?.status !== "FAILED"
-      || !previous.providerTransferId || !previous.pixKeyCiphertext || !previous.pixKeyType) {
+      || !previous.pixKeyCiphertext || !previous.pixKeyType) {
       throw new Error("COUPON_PAYOUT_ALREADY_EXISTS");
     }
-    const canonical = await getAsaasTransfer(previous.providerTransferId);
-    if (canonical.id !== previous.providerTransferId
-      || canonical.externalReference !== existingPayout.externalReference
-      || canonical.operationType !== "PIX"
-      || Math.round((canonical.value ?? 0) * 100) !== previous.amountCents
-      || !["FAILED", "CANCELLED"].includes(canonical.status?.toUpperCase() ?? "")) {
-      throw new Error("COUPON_PAYOUT_PREVIOUS_TRANSFER_NOT_TERMINAL");
+    if (providerConfirmedNoTransfer) {
+      // The provider explicitly rejected the create request, or two independent
+      // API lookups confirmed no transfer exists. There is no prior transfer ID.
+      terminalPreviousAttemptId = previous.id;
+    } else {
+      if (!previous.providerTransferId) throw new Error("COUPON_PAYOUT_ALREADY_EXISTS");
+      const canonical = await getAsaasTransfer(previous.providerTransferId);
+      if (canonical.id !== previous.providerTransferId
+        || canonical.externalReference !== existingPayout.externalReference
+        || canonical.operationType !== "PIX"
+        || Math.round((canonical.value ?? 0) * 100) !== previous.amountCents
+        || !["FAILED", "CANCELLED"].includes(canonical.status?.toUpperCase() ?? "")) {
+        throw new Error("COUPON_PAYOUT_PREVIOUS_TRANSFER_NOT_TERMINAL");
+      }
+      terminalPreviousAttemptId = previous.id;
     }
-    terminalPreviousAttemptId = previous.id;
   }
 
   const reserved = await withSerializableRetry(() => authPrisma.$transaction(async (tx) => {
@@ -155,9 +168,14 @@ export async function startCouponPixPayout(input: {
     let attemptNumber = 1;
     if (currentPayout) {
       const previous = currentPayout.transferAttempts[0];
+      const providerConfirmedNoTransfer = Boolean(previous
+        && !previous.providerTransferId
+        && ["REJECTED", "NOT_CREATED_CONFIRMED"].includes(previous.providerStatus ?? "")
+        && ["REJECTED", "NOT_CREATED_CONFIRMED"].includes(currentPayout.providerStatus ?? ""));
       if (!terminalPreviousAttemptId || currentPayout.status !== "FAILED"
         || !previous || previous.id !== terminalPreviousAttemptId
-        || previous.status !== "FAILED" || !previous.providerTransferId) {
+        || previous.status !== "FAILED"
+        || (!previous.providerTransferId && !providerConfirmedNoTransfer)) {
         throw new Error("COUPON_PAYOUT_ALREADY_EXISTS");
       }
       attemptNumber = previous.attemptNumber + 1;
@@ -238,13 +256,69 @@ export async function startCouponPixPayout(input: {
     return { payout, attempt, pixKey, pixKeyType };
   }, { isolationLevel: "Serializable", maxWait: 15_000, timeout: 30_000 }));
 
-  const transfer = await createAsaasPixTransfer({
-    amountCents: reserved.payout.amountCents,
-    pixKey: reserved.pixKey,
-    pixKeyType: reserved.pixKeyType,
-    externalReference: reserved.payout.externalReference,
-    description: "MEU VALE PIX - prêmio de cupom",
-  });
+  let transfer: Awaited<ReturnType<typeof createAsaasPixTransfer>>;
+  try {
+    transfer = await createAsaasPixTransfer({
+      amountCents: reserved.payout.amountCents,
+      pixKey: reserved.pixKey,
+      pixKeyType: reserved.pixKeyType,
+      externalReference: reserved.payout.externalReference,
+      description: "MEU VALE PIX - prêmio de cupom",
+    });
+  } catch (error) {
+    const status = error && typeof error === "object" && "status" in error
+      ? Number((error as { status?: unknown }).status)
+      : 0;
+    const providerMessage = error && typeof error === "object" && "providerMessage" in error
+      && typeof (error as { providerMessage?: unknown }).providerMessage === "string"
+      ? (error as { providerMessage: string }).providerMessage.slice(0, 500)
+      : "";
+    // A normal 4xx validation/business rejection means Asaas refused the POST.
+    // Timeouts, rate limits, conflicts and server errors remain ambiguous and
+    // must stay reserved for API reconciliation; never resend them automatically.
+    const definitiveRejection = status >= 400 && status < 500
+      && ![408, 409, 425, 429].includes(status);
+    if (definitiveRejection) {
+      const reason = providerMessage || ("Asaas recusou a transferência (HTTP " + status + ").");
+      try {
+        await authPrisma.$transaction(async (tx) => {
+          const updated = await tx.couponPayoutTransferAttempt.updateMany({
+            where: { id: reserved.attempt.id, status: "PROCESSING", providerTransferId: null },
+            data: { status: "FAILED", providerStatus: "REJECTED", providerFailureReason: reason },
+          });
+          if (updated.count === 1) {
+            await tx.couponPayout.updateMany({
+              where: { id: reserved.payout.id, status: "PROCESSING", providerTransferId: null },
+              data: { status: "FAILED", providerStatus: "REJECTED", providerFailureReason: reason },
+            });
+            await tx.auditEvent.create({
+              data: {
+                action: "COUPON_PAYOUT_PROVIDER_REJECTED",
+                entityType: "CouponPayoutTransferAttempt",
+                entityId: reserved.attempt.id,
+                metadata: {
+                  payoutId: reserved.payout.id,
+                  attemptNumber: reserved.attempt.attemptNumber,
+                  provider: "ASAAS",
+                  httpStatus: status,
+                  reason,
+                  transferCreated: false,
+                },
+              },
+            });
+          }
+        }, { isolationLevel: "Serializable" });
+        throw new Error("COUPON_PAYOUT_PROVIDER_REJECTED");
+      } catch (persistError) {
+        if (persistError instanceof Error && persistError.message === "COUPON_PAYOUT_PROVIDER_REJECTED") {
+          throw persistError;
+        }
+        // If persisting the rejection fails, preserve the original error and
+        // leave the reservation blocked rather than claiming a confirmed failure.
+      }
+    }
+    throw error;
+  }
 
   // A fast provider webhook may confirm the transfer before this POST returns.
   // Never let this late response downgrade a payout already marked PAID or FAILED.
