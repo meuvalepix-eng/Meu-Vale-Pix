@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
 import { createStoreBillingPixCharge } from "@/modules/benefits/create-store-billing";
+import { listAsaasPaymentsByExternalReference, listAsaasPaymentsByQrCode } from "@/modules/payments/asaas";
+import { releasePaidStoreBillingCounter } from "@/modules/benefits/release-paid-store-billing-counter";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,29 +34,103 @@ async function requireStore(request: NextRequest) {
   return { user, store };
 }
 
+async function confirmPaidBilling(billing: {
+  id: string; amountCents: number; externalReference: string; providerQrCodeId: string | null; providerPaymentId: string | null;
+}) {
+  const payments = billing.providerQrCodeId
+    ? await listAsaasPaymentsByQrCode(billing.providerQrCodeId)
+    : await listAsaasPaymentsByExternalReference(billing.externalReference);
+  const matches = payments.filter((payment) =>
+    payment.id
+    && (!billing.providerQrCodeId || payment.pixQrCodeId === billing.providerQrCodeId)
+    && payment.externalReference === billing.externalReference
+    && payment.billingType === "PIX"
+    && ["RECEIVED", "CONFIRMED"].includes(payment.status ?? "")
+    && Number.isFinite(payment.value)
+    && Math.round((payment.value ?? 0) * 100) === billing.amountCents
+    && (!billing.providerPaymentId || billing.providerPaymentId === payment.id),
+  );
+  if (matches.length !== 1 || !matches[0]?.id) return false;
+
+  const payment = matches[0];
+  const changed = await authPrisma.$transaction(async (tx) => {
+    const updated = await tx.storeBilling.updateMany({
+      where: {
+        id: billing.id,
+        status: { in: ["PENDING", "PROCESSING"] },
+        OR: [{ providerPaymentId: null }, { providerPaymentId: payment.id }],
+      },
+      data: {
+        status: "PAID",
+        providerPaymentId: payment.id,
+        ...(payment.pixQrCodeId && !billing.providerQrCodeId ? { providerQrCodeId: payment.pixQrCodeId } : {}),
+        lastProviderStatus: payment.status,
+        paidAt: new Date(),
+        pixCopyPaste: null,
+        pixQrCodeBase64: null,
+      },
+    });
+    if (updated.count === 1) await releasePaidStoreBillingCounter(tx, billing.id);
+    return updated.count;
+  });
+  return changed === 1;
+}
+
 export async function GET(request: NextRequest) {
   const auth = await requireStore(request);
   if (auth.response) return auth.response;
   try {
-    const [billing, outstanding] = await Promise.all([
-      authPrisma.storeBilling.findFirst({
-        where: { storeId: auth.store.id, status: { in: ["PENDING", "PROCESSING"] } },
-        orderBy: { createdAt: "desc" },
+    let billing = await authPrisma.storeBilling.findFirst({
+      where: { storeId: auth.store.id, status: { in: ["PENDING", "PROCESSING"] } },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true, amountCents: true, status: true, pixCopyPaste: true, pixQrCodeBase64: true,
+        createdAt: true, paidAt: true, externalReference: true, providerQrCodeId: true, providerPaymentId: true,
+        _count: { select: { couponLinks: true } },
+      },
+    });
+
+    if (billing) {
+      try {
+        await confirmPaidBilling(billing);
+      } catch (error) {
+        console.error("[store-billing] payment status check failed", {
+          billingId: billing.id,
+          errorName: error instanceof Error ? error.name : "UnknownError",
+        });
+      }
+      billing = await authPrisma.storeBilling.findUnique({
+        where: { id: billing.id },
         select: {
           id: true, amountCents: true, status: true, pixCopyPaste: true, pixQrCodeBase64: true,
-          createdAt: true, _count: { select: { couponLinks: true } },
+          createdAt: true, paidAt: true, externalReference: true, providerQrCodeId: true, providerPaymentId: true,
+          _count: { select: { couponLinks: true } },
         },
-      }),
-      authPrisma.coupon.aggregate({
-        where: { storeId: auth.store.id, platformFeeCents: { gt: 0 }, billingLinks: { none: { billing: { status: "PAID" } } } },
-        _sum: { platformFeeCents: true },
-      }),
-    ]);
+      });
+    } else {
+      billing = await authPrisma.storeBilling.findFirst({
+        where: { storeId: auth.store.id, status: "PAID" },
+        orderBy: { paidAt: "desc" },
+        select: {
+          id: true, amountCents: true, status: true, pixCopyPaste: true, pixQrCodeBase64: true,
+          createdAt: true, paidAt: true, externalReference: true, providerQrCodeId: true, providerPaymentId: true,
+          _count: { select: { couponLinks: true } },
+        },
+      });
+    }
+
+    const outstanding = await authPrisma.coupon.aggregate({
+      where: { storeId: auth.store.id, platformFeeCents: { gt: 0 }, billingLinks: { none: { billing: { status: "PAID" } } } },
+      _sum: { platformFeeCents: true },
+    });
+    const isPaid = billing?.status === "PAID";
     return NextResponse.json({
       billing: billing ? {
         id: billing.id, amountCents: billing.amountCents, status: billing.status,
-        pixCopyPaste: billing.pixCopyPaste, pixQrCodeBase64: billing.pixQrCodeBase64,
+        pixCopyPaste: isPaid ? null : billing.pixCopyPaste,
+        pixQrCodeBase64: isPaid ? null : billing.pixQrCodeBase64,
         couponCount: billing._count.couponLinks, createdAt: billing.createdAt.toISOString(),
+        paidAt: billing.paidAt?.toISOString() ?? null,
       } : null,
       outstanding: { couponCount: auth.store.outstandingCouponCount, amountCents: outstanding._sum.platformFeeCents ?? 0 },
     }, { headers });

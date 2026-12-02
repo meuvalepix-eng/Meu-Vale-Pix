@@ -61,6 +61,8 @@ export async function POST(request: NextRequest) {
             ...(payment.pixQrCodeId && !billing.providerQrCodeId ? { providerQrCodeId: payment.pixQrCodeId } : {}),
             lastProviderStatus: payment.status,
             paidAt: new Date(),
+            pixCopyPaste: null,
+            pixQrCodeBase64: null,
           },
         });
         if (updated.count === 1) {

@@ -103,6 +103,8 @@ export async function POST(request: NextRequest) {
           providerPaymentId: paymentId,
           lastProviderStatus: payment.status,
           paidAt: new Date(),
+          pixCopyPaste: null,
+          pixQrCodeBase64: null,
         },
       });
       if (changed.count === 1) {
