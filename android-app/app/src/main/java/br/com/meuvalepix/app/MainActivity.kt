@@ -325,10 +325,11 @@ class MainActivity : ComponentActivity() {
 
     inner class AndroidPrinterBridge {
         @JavascriptInterface
-        fun imprimirReciboJson(json: String, requestId: String) {
+        fun imprimirReciboJson(json: String, requestId: String, copyLabel: String) {
             val safeRequestId = requestId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(64)
+            val safeCopyLabel = copyLabel.takeIf { it == "VIA DO CLIENTE" || it == "VIA DA LOJA" }
             runOnUiThread {
-                if (json.isBlank() || json.length > 30_000 || safeRequestId.isBlank()) {
+                if (json.isBlank() || json.length > 30_000 || safeRequestId.isBlank() || safeCopyLabel == null) {
                     toast("Dados do recibo inválidos.")
                     return@runOnUiThread
                 }
@@ -337,15 +338,10 @@ class MainActivity : ComponentActivity() {
                     var success = false
                     var failure = "Falha ao gerar ou imprimir o recibo."
                     try {
-                        toast("Imprimindo duas vias do comprovante...")
-                        for (copyLabel in listOf("VIA DO CLIENTE", "VIA DA LOJA")) {
-                            bitmap = ReceiptBitmapGenerator.fromPayoutReceiptJson(json, copyLabel)
-                            printer.printBitmap(bitmap, 384)
-                            bitmap.recycle()
-                            bitmap = null
-                        }
+                        bitmap = ReceiptBitmapGenerator.fromPayoutReceiptJson(json, safeCopyLabel)
+                        printer.printBitmap(bitmap, 384)
                         success = true
-                        toast("Duas vias enviadas à impressora.")
+                        toast("$safeCopyLabel enviada à impressora.")
                     } catch (error: Exception) {
                         failure = error.message ?: failure
                         toast(failure)
