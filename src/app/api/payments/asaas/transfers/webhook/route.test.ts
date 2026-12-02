@@ -211,6 +211,20 @@ describe("Asaas coupon transfer webhook", () => {
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
+  it("acknowledges payment events without requiring transfer fields", async () => {
+    const response = await POST(request({
+      id: "evt_d26e303b238e509335ac9ba210e51b0f&1658101183",
+      event: "PAYMENT_RECEIVED",
+      dateCreated: "2026-12-01 20:58:28",
+      payment: { object: "payment", id: "pay_0_4q6k4vyhpzbdq6", value: 14.25, billingType: "PIX", status: "RECEIVED" },
+    }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ received: true, ignored: true });
+    expect(mocks.getTransfer).not.toHaveBeenCalled();
+    expect(mocks.findAttempt).not.toHaveBeenCalled();
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
   it("rejects an invalid webhook token", async () => {
     const response = await POST(request(notification(), "invalid"));
     expect(response.status).toBe(401);
