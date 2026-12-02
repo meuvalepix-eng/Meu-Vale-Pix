@@ -5783,3 +5783,61 @@ html.is-apk:has(.cashier-workspace-app) body {
     min-height: 48px;
   }
 }
+
+
+/* Somente aplicativo da maquininha: reduz o comprovante para liberar
+   os botões IMPRIMIR CUPOM e NOVA COMPRA. O navegador não é afetado. */
+.cashier-workspace-app .cashier-terminal-sale.has-issued-coupon {
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cashier-workspace-app .cashier-terminal-sale.has-issued-coupon .cashier-coupon-ticket {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: min(100%, 280px);
+  max-width: 280px;
+  gap: 4px;
+  margin: 0 auto 4px;
+  padding: 8px 10px;
+}
+
+.cashier-workspace-app .cashier-terminal-sale.has-issued-coupon .cashier-coupon-ticket p {
+  margin: 2px 0;
+  font-size: .78rem;
+  line-height: 1.15;
+}
+
+.cashier-workspace-app .cashier-terminal-sale.has-issued-coupon .cashier-coupon-ticket .cashier-coupon-ticket-brand {
+  font-size: .98rem;
+}
+
+.cashier-workspace-app .cashier-terminal-sale.has-issued-coupon .cashier-coupon-ticket img {
+  display: block;
+  width: 128px;
+  height: 128px;
+  max-width: 128px;
+  max-height: 128px;
+  object-fit: contain;
+  margin: 2px auto;
+}
+
+.cashier-workspace-app .cashier-terminal-sale.has-issued-coupon .cashier-coupon-ticket .cashier-coupon-ticket-message {
+  max-width: 250px;
+  font-size: .7rem;
+  line-height: 1.12;
+}
+
+.cashier-workspace-app .cashier-terminal-sale.has-issued-coupon .cashier-coupon-actions {
+  flex: 0 0 auto;
+  width: min(100%, 340px);
+  margin: 4px auto 0;
+  gap: 8px;
+}
+
+.cashier-workspace-app .cashier-terminal-sale.has-issued-coupon .cashier-coupon-actions button {
+  min-height: 52px;
+}
