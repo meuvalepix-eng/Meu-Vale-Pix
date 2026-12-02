@@ -484,16 +484,16 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
           {result.coupon.status === "WINNER" && result.redemption.available && <>
             <p>Prêmio válido para resgate presencial nesta loja. Escolha exatamente uma modalidade:</p>
             <div className="cashier-coupon-redemption-options">
-              <button type="button" className="cashier-payout-choice cashier-payout-choice-store" disabled={submittingPayout} onClick={() => { setSelectedMethod("GOODS"); setCustomerPixKey(""); setError(""); }}>
+              {(result.redemption.payout?.status !== "FAILED" || result.redemption.payout.method === "GOODS") && <button type="button" className="cashier-payout-choice cashier-payout-choice-store" disabled={submittingPayout} onClick={() => { setSelectedMethod("GOODS"); setCustomerPixKey(""); setError(""); }}>
                 <span className="cashier-payout-choice-icon" aria-hidden="true">🏪</span>
                 <span className="cashier-payout-choice-copy"><strong>{result.redemption.payout?.status === "FAILED" && result.redemption.payout.method === "GOODS" ? "TENTAR TRANSFERÊNCIA NOVAMENTE" : "TRANSFERIR PARA A LOJA"}</strong><small>{result.redemption.payout?.status === "FAILED" && result.redemption.payout.method === "GOODS" ? "Envia uma nova solicitação ao Asaas para a chave Pix validada da loja" : "A plataforma envia o valor para a chave Pix validada da loja"}</small></span>
                 <span className="cashier-payout-choice-arrow" aria-hidden="true">›</span>
-              </button>
-              <button type="button" className="cashier-payout-choice cashier-payout-choice-customer" disabled={submittingPayout} onClick={() => { setSelectedMethod("PIX"); setError(""); }}>
+              </button>}
+              {(result.redemption.payout?.status !== "FAILED" || result.redemption.payout.method === "PIX") && <button type="button" className="cashier-payout-choice cashier-payout-choice-customer" disabled={submittingPayout} onClick={() => { setSelectedMethod("PIX"); setError(""); }}>
                 <span className="cashier-payout-choice-icon" aria-hidden="true">Ⓟ</span>
                 <span className="cashier-payout-choice-copy"><strong>{result.redemption.payout?.status === "FAILED" && result.redemption.payout.method === "PIX" ? "TENTAR PIX NOVAMENTE" : "TRANSFERIR PARA O CLIENTE"}</strong><small>{result.redemption.payout?.status === "FAILED" && result.redemption.payout.method === "PIX" ? "Informe novamente a chave Pix para enviar uma nova solicitação ao Asaas" : "Informe a chave Pix de quem ganhou o prêmio"}</small></span>
                 <span className="cashier-payout-choice-arrow" aria-hidden="true">›</span>
-              </button>
+              </button>}
             </div>
             {selectedMethod && <div className="cashier-payout-modal-backdrop" role="presentation">
               <section className="cashier-payout-modal" role="dialog" aria-modal="true" aria-labelledby="cashier-payout-modal-title">
