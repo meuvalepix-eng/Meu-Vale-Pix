@@ -77,6 +77,18 @@ function couponCodeFromQr(value: string): string | null {
   } catch { return null; }
 }
 
+function couponCodeFromInput(value: string): string | null {
+  const cleaned = value.replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+  const compact = cleaned.replace(/\s+/g, "");
+  const direct = compact.match(/^[A-Za-z0-9_-]{24}$/)?.[0];
+  if (direct) return direct;
+  try {
+    const url = new URL(cleaned);
+    return url.pathname.match(/^\/cupom\/([A-Za-z0-9_-]{24})\/?$/)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
 export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
   const [code, setCode] = useState("");
   const [result, setResult] = useState<CouponLookup | null>(null);
@@ -154,8 +166,8 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
   }, [printRequestId]);
 
   async function lookup(rawCode: string) {
-    const normalized = rawCode.trim();
-    if (!/^[A-Za-z0-9_-]{24}$/.test(normalized)) {
+    const normalized = couponCodeFromInput(rawCode);
+    if (!normalized) {
       setError("Informe ou leia o QR Code completo de um cupom.");
       return;
     }
@@ -415,8 +427,8 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
       </div>
       {!isApk && <form className="admin-round-create" onSubmit={(event) => { event.preventDefault(); void lookup(code); }}>
         <label htmlFor="cashier-coupon-code">Ou digite o código do cupom</label>
-        <input id="cashier-coupon-code" value={code} onChange={(event) => setCode(event.target.value)} minLength={24} maxLength={24} autoComplete="off" />
-        <button type="submit" disabled={loading || code.length !== 24}>{loading ? "Consultando…" : "Consultar cupom"}</button>
+        <input id="cashier-coupon-code" value={code} onChange={(event) => setCode(event.target.value)} maxLength={512} autoComplete="off" inputMode="text" />
+        <button type="submit" disabled={loading || !couponCodeFromInput(code)}>{loading ? "Consultando…" : "Consultar cupom"}</button>
       </form>}
       {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
       {notice && <p role="status" className="note-inline">{notice}</p>}
