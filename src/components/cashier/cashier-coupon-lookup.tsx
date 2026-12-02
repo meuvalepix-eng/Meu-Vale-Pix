@@ -147,7 +147,9 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
             body: JSON.stringify({
               receiptCode: printContext.receiptCode,
               outcome: detail.success ? "SENT" : "FAILED",
-              detail: detail.success ? undefined : (detail.error ?? "Falha na impressão."),
+              detail: detail.success
+                ? printContext.copyLabel
+                : printContext.copyLabel + ": " + (detail.error ?? "Falha na impressão."),
             }),
           });
           if (!response.ok) throw new Error("Não foi possível registrar o evento de impressão.");
