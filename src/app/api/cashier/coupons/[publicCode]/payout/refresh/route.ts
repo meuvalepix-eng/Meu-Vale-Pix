@@ -265,7 +265,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       }
     }
 
-    const token = process.env.ASAAS_WEBHOOK_TOKEN?.trim();
+    const token = process.env.ASAAS_PIX_EXIT_WEBHOOK_TOKEN?.trim();
     if (!token || token.length < 32) {
       return NextResponse.json({ error: "A consulta encontrou a transferência, mas a rotina interna de atualização não está configurada. O identificador foi recuperado e nenhuma nova transferência foi criada." }, { status: 503, headers });
     }
