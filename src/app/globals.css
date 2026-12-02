@@ -5947,3 +5947,27 @@ html.is-apk .cashier-workspace-app .cashier-workspace-footer {
   flex: 0 0 auto !important;
   min-height: 50px !important;
 }
+
+/* APK: fallback de rolagem no painel de leitura do cupom.
+   O painel é rolável por si só mesmo quando o WebView mantém o viewport fixo. */
+html.is-apk .cashier-workspace-app .cashier-terminal-lookup {
+  box-sizing: border-box !important;
+  flex: 0 1 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: calc(100dvh - 84px) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  padding-bottom: max(28px, env(safe-area-inset-bottom)) !important;
+  scrollbar-width: auto;
+}
+html.is-apk .cashier-workspace-app .cashier-terminal-lookup > * {
+  flex-shrink: 0;
+}
+html.is-apk .cashier-workspace-app .cashier-terminal-lookup .cashier-coupon-summary {
+  max-height: none !important;
+  overflow: visible !important;
+}
