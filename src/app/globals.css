@@ -5402,3 +5402,11 @@ html.is-apk:has(.cashier-workspace-app) body {
   .store-summary-tile span{font-size:.73rem}
   .store-summary-tile strong{font-size:.98rem}
 }
+
+/* Consulta pública: cores de resultado têm prioridade sobre estilos globais de títulos. */
+.public-coupon-page .public-coupon-result.is-winner > h2 {
+  color: #65e0a0 !important;
+}
+.public-coupon-page .public-coupon-result.is-not-winner > h2 {
+  color: #ff3b4f !important;
+}
