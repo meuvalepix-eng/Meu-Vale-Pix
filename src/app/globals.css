@@ -5864,3 +5864,23 @@ html.is-apk .cashier-workspace-app .cashier-terminal-lookup .cashier-coupon-summ
   max-height: none !important;
   overflow: visible !important;
 }
+
+
+/* APK da maquininha: mantém o valor estável após o WebView recalcular o viewport.
+   Não usar vh no tamanho da fonte: a altura visível muda depois da abertura do app,
+   fazendo o clamp reduzir o número. Esta regra não altera o navegador. */
+html.is-apk {
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+}
+html.is-apk .cashier-workspace-app .cashier-coupon-form .cashier-terminal-amount {
+  box-sizing: border-box;
+  min-height: 78px !important;
+  height: 78px !important;
+  padding: 6px 12px !important;
+  font-size: clamp(3rem, 8vw, 3.5rem) !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+}
