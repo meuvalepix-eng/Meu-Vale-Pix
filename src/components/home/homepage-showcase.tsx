@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import styles from "./homepage-showcase.module.css";
 import { BrandLogo } from "@/components/brand-logo";
 
@@ -97,9 +96,8 @@ export function HomepageShowcase() {
 
   return (
     <main className={styles.page}>
-      <header className={styles.header}>
+      <header className={styles.header} aria-label="Cabeçalho Meu Vale Pix">
         <BrandLogo className={styles.wordmark} imageClassName={styles.wordmarkImage} imageStyle={{ width: "clamp(150px, 42vw, 220px)", height: "auto" }} />
-        <Link className={styles.loginButton} href="/login">Entrar <span aria-hidden="true">→</span></Link>
       </header>
 
       <section className={styles.hero} aria-labelledby="hero-title">
