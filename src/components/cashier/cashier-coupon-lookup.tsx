@@ -184,7 +184,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Não foi possível consultar o cupom.");
       setResult(body as CouponLookup);
-      setNotice("Cupom localizado na loja desta maquininha.");
+      if ((body as CouponLookup).coupon.status === "WINNER") setNotice("Cupom premiado localizado.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao consultar o cupom.");
     } finally { setLoading(false); }
