@@ -122,14 +122,14 @@ describe("cashier payout API reconciliation", () => {
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
-  it("repairs a legacy PROCESSING payout when its latest attempt was explicitly rejected", async () => {
+  it("repairs a PROCESSING payout when the rejection was saved on the attempt but aggregate persistence failed", async () => {
     mocks.findCoupon.mockResolvedValueOnce({
       payout: {
         id: "payout-1", status: "PROCESSING", providerStatus: "RETRY_REQUESTED",
         providerFailureReason: null,
         externalReference: "stable-payout-reference", providerTransferId: null,
         transferAttempts: [payoutAttempt({
-          status: "PROCESSING",
+          status: "FAILED",
           providerStatus: "REJECTED",
           providerFailureReason: "Saldo insuficiente para realizar a transferência.",
         })],
