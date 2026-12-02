@@ -3,7 +3,7 @@ import "server-only";
 const PIX_KEY_TYPES = ["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"] as const;
 export type AsaasPixKeyType = (typeof PIX_KEY_TYPES)[number];
 
-type AsaasErrorBody = { errors?: Array<{ description?: string }> };
+type AsaasErrorBody = { errors?: Array<{ code?: string; description?: string }> };
 type AsaasTransfer = {
   id?: string;
   status?: string;
@@ -89,6 +89,7 @@ async function asaasRequest<T>(path: string, init: RequestInit = {}): Promise<T>
     const error = new Error("ASAAS_HTTP_" + response.status);
     Object.assign(error, {
       status: response.status,
+      providerCode: body.errors?.[0]?.code ?? null,
       providerMessage: body.errors?.[0]?.description ?? null,
     });
     throw error;
