@@ -486,12 +486,12 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
             <div className="cashier-coupon-redemption-options">
               <button type="button" className="cashier-payout-choice cashier-payout-choice-store" disabled={submittingPayout} onClick={() => { setSelectedMethod("GOODS"); setCustomerPixKey(""); setError(""); }}>
                 <span className="cashier-payout-choice-icon" aria-hidden="true">🏪</span>
-                <span className="cashier-payout-choice-copy"><strong>TRANSFERIR PARA A LOJA</strong><small>A plataforma envia o valor para a chave Pix validada da loja</small></span>
+                <span className="cashier-payout-choice-copy"><strong>{result.redemption.payout?.status === "FAILED" && result.redemption.payout.method === "GOODS" ? "TENTAR TRANSFERÊNCIA NOVAMENTE" : "TRANSFERIR PARA A LOJA"}</strong><small>{result.redemption.payout?.status === "FAILED" && result.redemption.payout.method === "GOODS" ? "Envia uma nova solicitação ao Asaas para a chave Pix validada da loja" : "A plataforma envia o valor para a chave Pix validada da loja"}</small></span>
                 <span className="cashier-payout-choice-arrow" aria-hidden="true">›</span>
               </button>
               <button type="button" className="cashier-payout-choice cashier-payout-choice-customer" disabled={submittingPayout} onClick={() => { setSelectedMethod("PIX"); setError(""); }}>
                 <span className="cashier-payout-choice-icon" aria-hidden="true">Ⓟ</span>
-                <span className="cashier-payout-choice-copy"><strong>TRANSFERIR PARA O CLIENTE</strong><small>Informe a chave Pix de quem ganhou o prêmio</small></span>
+                <span className="cashier-payout-choice-copy"><strong>{result.redemption.payout?.status === "FAILED" && result.redemption.payout.method === "PIX" ? "TENTAR PIX NOVAMENTE" : "TRANSFERIR PARA O CLIENTE"}</strong><small>{result.redemption.payout?.status === "FAILED" && result.redemption.payout.method === "PIX" ? "Informe novamente a chave Pix para enviar uma nova solicitação ao Asaas" : "Informe a chave Pix de quem ganhou o prêmio"}</small></span>
                 <span className="cashier-payout-choice-arrow" aria-hidden="true">›</span>
               </button>
             </div>
@@ -500,16 +500,16 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
                 <button type="button" className="cashier-payout-modal-close" aria-label="Fechar janela" disabled={submittingPayout} onClick={() => { setSelectedMethod(null); setCustomerPixKey(""); }}>×</button>
                 {selectedMethod === "GOODS" ? <>
                   <span className="cashier-payout-modal-eyebrow">Resgate do prêmio</span>
-                  <h3 id="cashier-payout-modal-title">Transferência para a loja</h3>
-                  <p className="cashier-payout-modal-description">A plataforma transfere o valor para a chave Pix validada da loja. Depois, o estabelecimento entrega o benefício ao cliente.</p>
+                  <h3 id="cashier-payout-modal-title">{result.redemption.payout?.status === "FAILED" ? "Nova tentativa para a loja" : "Transferência para a loja"}</h3>
+                  <p className="cashier-payout-modal-description">{result.redemption.payout?.status === "FAILED" ? "A tentativa anterior foi rejeitada ou confirmada como não criada. Ao confirmar, o sistema fará uma nova solicitação de transferência ao Asaas." : "A plataforma transfere o valor para a chave Pix validada da loja. Depois, o estabelecimento entrega o benefício ao cliente."}</p>
                   <div className="cashier-payout-amount"><span>Valor do prêmio</span><strong>{money(result.coupon.prizeAmountCents ?? result.coupon.purchaseAmountCents)}</strong></div>
                   <div className="cashier-payout-destination"><span>Destino da transferência</span><strong>{result.redemption.storePix.available ? result.redemption.storePix.destinationMasked : "Chave da loja sem validação"}</strong></div>
                   {!result.redemption.storePix.available
                     ? <p role="alert" className="cashier-payout-modal-error">Esta opção está indisponível até a titularidade da chave Pix da loja ser validada pelo administrador.</p>
-                    : <button type="button" className="cashier-payout-confirm cashier-payout-confirm-store" disabled={submittingPayout} onClick={() => void confirmRedemption()}>{submittingPayout ? "ENVIANDO SOLICITAÇÃO…" : "CONFIRMAR TRANSFERÊNCIA PARA A LOJA"}</button>}
+                    : <button type="button" className="cashier-payout-confirm cashier-payout-confirm-store" disabled={submittingPayout} onClick={() => void confirmRedemption()}>{submittingPayout ? "ENVIANDO SOLICITAÇÃO…" : result.redemption.payout?.status === "FAILED" ? "SOLICITAR NOVA TRANSFERÊNCIA" : "CONFIRMAR TRANSFERÊNCIA PARA A LOJA"}</button>}
                 </> : <form className="cashier-payout-modal-form" onSubmit={(event) => { event.preventDefault(); void confirmRedemption(); }}>
                   <span className="cashier-payout-modal-eyebrow">Resgate do prêmio</span>
-                  <h3 id="cashier-payout-modal-title">Transferência Pix para o cliente</h3>
+                  <h3 id="cashier-payout-modal-title">{result.redemption.payout?.status === "FAILED" ? "Nova tentativa Pix para o cliente" : "Transferência Pix para o cliente"}</h3>
                   <div className="cashier-payout-amount"><span>Valor que será transferido</span><strong>{money(result.coupon.prizeAmountCents ?? result.coupon.purchaseAmountCents)}</strong></div>
                   <label>Tipo da chave Pix
                     <select value={customerPixKeyType} onChange={(event) => setCustomerPixKeyType(event.target.value as typeof customerPixKeyType)}>
@@ -525,7 +525,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
                   </label>
                   <div className="cashier-payout-destination"><span>Conferência do destino</span><strong>{maskCustomerPixKey(customerPixKey, customerPixKeyType)}</strong></div>
                   <p className="cashier-payout-modal-description">Confira o valor e a chave antes de confirmar. A transferência só será considerada concluída após a confirmação do provedor Pix.</p>
-                  <button type="submit" className="cashier-payout-confirm cashier-payout-confirm-customer" disabled={submittingPayout || !customerPixKey.trim()}>{submittingPayout ? "ENVIANDO SOLICITAÇÃO…" : "CONFIRMAR TRANSFERÊNCIA PIX"}</button>
+                  <button type="submit" className="cashier-payout-confirm cashier-payout-confirm-customer" disabled={submittingPayout || !customerPixKey.trim()}>{submittingPayout ? "ENVIANDO SOLICITAÇÃO…" : result.redemption.payout?.status === "FAILED" ? "SOLICITAR NOVA TRANSFERÊNCIA PIX" : "CONFIRMAR TRANSFERÊNCIA PIX"}</button>
                 </form>}
                 <button type="button" className="cashier-payout-cancel" disabled={submittingPayout} onClick={() => { setSelectedMethod(null); setCustomerPixKey(""); }}>VOLTAR / CANCELAR</button>
               </section>
@@ -533,7 +533,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
           </>}
         </article>}
         {result.redemption.payout?.status === "FAILED" ? (
-          <p className="note-inline">A transferência anterior não foi concluída. Confira o saldo e o destino Pix; uma nova tentativa só fica disponível após a confirmação de que o Asaas não criou ou encerrou a transferência anterior.</p>
+          <p className="note-inline">A tentativa anterior falhou. Confira se há saldo disponível na conta Asaas e confirme o destino Pix. Use “TENTAR TRANSFERÊNCIA NOVAMENTE” para enviar uma nova solicitação. Atualizar a tela, por si só, nunca cria outro saque.</p>
         ) : result.coupon.status === "WINNER" ? (
           <p className="note-inline">A solicitação fica em processamento até o provedor confirmar a transferência. O cupom só será baixado após a confirmação e a conferência do destino Pix.</p>
         ) : null}
