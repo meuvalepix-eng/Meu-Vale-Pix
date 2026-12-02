@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CashierCouponForm } from "@/components/cashier/cashier-coupon-form";
 import { CashierCouponLookup } from "@/components/cashier/cashier-coupon-lookup";
 import { LogoutButton } from "@/components/auth/logout-button";
+import Image from "next/image";
 
 export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
   const [screen, setScreen] = useState<"sale" | "lookup">("sale");
@@ -22,7 +23,7 @@ export function CashierWorkspace({ appMode = false }: { appMode?: boolean }) {
     <main className={`cashier-workspace${appMode ? " cashier-workspace-app" : ""}`}>
       {appMode && (
         <header className="cashier-workspace-header">
-          <strong>MEU VALE PIX</strong>
+          <Image src="/images/brand/logo.png" alt="Meu Vale Pix" width={170} height={42} priority className="cashier-workspace-brand" />
           <LogoutButton cashierApp />
         </header>
       )}
