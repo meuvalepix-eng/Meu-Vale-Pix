@@ -12,10 +12,12 @@
         android:id="@+id/printerButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="18dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="10dp"
         android:contentDescription="Configurar impressora Bluetooth"
         android:src="@drawable/ic_printer"
+        app:fabSize="mini"
         app:backgroundTint="#123D8D"
         app:tint="#FFFFFF" />
 </FrameLayout>
