@@ -43,16 +43,26 @@ export async function POST(request: NextRequest) {
 
   const eventId = body.id?.trim();
   const notificationEvent = body.event?.trim().toUpperCase();
-  const transferId = body.transfer?.id?.trim();
-  const externalReference = body.transfer?.externalReference?.trim();
-  if (!eventId || !notificationEvent || !transferId || !externalReference) {
-    return response({ error: "Evento de transferência incompleto." }, 400);
+  if (!eventId || !notificationEvent) {
+    return response({ error: "Evento Asaas incompleto." }, 400);
   }
+
+  // Asaas may deliver payment notifications to a shared webhook URL.
+  // Acknowledge unrelated event types before validating transfer-only fields.
+  // Payment events are processed exclusively by /api/payments/asaas/webhook.
   const acceptedEvents = new Set([
     "TRANSFER_CREATED", "TRANSFER_PENDING", "TRANSFER_IN_BANK_PROCESSING",
     "TRANSFER_BLOCKED", "TRANSFER_DONE", "TRANSFER_FAILED", "TRANSFER_CANCELLED",
   ]);
-  if (!acceptedEvents.has(notificationEvent)) return response({ received: true, ignored: true }, 200);
+  if (!acceptedEvents.has(notificationEvent)) {
+    return response({ received: true, ignored: true }, 200);
+  }
+
+  const transferId = body.transfer?.id?.trim();
+  const externalReference = body.transfer?.externalReference?.trim();
+  if (!transferId || !externalReference) {
+    return response({ error: "Evento de transferência incompleto." }, 400);
+  }
 
   try {
     // The notification is only a wake-up signal. Always fetch canonical provider state.
