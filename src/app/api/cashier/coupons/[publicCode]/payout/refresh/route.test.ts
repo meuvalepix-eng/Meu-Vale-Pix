@@ -97,6 +97,31 @@ describe("cashier payout API reconciliation", () => {
     });
   });
 
+  it("releases an explicitly rejected Asaas transfer without waiting for webhook or API lookup", async () => {
+    mocks.findCoupon.mockResolvedValueOnce({
+      payout: {
+        id: "payout-1", status: "FAILED", providerStatus: "REJECTED",
+        providerFailureReason: "Saldo insuficiente para realizar a transferência.",
+        externalReference: "stable-payout-reference", providerTransferId: null,
+        transferAttempts: [payoutAttempt({
+          status: "FAILED",
+          providerStatus: "REJECTED",
+          providerFailureReason: "Saldo insuficiente para realizar a transferência.",
+        })],
+      },
+    });
+    const response = await POST(request(), { params: Promise.resolve({ publicCode }) });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      refreshed: true,
+      outcome: "FAILED",
+      message: expect.stringContaining("Saldo insuficiente"),
+    });
+    expect(mocks.findTransfers).not.toHaveBeenCalled();
+    expect(mocks.processWebhook).not.toHaveBeenCalled();
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
   it("does not send another Pix when the first API lookup finds no transfer", async () => {
     const response = await POST(request(), { params: Promise.resolve({ publicCode }) });
     expect(response.status).toBe(200);
