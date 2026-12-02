@@ -5,11 +5,12 @@ import { useCallback, useEffect, useState } from "react";
 type Billing = {
   id: string;
   amountCents: number;
-  status: "PENDING" | "PROCESSING";
+  status: "PENDING" | "PROCESSING" | "PAID";
   pixCopyPaste: string | null;
   pixQrCodeBase64: string | null;
   couponCount?: number;
   createdAt: string;
+  paidAt?: string | null;
 };
 type Summary = {
   billing: Billing | null;
@@ -26,6 +27,8 @@ export function StoreBillingManager() {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [pixModalOpen, setPixModalOpen] = useState(false);
+  const [modalBilling, setModalBilling] = useState<Billing | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -34,15 +37,38 @@ export function StoreBillingManager() {
       const response = await fetch("/api/store/billing", { cache: "no-store" });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Não foi possível consultar o financeiro.");
-      setSummary(body as Summary);
+      const next = body as Summary;
+      setSummary(next);
+      if (next.billing?.status === "PAID") {
+        setPixModalOpen(false);
+        setModalBilling(null);
+        setNotice("Pagamento confirmado pelo Asaas. Cobrança quitada!");
+      } else if (pixModalOpen && next.billing) {
+        setModalBilling(next.billing);
+      }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao consultar o financeiro.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [pixModalOpen]);
 
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
+
+  useEffect(() => {
+    if (!pixModalOpen) return;
+    const interval = window.setInterval(() => { void load(); }, 5000);
+    return () => window.clearInterval(interval);
+  }, [pixModalOpen, load]);
+
+  useEffect(() => {
+    if (!pixModalOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setPixModalOpen(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [pixModalOpen]);
 
   async function createCharge() {
     setCreating(true);
@@ -56,7 +82,10 @@ export function StoreBillingManager() {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Não foi possível gerar a cobrança.");
-      setNotice("Cobrança Pix preparada. A emissão de cupons e os sorteios continuam independentes do pagamento.");
+      const created = body.billing as Billing;
+      setModalBilling(created);
+      setPixModalOpen(Boolean(created.pixQrCodeBase64 || created.pixCopyPaste));
+      setNotice("Cobrança Pix preparada. Acompanhe a confirmação nesta janela.");
       await load();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao gerar a cobrança Pix.");
@@ -67,7 +96,7 @@ export function StoreBillingManager() {
   }
 
   async function copyPixCode() {
-    const code = summary?.billing?.pixCopyPaste;
+    const code = modalBilling?.pixCopyPaste;
     if (!code) return;
     try {
       await navigator.clipboard.writeText(code);
@@ -76,6 +105,8 @@ export function StoreBillingManager() {
       setError("Não foi possível copiar automaticamente. Selecione o código Pix e copie manualmente.");
     }
   }
+
+  const openBilling = summary?.billing?.status !== "PAID" ? summary?.billing : null;
 
   return (
     <section className="feature-card" aria-labelledby="store-billing-heading">
@@ -87,39 +118,30 @@ export function StoreBillingManager() {
             <article className="round-option"><strong>{summary.outstanding.couponCount}</strong><br />Cupons ainda não quitados</article>
             <article className="round-option"><strong>{money(summary.outstanding.amountCents)}</strong><br />Valor pendente</article>
           </div>
-          {summary.billing ? (
+          {summary.billing?.status === "PAID" ? (
+            <div className="round-option" role="status">
+              <h3>Pagamento confirmado</h3>
+              <p><strong>{money(summary.billing.amountCents)}</strong></p>
+              <p>{summary.billing.couponCount ?? "—"} cupons quitados nesta cobrança</p>
+              {summary.billing.paidAt && <p>Confirmado em {new Date(summary.billing.paidAt).toLocaleString("pt-BR")}</p>}
+              <p>O QR Code desta cobrança foi encerrado e não está mais disponível.</p>
+            </div>
+          ) : openBilling ? (
             <div className="round-option">
               <h3>Cobrança Pix em aberto</h3>
-              <p><strong>{money(summary.billing.amountCents)}</strong></p>
-              <p>{summary.billing.couponCount ?? "—"} cupons incluídos nesta cobrança</p>
-              <p>Situação: <strong>{summary.billing.status === "PENDING" ? "Aguardando pagamento" : "Em processamento"}</strong></p>
-              {summary.billing.pixQrCodeBase64 && (
-                <p><img
-                  src={`data:image/png;base64,${summary.billing.pixQrCodeBase64}`}
-                  alt="QR Code Pix para pagamento da cobrança da loja"
-                  width={240}
-                  height={240}
-                  style={{ maxWidth: "100%", height: "auto", imageRendering: "pixelated" }}
-                /></p>
-              )}
-              {summary.billing.status === "PROCESSING" && !summary.billing.pixQrCodeBase64 && !summary.billing.pixCopyPaste && (
-                <p role="status" className="note-inline">A cobrança anterior ficou sem confirmação do QR Code. Tente gerar o QR Code novamente para esta mesma cobrança. Não faça um Pix manual separado.</p>
-              )}
-              {summary.billing.pixCopyPaste && (
-                <>
-                  <label htmlFor="store-billing-pix-code">Pix copia e cola</label>
-                  <textarea id="store-billing-pix-code" readOnly value={summary.billing.pixCopyPaste} rows={3} />
-                  <button type="button" onClick={() => void copyPixCode()}>Copiar código Pix</button>
-                </>
+              <p><strong>{money(openBilling.amountCents)}</strong></p>
+              <p>{openBilling.couponCount ?? "—"} cupons incluídos nesta cobrança</p>
+              <p>Situação: <strong>{openBilling.status === "PENDING" ? "Aguardando pagamento" : "Em processamento"}</strong></p>
+              {openBilling.pixQrCodeBase64 || openBilling.pixCopyPaste ? (
+                <button type="button" onClick={() => { setModalBilling(openBilling); setPixModalOpen(true); }}>Ver QR Code Pix</button>
+              ) : (
+                <p role="status" className="note-inline">A cobrança está sem confirmação do QR Code. Tente gerar novamente para esta mesma cobrança. Não faça um Pix manual separado.</p>
               )}
             </div>
-          ) : (
-            <p>Não há cobrança em aberto.</p>
-          )}
-          
+          ) : <p>Não há cobrança Pix em aberto.</p>}
           <div className="round-actions">
             <button type="button" onClick={() => void createCharge()} disabled={creating || loading || summary.outstanding.couponCount === 0}>
-              {creating ? "Preparando cobrança…" : summary.billing?.status === "PROCESSING" && !summary.billing.pixQrCodeBase64 ? "Tentar gerar QR Code novamente" : summary.billing ? "Consultar cobrança Pix" : "Gerar cobrança Pix"}
+              {creating ? "Preparando cobrança…" : openBilling ? "Consultar cobrança Pix" : "Gerar cobrança Pix"}
             </button>
             <button type="button" onClick={() => void load()} disabled={loading || creating}>Atualizar</button>
           </div>
@@ -129,6 +151,42 @@ export function StoreBillingManager() {
         {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
         {notice && <p role="status" className="note-inline form-feedback-success">{notice}</p>}
       </div>
+
+      {pixModalOpen && modalBilling && modalBilling.status !== "PAID" && (
+        <div
+          role="presentation"
+          onMouseDown={(event) => { if (event.target === event.currentTarget) setPixModalOpen(false); }}
+          style={{ position: "fixed", inset: 0, zIndex: 1000, display: "grid", placeItems: "center", padding: 16, background: "rgba(0,0,0,.72)" }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="store-pix-dialog-title"
+            style={{ width: "min(100%, 520px)", maxHeight: "90dvh", overflowY: "auto", padding: 20, borderRadius: 18, background: "var(--card, #1b2738)", border: "1px solid rgba(255,255,255,.2)", boxShadow: "0 18px 60px rgba(0,0,0,.45)" }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <h3 id="store-pix-dialog-title">Pague com Pix</h3>
+              <button type="button" onClick={() => setPixModalOpen(false)} aria-label="Fechar QR Code Pix">Fechar</button>
+            </div>
+            <p><strong>{money(modalBilling.amountCents)}</strong> · {modalBilling.couponCount ?? summary?.billing?.couponCount ?? "—"} cupons</p>
+            <p role="status">Aguardando confirmação do pagamento…</p>
+            {modalBilling.pixQrCodeBase64 && (
+              <p style={{ textAlign: "center" }}>
+                <img src={`data:image/png;base64,${modalBilling.pixQrCodeBase64}`} alt="QR Code Pix para pagamento da cobrança da loja" width={320} height={320} style={{ width: "min(100%, 320px)", height: "auto", imageRendering: "pixelated" }} />
+              </p>
+            )}
+            {modalBilling.pixCopyPaste && (
+              <>
+                <label htmlFor="store-billing-pix-code">Pix copia e cola</label>
+                <textarea id="store-billing-pix-code" readOnly value={modalBilling.pixCopyPaste} rows={4} style={{ width: "100%" }} />
+                <button type="button" onClick={() => void copyPixCode()}>Copiar código Pix</button>
+              </>
+            )}
+            <p className="note-inline">Esta janela consulta a confirmação automaticamente. Quando o Asaas confirmar o pagamento, ela será fechada e o QR Code será removido.</p>
+            <button type="button" onClick={() => void load()} disabled={loading}>Verificar pagamento agora</button>
+          </section>
+        </div>
+      )}
     </section>
   );
 }
