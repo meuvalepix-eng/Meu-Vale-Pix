@@ -90,17 +90,17 @@ object ReceiptBitmapGenerator {
         require(code.matches(Regex("MVP-[A-Z0-9]{20}"))) { "Código do recibo inválido." }
         require(data.optString("status") == "PAID") { "Só é possível imprimir pagamentos confirmados." }
 
-        val bitmap = Bitmap.createBitmap(WIDTH, 1_500, Bitmap.Config.ARGB_8888)
+        val bitmap = Bitmap.createBitmap(WIDTH, 720, Bitmap.Config.ARGB_8888)
         bitmap.eraseColor(Color.WHITE)
         val canvas = Canvas(bitmap)
         var y = 8f
-        fun line(value: String, size: Float = 18f, bold: Boolean = false, centered: Boolean = false, gap: Float = 3f) {
+        fun line(value: String, size: Float = 18f, bold: Boolean = false, centered: Boolean = false, gap: Float = 2f) {
             val p = paint(size, bold)
             wrap(value, p, CONTENT_WIDTH).forEach { part ->
                 y += p.textSize
                 val x = if (centered) (WIDTH - p.measureText(part)) / 2f else MARGIN
                 canvas.drawText(part, x, y, p)
-                y += 3f
+                y += 2f
             }
             y += gap
         }
@@ -108,39 +108,39 @@ object ReceiptBitmapGenerator {
             val p = Paint().apply { color = Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 2f; isAntiAlias = false }
             y += 2f
             canvas.drawLine(MARGIN, y, RIGHT, y, p)
-            y += 7f
+            y += 5f
         }
         val currency = NumberFormat.getCurrencyInstance(Locale("pt", "BR"))
-        fun money(cents: Int) = currency.format(cents / 100.0)
-        val goods = data.optString("method") == "GOODS"
-        val abandoned = data.optString("operationKind") == "STORE_EXPIRED_CLAIM"
+        val amount = currency.format(data.optInt("amountCents") / 100.0)
+        val confirmed = runCatching {
+            val instant = java.time.Instant.parse(data.optString("confirmedAt"))
+            java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss", Locale("pt", "BR"))
+                .withZone(java.time.ZoneId.of("America/Sao_Paulo")).format(instant)
+        }.getOrDefault(data.optString("confirmedAt", "—"))
+        val destination = data.optString("destinationMasked", "—")
+        val transferId = data.optString("providerTransferId", "—")
+        val storeName = data.optString("storeName", "—")
+        val couponCode = data.optString("couponCode", "—")
+        val toStore = data.optString("method") == "GOODS" || data.optString("operationKind") == "STORE_EXPIRED_CLAIM"
 
-        line("MEU VALE PIX", 25f, true, true, 1f)
-        line("RECIBO DE RESGATE DE PREMIO", 18f, true, true, 1f)
-        line(copyLabel, 16f, true, true, 2f)
+        line("MEU VALE PIX", 24f, true, true, 1f)
+        line("COMPROVANTE DE TRANSFERENCIA PIX", 17f, true, true, 1f)
+        line(copyLabel, 15f, true, true, 1f)
         divider()
-        line("RECIBO: $code", 16f, true)
-        line("LOJA: ${data.optString("storeName", "—")}", 17f, true)
-        line("CUPOM: ${data.optString("couponCode", "—")}", 16f)
-        if (data.has("purchaseAmountCents")) {
-            line("VALOR DA COMPRA: ${money(data.optInt("purchaseAmountCents"))}", 17f, true)
-        }
-        line("PREMIO PAGO: ${money(data.optInt("amountCents"))}", 21f, true)
-        line("DESTINO PIX: ${data.optString("destinationMasked", "—")}", 16f)
-        line("CONFIRMADO: ${data.optString("confirmedAt", "—")}", 15f)
-        line("TRANSACAO: ${data.optString("providerTransferId", "—")}", 14f)
+        line("VALOR: $amount", 25f, true)
+        line(if (toStore) "DESTINO: LOJA $storeName" else "DESTINO: CLIENTE", 17f, true)
+        line("CHAVE PIX: $destination", 16f)
+        line("CODIGO DA TRANSACAO:", 15f, true, gap = 0f)
+        line(transferId, 15f)
+        line("RECIBO: $code", 14f)
+        line("CUPOM: $couponCode", 14f)
+        line("DATA: $confirmed", 14f)
         divider()
-        when {
-            abandoned -> line("REGISTRO DE SAQUE DO PREMIO NAO RESGATADO PELO CONSUMIDOR.", 15f, false)
-            goods -> line("DECLARACAO: premio entregue ao consumidor em mercadoria. Valor correspondente transferido para a conta Pix da loja.", 15f, false)
-            else -> line("DECLARACAO: valor do premio transferido por Pix ao consumidor.", 15f, false)
-        }
-        divider()
-        line("PAGAMENTO CONFIRMADO PELO ASAAS", 15f, true, true, 1f)
-        line("Guarde esta via como comprovante.", 14f, false, true, 2f)
+        line("PAGAMENTO CONFIRMADO", 17f, true, true, 1f)
+        line("Guarde este comprovante.", 14f, false, true, 1f)
 
-        val finalHeight = (y + 12f).toInt()
-        require(finalHeight < 1_500) { "Recibo excede o limite de impressao." }
+        val finalHeight = (y + 10f).toInt()
+        require(finalHeight < 720) { "Recibo excede o limite de impressao." }
         val cropped = Bitmap.createBitmap(bitmap, 0, 0, WIDTH, finalHeight)
         bitmap.recycle()
         val pixels = IntArray(WIDTH)
