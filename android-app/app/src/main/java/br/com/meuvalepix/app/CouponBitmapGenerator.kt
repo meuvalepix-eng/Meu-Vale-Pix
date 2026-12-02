@@ -109,7 +109,9 @@ object CouponBitmapGenerator {
         drawCentered(code, 19f, true, 6f)
         drawCentered("Você está concorrendo a um prêmio em mercadorias ou Pix. Em breve ocorrerá o sorteio. Acompanhe pelo QR Code.", 12f, true, 4f)
 
-        val finalHeight = (y + 12f).toInt()
+        // Margem de segurança após o aviso: mantém o texto afastado da área de corte
+        // em impressoras térmicas de 58 mm, que podem avançar o papel alguns milímetros.
+        val finalHeight = (y + 120f).toInt()
         val cropped = Bitmap.createBitmap(bitmap, 0, 0, WIDTH, finalHeight.coerceAtMost(bitmap.height))
         bitmap.recycle()
         return cropped
