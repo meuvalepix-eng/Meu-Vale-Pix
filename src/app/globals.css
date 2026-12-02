@@ -5431,3 +5431,104 @@ html.is-apk:has(.cashier-workspace-app) body {
   overflow: hidden;
   text-overflow: clip;
 }
+
+
+/* Ajuste da tela da maquininha para celulares baixos: tudo cabe quando possível
+   e a própria tela permite rolagem como segurança, sem esconder o botão final. */
+html.is-apk:has(.cashier-workspace-app),
+html.is-apk:has(.cashier-workspace-app) body {
+  height: auto;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+html.is-apk:has(.cashier-workspace-app) body {
+  min-height: 100dvh;
+}
+
+.cashier-workspace-app {
+  min-height: 100dvh;
+  height: auto;
+  overflow: visible;
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+
+.cashier-workspace-app .cashier-terminal-sale {
+  flex: 0 0 auto;
+  min-height: auto;
+  justify-content: flex-start;
+}
+
+.cashier-workspace-app .cashier-terminal-keypad button.is-clear {
+  font-size: clamp(.72rem, 3vw, 1rem);
+}
+
+@media (max-height: 760px) {
+  .cashier-workspace-app {
+    gap: 7px;
+    padding-top: max(6px, env(safe-area-inset-top));
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .cashier-workspace-header {
+    min-height: 34px;
+  }
+
+  .cashier-workspace-header button {
+    min-height: 32px;
+    padding: 4px 10px;
+  }
+
+  .cashier-workspace-app .cashier-terminal-sale {
+    padding: 10px;
+    gap: 7px;
+  }
+
+  .cashier-workspace-app .cashier-terminal-sale h1 {
+    font-size: 1.15rem;
+  }
+
+  .cashier-workspace-app .cashier-terminal-amount-label {
+    font-size: .92rem;
+  }
+
+  .cashier-workspace-app .cashier-terminal-amount {
+    min-height: 60px;
+    padding: 5px 10px;
+    font-size: clamp(1.9rem, 8vw, 2.5rem);
+  }
+
+  .cashier-workspace-app .cashier-terminal-keypad {
+    gap: 6px;
+  }
+
+  .cashier-workspace-app .cashier-terminal-keypad button {
+    min-height: 48px;
+    padding-block: 4px;
+    font-size: 1.45rem;
+  }
+
+  .cashier-workspace-app .cashier-terminal-primary,
+  .cashier-workspace-app .cashier-terminal-scan {
+    min-height: 52px;
+    padding: 8px 12px;
+    font-size: 1rem;
+  }
+}
+
+/* Em aparelhos muito compactos, mantém a rolagem acessível em vez de cortar conteúdo. */
+@media (max-height: 600px) {
+  .cashier-workspace-app .cashier-terminal-sale {
+    gap: 5px;
+    padding: 8px;
+  }
+
+  .cashier-workspace-app .cashier-terminal-keypad button {
+    min-height: 42px;
+  }
+
+  .cashier-workspace-app .cashier-terminal-amount {
+    min-height: 52px;
+  }
+}
