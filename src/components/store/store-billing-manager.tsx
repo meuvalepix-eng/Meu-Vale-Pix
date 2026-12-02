@@ -29,6 +29,7 @@ export function StoreBillingManager() {
   const [notice, setNotice] = useState("");
   const [pixModalOpen, setPixModalOpen] = useState(false);
   const [modalBilling, setModalBilling] = useState<Billing | null>(null);
+  const [pixCopied, setPixCopied] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -100,7 +101,9 @@ export function StoreBillingManager() {
     if (!code) return;
     try {
       await navigator.clipboard.writeText(code);
-      setNotice("Código Pix copiado.");
+      setPixCopied(true);
+      setNotice("Código Pix copiado com sucesso!");
+      window.setTimeout(() => setPixCopied(false), 2400);
     } catch {
       setError("Não foi possível copiar automaticamente. Selecione o código Pix e copie manualmente.");
     }
@@ -179,7 +182,27 @@ export function StoreBillingManager() {
               <>
                 <label htmlFor="store-billing-pix-code">Pix copia e cola</label>
                 <textarea id="store-billing-pix-code" readOnly value={modalBilling.pixCopyPaste} rows={4} style={{ width: "100%" }} />
-                <button type="button" onClick={() => void copyPixCode()}>Copiar código Pix</button>
+                <button
+                  type="button"
+                  onClick={() => void copyPixCode()}
+                  aria-live="polite"
+                  style={{
+                    width: "100%",
+                    minHeight: 54,
+                    marginTop: 10,
+                    border: pixCopied ? "1px solid #16a34a" : "1px solid #2563eb",
+                    borderRadius: 12,
+                    background: pixCopied ? "#15803d" : "#0645e8",
+                    color: "#fff",
+                    fontWeight: 700,
+                    fontSize: 17,
+                    boxShadow: pixCopied ? "0 0 0 4px rgba(34,197,94,.18)" : "0 4px 12px rgba(6,69,232,.22)",
+                    transform: pixCopied ? "scale(.98)" : "scale(1)",
+                    transition: "background-color 220ms ease, box-shadow 220ms ease, transform 160ms ease, border-color 220ms ease",
+                  }}
+                >
+                  {pixCopied ? "✓ Código copiado!" : "Copiar código Pix"}
+                </button>
               </>
             )}
             <p className="note-inline">Esta janela consulta a confirmação automaticamente. Quando o Asaas confirmar o pagamento, ela será fechada e o QR Code será removido.</p>
