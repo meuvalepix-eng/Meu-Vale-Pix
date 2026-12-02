@@ -70,12 +70,6 @@ const campaignSlides: CampaignSlide[] = [
   },
 ];
 
-const partnerSlots = [
-  { id: "demo-loja-01", title: "Exemplo ilustrativo · Mercado", image: campaignSlides[0].image, alt: campaignSlides[0].imageAlt },
-  { id: "demo-loja-02", title: "Exemplo ilustrativo · Moda", image: campaignSlides[1].image, alt: campaignSlides[1].imageAlt },
-  { id: "demo-loja-03", title: "Exemplo ilustrativo · Restaurante", image: campaignSlides[4].image, alt: campaignSlides[4].imageAlt },
-];
-
 export function HomepageShowcase() {
   const [activeSlide, setActiveSlide] = useState(0);
   const slide = campaignSlides[activeSlide];
