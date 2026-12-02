@@ -144,7 +144,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
           }, { headers });
         }
 
-        await authPrisma.$transaction(async (tx) => {
+        const released = await authPrisma.$transaction(async (tx) => {
           const latest = await tx.couponPayoutTransferAttempt.findFirst({
             where: { payoutId: payout.id },
             orderBy: { attemptNumber: "desc" },
@@ -164,25 +164,31 @@ export async function POST(request: NextRequest, context: RouteContext) {
               lastReconciledAt: now,
             },
           });
-          if (updated.count === 1 && latest?.id === attempt.id) {
-            await tx.couponPayout.updateMany({
-              where: { id: payout.id, status: { in: ["PROCESSING", "UNKNOWN"] }, providerTransferId: null },
-              data: {
-                status: "FAILED",
-                providerStatus: "NOT_CREATED_CONFIRMED",
-                providerFailureReason: "Duas consultas à API do Asaas, separadas por pelo menos 5 minutos, não localizaram a transferência.",
-              },
-            });
-            await tx.auditEvent.create({
-              data: {
-                action: "COUPON_PAYOUT_NOT_CREATED_CONFIRMED",
-                entityType: "CouponPayoutTransferAttempt",
-                entityId: attempt.id,
-                metadata: { payoutId: payout.id, provider: "ASAAS", verificationCount: 2, intervalMs: now.getTime() - priorCheck!.getTime() },
-              },
-            });
-          }
+          if (updated.count !== 1 || latest?.id !== attempt.id) return false;
+          const payoutUpdated = await tx.couponPayout.updateMany({
+            where: { id: payout.id, status: { in: ["PROCESSING", "UNKNOWN"] }, providerTransferId: null },
+            data: {
+              status: "FAILED",
+              providerStatus: "NOT_CREATED_CONFIRMED",
+              providerFailureReason: "Duas consultas à API do Asaas, separadas por pelo menos 5 minutos, não localizaram a transferência.",
+            },
+          });
+          if (payoutUpdated.count !== 1) return false;
+          await tx.auditEvent.create({
+            data: {
+              action: "COUPON_PAYOUT_NOT_CREATED_CONFIRMED",
+              entityType: "CouponPayoutTransferAttempt",
+              entityId: attempt.id,
+              metadata: { payoutId: payout.id, provider: "ASAAS", verificationCount: 2, intervalMs: now.getTime() - priorCheck!.getTime() },
+            },
+          });
+          return true;
         });
+        if (!released) {
+          return NextResponse.json({
+            error: "A solicitação mudou durante a conferência. Nenhuma nova tentativa foi liberada; atualize a situação novamente.",
+          }, { status: 409, headers });
+        }
         return NextResponse.json({
           refreshed: true,
           outcome: "FAILED",
