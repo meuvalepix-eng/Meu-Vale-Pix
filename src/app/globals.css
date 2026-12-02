@@ -5783,3 +5783,72 @@ html.is-apk:has(.cashier-workspace-app) body {
     min-height: 48px;
   }
 }
+
+
+/* Smart 2: o comprovante e suas ações precisam caber na tela sem cortar
+   o botão de impressão abaixo do QR Code. */
+.cashier-workspace-app .cashier-terminal-sale.has-issued-coupon {
+  box-sizing: border-box;
+  justify-content: flex-start;
+  align-items: stretch;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  gap: 8px;
+  padding: 10px clamp(8px, 2vw, 16px);
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cashier-workspace-app .cashier-terminal-sale.has-issued-coupon .cashier-coupon-ticket {
+  flex: 0 0 auto;
+  width: min(100%, 350px) !important;
+  gap: 6px !important;
+  margin: 0 auto 6px !important;
+  padding: 12px 14px !important;
+}
+
+.cashier-workspace-app .cashier-terminal-sale.has-issued-coupon .cashier-coupon-ticket p {
+  font-size: clamp(.82rem, 2.3vh, .98rem);
+  line-height: 1.25;
+}
+
+.cashier-workspace-app .cashier-terminal-sale.has-issued-coupon .cashier-coupon-ticket .cashier-coupon-ticket-brand {
+  font-size: clamp(1.05rem, 3vh, 1.3rem);
+}
+
+.cashier-workspace-app .cashier-terminal-sale.has-issued-coupon .cashier-coupon-ticket img {
+  width: min(48vw, 184px);
+  max-height: 184px;
+  margin: 2px auto;
+}
+
+.cashier-workspace-app .cashier-terminal-sale.has-issued-coupon .cashier-coupon-ticket .cashier-coupon-ticket-message {
+  max-width: 300px;
+  font-size: clamp(.76rem, 2.1vh, .86rem);
+  line-height: 1.2;
+}
+
+.cashier-workspace-app .cashier-terminal-sale.has-issued-coupon .cashier-coupon-actions {
+  position: sticky;
+  z-index: 3;
+  bottom: 0;
+  flex: 0 0 auto;
+  width: min(100%, 350px) !important;
+  margin: auto auto 0 !important;
+  padding: 8px 0 max(4px, env(safe-area-inset-bottom));
+  background: #17283d;
+}
+
+.cashier-workspace-app .cashier-terminal-sale.has-issued-coupon .cashier-coupon-actions button {
+  min-height: 56px;
+  font-size: clamp(.95rem, 2.6vh, 1.12rem);
+  font-weight: 900;
+}
+
+.cashier-workspace-app .cashier-terminal-sale.has-issued-coupon > .note-inline {
+  flex: 0 0 auto;
+  margin: 0 auto;
+  width: min(100%, 350px);
+  text-align: center;
+}
