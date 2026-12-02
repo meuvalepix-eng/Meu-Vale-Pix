@@ -464,7 +464,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
           {result.redemption.payout && <p>Resgate: <strong>{result.redemption.payout.method === "GOODS" ? "Transferência para a loja" : "Transferência para o cliente"}</strong> · <strong>{result.redemption.payout.status === "PAID" ? "Pago" : result.redemption.payout.status === "FAILED" ? "Falha confirmada" : "Em processamento"}</strong></p>}
           {result.redemption.payout?.status === "FAILED" && result.redemption.payout.providerFailureReason && <p role="alert" className="note-inline form-feedback-error">Motivo informado pelo Asaas: <strong>{result.redemption.payout.providerFailureReason}</strong></p>}
           {result.redemption.payout && result.redemption.payout.status !== "PAID" && result.redemption.payout.status !== "FAILED" && <button type="button" disabled={loading} onClick={() => void refreshCoupon()}>{loading ? "Consultando Asaas…" : "Atualizar situação do pagamento"}</button>}
-          {result.redemption.payout?.status === "FAILED" && <button type="button" disabled={loading} onClick={() => void refreshCoupon()}>{loading ? "Consultando Asaas…" : "Conferir novamente no Asaas"}</button>}
+          {result.redemption.payout?.status === "FAILED" && result.redemption.payout.providerStatus !== "REJECTED" && result.redemption.payout.providerStatus !== "NOT_CREATED_CONFIRMED" && <button type="button" disabled={loading} onClick={() => void refreshCoupon()}>{loading ? "Consultando Asaas…" : "Conferir novamente no Asaas"}</button>}
           {result.redemption.payout?.status === "PAID" && result.redemption.payout.receipt && <>
             <div className="cashier-coupon-receipt" aria-label="Comprovante de pagamento confirmado">
               <strong>Comprovante {result.redemption.payout.receipt.receiptCode}</strong>
@@ -533,7 +533,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
           </>}
         </article>}
         {result.redemption.payout?.status === "FAILED" ? (
-          <p className="note-inline">A tentativa anterior falhou. Confira se há saldo disponível na conta Asaas e confirme o destino Pix. Use “TENTAR TRANSFERÊNCIA NOVAMENTE” para enviar uma nova solicitação. Atualizar a tela, por si só, nunca cria outro saque.</p>
+          <p className="note-inline">A tentativa anterior falhou. Confira se há saldo disponível na conta Asaas e confirme o destino Pix. Selecione a modalidade de nova tentativa exibida acima para enviar outra solicitação. Atualizar a tela, por si só, nunca cria outro saque.</p>
         ) : result.coupon.status === "WINNER" ? (
           <p className="note-inline">A solicitação fica em processamento até o provedor confirmar a transferência. O cupom só será baixado após a confirmação e a conferência do destino Pix.</p>
         ) : null}
