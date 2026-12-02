@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { authPrisma } from "@/lib/auth/session";
 import { decryptStorePixKey, encryptStorePixKey } from "@/lib/wallet/store-pix-key";
 import { maskPixKey, parsePixKeyInput } from "@/lib/wallet/pix-key";
-import { createAsaasPixTransfer } from "@/modules/payments/asaas";
+import { createAsaasPixTransfer, getAsaasTransfer } from "@/modules/payments/asaas";
 
 type PayoutKind = "CUSTOMER_REDEMPTION" | "STORE_EXPIRED_CLAIM";
 type PayoutMethod = "GOODS" | "PIX";
@@ -65,6 +65,32 @@ export async function startCouponPixPayout(input: {
     throw new Error("COUPON_PAYOUT_METHOD_INVALID");
   }
 
+  // A previous payout may be requested again only after the exact previous
+  // Asaas transfer is canonically confirmed FAILED/CANCELLED. A timeout,
+  // missing ID, or ambiguous provider state never releases the prize.
+  const existingPayout = await authPrisma.couponPayout.findUnique({
+    where: { couponId: input.couponId },
+    include: { transferAttempts: { orderBy: { attemptNumber: "desc" }, take: 1 } },
+  });
+  let terminalPreviousAttemptId: string | null = null;
+  if (existingPayout) {
+    const previous = existingPayout.transferAttempts[0];
+    if (input.kind !== "CUSTOMER_REDEMPTION" || existingPayout.kind !== "CUSTOMER_REDEMPTION"
+      || existingPayout.status !== "FAILED" || previous?.status !== "FAILED"
+      || !previous.providerTransferId || !previous.pixKeyCiphertext || !previous.pixKeyType) {
+      throw new Error("COUPON_PAYOUT_ALREADY_EXISTS");
+    }
+    const canonical = await getAsaasTransfer(previous.providerTransferId);
+    if (canonical.id !== previous.providerTransferId
+      || canonical.externalReference !== existingPayout.externalReference
+      || canonical.operationType !== "PIX"
+      || Math.round((canonical.value ?? 0) * 100) !== previous.amountCents
+      || !["FAILED", "CANCELLED"].includes(canonical.status?.toUpperCase() ?? "")) {
+      throw new Error("COUPON_PAYOUT_PREVIOUS_TRANSFER_NOT_TERMINAL");
+    }
+    terminalPreviousAttemptId = previous.id;
+  }
+
   const reserved = await withSerializableRetry(() => authPrisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "Coupon" WHERE "id" = ${input.couponId} FOR UPDATE`;
 
@@ -120,33 +146,66 @@ export async function startCouponPixPayout(input: {
     }
 
     const externalReference = payoutReference(coupon.id);
-    const payout = await tx.couponPayout.create({
-      data: {
-        couponId: coupon.id,
-        storeId: coupon.storeId,
-        requestedById: actor.id,
-        kind: input.kind,
-        method,
-        status: "PROCESSING",
-        // Winners receive the immutable per-winner amount reserved when the batch closed.
-        // Legacy batches without a prize snapshot retain their historical coupon-value fallback.
-        amountCents: coupon.batch.prizePerWinnerCents ?? coupon.purchaseAmountCents,
-        idempotencyKey: "coupon-payout:" + coupon.id,
-        externalReference,
-        provider: "ASAAS",
-        pixKeyCiphertext: encryptStorePixKey(pixKey),
-        pixKeyMasked: destinationMasked,
-        pixKeyType,
-        requestedAt: now,
-      },
+    const currentPayout = await tx.couponPayout.findUnique({
+      where: { couponId: coupon.id },
+      include: { transferAttempts: { orderBy: { attemptNumber: "desc" }, take: 1 } },
     });
+
+    let payout: NonNullable<typeof currentPayout>;
+    let attemptNumber = 1;
+    if (currentPayout) {
+      const previous = currentPayout.transferAttempts[0];
+      if (!terminalPreviousAttemptId || currentPayout.status !== "FAILED"
+        || !previous || previous.id !== terminalPreviousAttemptId
+        || previous.status !== "FAILED" || !previous.providerTransferId) {
+        throw new Error("COUPON_PAYOUT_ALREADY_EXISTS");
+      }
+      attemptNumber = previous.attemptNumber + 1;
+      payout = await tx.couponPayout.update({
+        where: { id: currentPayout.id },
+        data: {
+          requestedById: actor.id,
+          method,
+          status: "PROCESSING",
+          providerTransferId: null,
+          providerStatus: "RETRY_REQUESTED",
+          providerReceiptUrl: null,
+          providerFailureReason: null,
+          pixKeyCiphertext: encryptStorePixKey(pixKey),
+          pixKeyMasked: destinationMasked,
+          pixKeyType,
+          requestedAt: now,
+        },
+        include: { transferAttempts: { orderBy: { attemptNumber: "desc" }, take: 1 } },
+      });
+    } else {
+      payout = await tx.couponPayout.create({
+        data: {
+          couponId: coupon.id,
+          storeId: coupon.storeId,
+          requestedById: actor.id,
+          kind: input.kind,
+          method,
+          status: "PROCESSING",
+          amountCents: coupon.batch.prizePerWinnerCents ?? coupon.purchaseAmountCents,
+          idempotencyKey: "coupon-payout:" + coupon.id,
+          externalReference,
+          provider: "ASAAS",
+          pixKeyCiphertext: encryptStorePixKey(pixKey),
+          pixKeyMasked: destinationMasked,
+          pixKeyType,
+          requestedAt: now,
+        },
+        include: { transferAttempts: { orderBy: { attemptNumber: "desc" }, take: 1 } },
+      });
+    }
 
     const attempt = await tx.couponPayoutTransferAttempt.create({
       data: {
         payoutId: payout.id,
-        attemptNumber: 1,
-        idempotencyKey: "coupon-payout-attempt:" + payout.id + ":1",
-        externalReference,
+        attemptNumber,
+        idempotencyKey: "coupon-payout-attempt:" + payout.id + ":" + attemptNumber,
+        externalReference: payout.externalReference,
         provider: "ASAAS",
         status: "PROCESSING",
         amountCents: payout.amountCents,
@@ -160,7 +219,7 @@ export async function startCouponPixPayout(input: {
     await tx.auditEvent.create({
       data: {
         actorId: actor.id,
-        action: "COUPON_PAYOUT_REQUESTED",
+        action: attemptNumber > 1 ? "COUPON_PAYOUT_RETRY_REQUESTED" : "COUPON_PAYOUT_REQUESTED",
         entityType: "CouponPayout",
         entityId: payout.id,
         metadata: {
@@ -171,6 +230,8 @@ export async function startCouponPixPayout(input: {
           amountCents: coupon.batch.prizePerWinnerCents ?? coupon.purchaseAmountCents,
           destinationMasked,
           provider: "ASAAS",
+          attemptNumber,
+          previousAttemptId: terminalPreviousAttemptId,
         },
       },
     });
