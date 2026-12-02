@@ -223,12 +223,21 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
   async function refreshCoupon() {
     if (!code) return;
     setLoading(true);
+    setError("");
+    setNotice("");
     try {
+      const refreshResponse = await fetch(
+        "/api/cashier/coupons/" + encodeURIComponent(code) + "/payout/refresh",
+        { method: "POST", headers: { "content-type": "application/json" }, body: "{}" },
+      );
+      const refreshBody = await refreshResponse.json() as { error?: string; message?: string; requiresAdminReview?: boolean };
+      if (!refreshResponse.ok) throw new Error(refreshBody.error ?? "Não foi possível consultar o Asaas.");
+
       const response = await fetch("/api/cashier/coupons/" + encodeURIComponent(code), { cache: "no-store" });
       const body = await response.json() as CouponLookup & { error?: string };
       if (!response.ok) throw new Error(body.error ?? "Não foi possível atualizar o pagamento.");
       setResult(body);
-      setNotice("Situação do pagamento atualizada.");
+      setNotice(refreshBody.message ?? "Situação do pagamento consultada no Asaas.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao atualizar o pagamento.");
     } finally {
