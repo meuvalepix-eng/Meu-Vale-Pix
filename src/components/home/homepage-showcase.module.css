@@ -27,6 +27,84 @@
 @media(prefers-reduced-motion:reduce){.slide{animation:none}}
 
 
+/* Identidade oficial: fundo azul da plataforma e superfícies escuras. */
+.page{
+  background:#00237f;
+  color:#f4f7ff;
+}
+.header{color:#f4f7ff}
+.loginButton{
+  background:#54d3e8;
+  color:#071b36;
+  box-shadow:0 8px 22px #00174766;
+}
+.hero{
+  background:linear-gradient(115deg,#061f68 0%,#0b348d 62%,#14549b 100%);
+  border:1px solid #31599a;
+  box-shadow:0 16px 38px #00174755;
+}
+.kicker{color:#62d8ee}
+.hero .kicker{color:#80e7f2}
+.campaignSection .sectionHeading h2,
+.partnersSection .sectionHeading h2,
+.howSection h2{color:#f4f7ff}
+.sectionHeading p,.slideCount{color:#c0d0eb}
+.carousel{
+  background:#14263d;
+  border:1px solid #35506e;
+  box-shadow:0 14px 38px #00174755;
+}
+.slideContent{
+  background:#17283d;
+  color:#f4f7ff;
+}
+.slideEyebrow{color:#65d8ec}
+.slideStore{color:#b7c8df}
+.slideContent h3{color:#f4f7ff}
+.slideContent p{color:#c5d2e4}
+.carouselArrow,.carouselArrowNext{
+  border-color:#66809f;
+  background:#17283d;
+  color:#f4f7ff;
+}
+.dot{background:#7186a5}
+.activeDot{background:#54d3e8}
+.carouselHint{color:#b6c8e3}
+.partnerCard{
+  background:#17283d;
+  border-color:#35506e;
+  box-shadow:0 8px 22px #00174744;
+}
+.partnerImage{
+  background:linear-gradient(135deg,#203b5b,#14263d);
+  color:#c1d0e5;
+}
+.partnerCardText span{color:#f4f7ff}
+.partnerCardText small{color:#b3c3d9}
+.howSection{
+  background:#14263d;
+  border-color:#35506e;
+}
+.steps article{border-top-color:#35506e}
+.steps article>span{color:#65d8ec}
+.steps h3{color:#f4f7ff}
+.steps p{color:#c5d2e4}
+.storeCallout{
+  background:linear-gradient(115deg,#123b91,#174f9d);
+  border:1px solid #3b65a6;
+}
+.storeCallout h2{color:#fff}
+.storeCallout p{color:#d2e1f8}
+.footer{
+  border-top-color:#31518a;
+  color:#c0d0eb;
+}
+.footer span{color:#d2e1f8}
+@media(max-width:760px){
+  .header{color:#f4f7ff}
+  .slideContent{background:#17283d}
+}
+ 
 /* Fotos temporárias de demonstração da vitrine de lojas. */
 .slideImage{
   position:relative;
