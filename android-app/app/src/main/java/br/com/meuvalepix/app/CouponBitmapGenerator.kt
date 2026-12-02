@@ -51,8 +51,7 @@ object CouponBitmapGenerator {
         val code = data.optString("code").take(40)
         val url = data.optString("url").take(2_000)
         val storeName = data.optString("storeName", "Loja participante").take(120)
-        val purchaseAmountCents = data.optInt("purchaseAmountCents", 0)
-        require(code.isNotBlank() && url.startsWith("https://") && purchaseAmountCents >= 100) {
+        require(code.isNotBlank() && url.startsWith("https://")) {
             "QR Code do cupom inválido."
         }
 
@@ -73,7 +72,6 @@ object CouponBitmapGenerator {
         val lines = mutableListOf<Pair<String, Pair<Float, Boolean>>>()
         lines += "MEU VALE PIX" to (27f to true)
         lines += "Loja: $storeName" to (17f to false)
-        lines += "Valor da compra: ${formatMoney(purchaseAmountCents)}" to (18f to false)
         lines += code to (19f to true)
         lines += "Você está concorrendo a um prêmio em mercadorias ou Pix. Em breve ocorrerá o sorteio. Acompanhe pelo QR Code." to (16f to false)
 
@@ -99,7 +97,6 @@ object CouponBitmapGenerator {
 
         drawCentered("MEU VALE PIX", 27f, true, 1f)
         drawCentered("Loja: $storeName", 17f, false, 4f)
-        drawCentered("Valor da compra: ${formatMoney(purchaseAmountCents)}", 18f, false, 8f)
 
         val qrPaint = Paint().apply { isFilterBitmap = false; isAntiAlias = false }
         canvas.drawBitmap(qr, (WIDTH - QR_SIZE) / 2f, y, qrPaint)
@@ -107,7 +104,7 @@ object CouponBitmapGenerator {
         qr.recycle()
 
         drawCentered(code, 19f, true, 6f)
-        drawCentered("Você está concorrendo a um prêmio em mercadorias ou Pix. Em breve ocorrerá o sorteio. Acompanhe pelo QR Code.", 12f, true, 4f)
+        drawCentered("Você está concorrendo a um prêmio em mercadorias ou Pix. Em breve ocorrerá o sorteio. Acompanhe pelo QR Code.", 16f, true, 8f)
 
         // Margem de segurança após o aviso: mantém o texto afastado da área de corte
         // em impressoras térmicas de 58 mm, que podem avançar o papel alguns milímetros.
@@ -117,9 +114,4 @@ object CouponBitmapGenerator {
         return cropped
     }
 
-    private fun formatMoney(cents: Int): String {
-        val reais = cents / 100
-        val remainder = cents % 100
-        return "R$ " + reais.toString() + "," + remainder.toString().padStart(2, '0')
-    }
 }
