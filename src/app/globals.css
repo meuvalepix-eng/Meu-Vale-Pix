@@ -5845,3 +5845,22 @@ html.is-apk:has(.cashier-workspace-app) body {
 .cashier-workspace-app .cashier-terminal-sale.has-issued-coupon .cashier-coupon-actions button {
   min-height: 52px;
 }
+
+/* APK: permite rolar todo o painel de consulta do cupom, inclusive as opções de resgate. */
+html.is-apk .cashier-workspace-app .cashier-terminal-lookup {
+  box-sizing: border-box;
+  min-height: 0;
+  max-height: calc(100dvh - 170px);
+  flex: 0 1 auto;
+  overflow-x: hidden;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+}
+
+html.is-apk .cashier-workspace-app .cashier-terminal-lookup .cashier-coupon-summary {
+  max-height: none !important;
+  overflow: visible !important;
+}

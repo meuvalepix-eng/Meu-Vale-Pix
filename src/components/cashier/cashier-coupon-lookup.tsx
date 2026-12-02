@@ -433,7 +433,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
           <strong>{getCouponStatusLabel(result.coupon)}</strong>
           <p>Cupom: <strong>{result.coupon.code}</strong></p>
           <p>Valor da compra: <strong>{money(result.coupon.purchaseAmountCents)}</strong></p>
-          <p>Prêmio por ganhador: <strong>{result.coupon.prizeAmountCents === null ? "A calcular no fechamento do grupo" : money(result.coupon.prizeAmountCents)}</strong></p>
+          <p>Valor do prêmio: <strong>{result.coupon.prizeAmountCents === null ? "A calcular no fechamento do grupo" : money(result.coupon.prizeAmountCents)}</strong></p>
           <p>Grupo da loja: <strong>#{result.coupon.batchNumber}</strong></p>
           {result.coupon.drawnAt && <p>Sorteado em: {new Date(result.coupon.drawnAt).toLocaleString("pt-BR")}</p>}
           {result.coupon.redemptionDeadline && <p>Prazo do consumidor: <strong>{new Date(result.coupon.redemptionDeadline).toLocaleString("pt-BR")}</strong></p>}
