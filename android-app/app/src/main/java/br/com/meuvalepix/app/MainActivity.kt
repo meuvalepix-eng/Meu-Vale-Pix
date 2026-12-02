@@ -87,6 +87,9 @@ class MainActivity : ComponentActivity() {
         setContentView(R.layout.activity_main)
         printer = BluetoothPrinterManager(this)
         webView = findViewById(R.id.cashierWebView)
+        webView.isVerticalScrollBarEnabled = true
+        webView.isHorizontalScrollBarEnabled = false
+        webView.overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
         printerButton = findViewById(R.id.printerButton)
         configureWebView()
         printerButton.setOnClickListener { requestBluetoothPermissions(autoOpenMenu = true) }
