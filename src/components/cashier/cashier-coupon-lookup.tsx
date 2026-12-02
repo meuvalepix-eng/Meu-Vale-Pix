@@ -114,7 +114,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
   const streamRef = useRef<MediaStream | null>(null);
   const frameRef = useRef<number | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const printContextRef = useRef<{ requestId: string; couponCode: string; receiptCode: string } | null>(null);
+  const printContextRef = useRef<{ requestId: string; couponCode: string; receiptCode: string; copyLabel: "VIA DO CLIENTE" | "VIA DA LOJA" } | null>(null);
 
   function stopScanner() {
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
@@ -153,13 +153,13 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
           if (!response.ok) throw new Error("Não foi possível registrar o evento de impressão.");
         } catch {
           setPrintNotice(detail.success
-            ? "As duas vias foram enviadas, mas não foi possível registrar o evento de impressão no servidor."
+            ? printContext.copyLabel + " impressa, mas não foi possível registrar o evento no servidor."
             : "A impressão falhou e o registro da falha não foi confirmado pelo servidor. Confira a impressora antes de tentar novamente.");
           return;
         }
       }
       setPrintNotice(detail.success
-        ? "Duas vias enviadas à impressora e evento registrado."
+        ? printContext?.copyLabel + " enviada à impressora e evento registrado."
         : (detail.error ?? "Falha na impressão. Confira a impressora e tente reimprimir."));
     }
     window.addEventListener("mvp:receipt-print-result", onPrintResult);
@@ -204,7 +204,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
     const requestId = crypto.randomUUID();
     setPrintingReceipt(true);
     setPrintNotice("");
-    printContextRef.current = { requestId, couponCode: result!.coupon.code, receiptCode: receipt.receiptCode };
+    printContextRef.current = { requestId, couponCode: result!.coupon.code, receiptCode: receipt.receiptCode, copyLabel };
     setPrintRequestId(requestId);
     try {
       bridge.imprimirReciboJson(JSON.stringify({
