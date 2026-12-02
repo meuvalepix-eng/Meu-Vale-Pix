@@ -315,9 +315,14 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
       setNotice(body.message ?? "Solicitação registrada. Aguarde a confirmação do provedor Pix.");
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : "Falha ao solicitar o resgate.";
-      // Reload the persisted payout after a definitive provider rejection so the
-      // cashier sees the exact reason and only retries after the server marks it FAILED.
+      // Best-effort API reconciliation after a failed create request. This repairs
+      // a durable REJECTED attempt immediately, without waiting for an Asaas webhook.
+      // The refresh endpoint never creates a transfer; it only reconciles provider state.
       try {
+        await fetch(
+          "/api/cashier/coupons/" + encodeURIComponent(result.coupon.code) + "/payout/refresh",
+          { method: "POST" },
+        ).catch(() => null);
         const refresh = await fetch("/api/cashier/coupons/" + encodeURIComponent(result.coupon.code), { cache: "no-store" });
         if (refresh.ok) {
           const latest = await refresh.json() as CouponLookup;
