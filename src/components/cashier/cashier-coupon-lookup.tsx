@@ -249,8 +249,17 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
   useEffect(() => {
     if (!pendingAutoPrintCoupon) return;
     let active = true;
+    let checking = false;
     const refreshStatus = async () => {
+      if (checking) return;
+      checking = true;
       try {
+        // Reconcile against Asaas automatically; a local DB read alone cannot
+        // discover a transfer whose webhook was delayed or not delivered.
+        await fetch(
+          "/api/cashier/coupons/" + encodeURIComponent(pendingAutoPrintCoupon) + "/payout/refresh",
+          { method: "POST", headers: { "content-type": "application/json" }, body: "{}" },
+        ).catch(() => null);
         const response = await fetch("/api/cashier/coupons/" + encodeURIComponent(pendingAutoPrintCoupon), { cache: "no-store" });
         if (!response.ok) return;
         const body = await response.json() as CouponLookup;
@@ -261,10 +270,13 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
           setPendingAutoPrintCoupon(null);
         }
       } catch {
-        // Keep polling; a transient network error must not change the payment state.
+        // Keep polling; transient network failures must not change payment state.
+      } finally {
+        checking = false;
       }
     };
-    const interval = window.setInterval(() => void refreshStatus(), 4_000);
+    void refreshStatus();
+    const interval = window.setInterval(() => void refreshStatus(), 15_000);
     return () => {
       active = false;
       window.clearInterval(interval);
