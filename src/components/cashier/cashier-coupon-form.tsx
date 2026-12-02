@@ -168,7 +168,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
           </div>
           <div className="cashier-terminal-keypad" aria-label="Teclado numérico">
             {["1","2","3","4","5","6","7","8","9","back","0","clear"].map((key) => (
-              <button key={key} type="button" className={key === "back" ? "is-utility" : ""} onClick={() => appendKey(key)} disabled={submitting} aria-label={key === "back" ? "Apagar último dígito" : key === "clear" ? "Limpar valor" : undefined}>
+              <button key={key} type="button" className={key === "back" ? "is-utility" : key === "clear" ? "is-utility is-clear" : ""} onClick={() => appendKey(key)} disabled={submitting} aria-label={key === "back" ? "Apagar último dígito" : key === "clear" ? "Limpar valor" : undefined}>
                 {key === "back" ? "⌫" : key === "clear" ? "LIMPAR" : key}
               </button>
             ))}
