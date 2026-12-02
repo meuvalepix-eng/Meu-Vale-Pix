@@ -9,8 +9,8 @@
     <application
         android:allowBackup="false"
         android:label="MEU VALE PIX"
-        android:icon="@drawable/ic_launcher"
-        android:roundIcon="@drawable/ic_launcher"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="false"
         android:theme="@style/AppTheme">
         <activity

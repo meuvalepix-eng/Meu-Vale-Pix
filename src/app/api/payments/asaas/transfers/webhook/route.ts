@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
         payout: {
           include: {
             store: { select: { name: true } },
-            coupon: { select: { status: true, publicCode: true, batch: { select: { sequenceNumber: true } } } },
+            coupon: { select: { status: true, publicCode: true, purchaseAmountCents: true, batch: { select: { sequenceNumber: true } } } },
           },
         },
       },
@@ -179,6 +179,7 @@ export async function POST(request: NextRequest) {
           status: "PAID",
           storeName: payout.store.name,
           couponCode: payout.coupon.publicCode,
+          purchaseAmountCents: payout.coupon.purchaseAmountCents,
           batchNumber: payout.coupon.batch.sequenceNumber,
           amountCents: attempt.amountCents,
           operationKind: payout.kind,

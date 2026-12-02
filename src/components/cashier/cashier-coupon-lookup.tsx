@@ -256,7 +256,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
         if (!active || body.coupon.code !== pendingAutoPrintCoupon) return;
         setResult(body);
         if (body.redemption.payout?.status === "FAILED" ||
-            (body.redemption.payout?.status === "PAID" && !body.redemption.payout.receipt)) {
+            (body.redemption.payout?.status === "PAID" && body.redemption.payout.receipt)) {
           setPendingAutoPrintCoupon(null);
         }
       } catch {
@@ -269,24 +269,6 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
       window.clearInterval(interval);
     };
   }, [pendingAutoPrintCoupon]);
-
-  useEffect(() => {
-    const payout = result?.redemption.payout;
-    const receipt = payout?.receipt;
-    if (!result || pendingAutoPrintCoupon !== result.coupon.code || payout?.status !== "PAID" || !receipt) return;
-    const bridge = (window as Window & { AndroidPrinter?: unknown }).AndroidPrinter;
-    if (!bridge) {
-      window.setTimeout(() => {
-        setPrintNotice("Pagamento confirmado. A impressão física está disponível somente no APK Meu Vale Pix com impressora térmica configurada.");
-        setPendingAutoPrintCoupon(null);
-      }, 0);
-      return;
-    }
-    window.setTimeout(() => {
-      setPendingAutoPrintCoupon(null);
-      printConfirmedReceipt();
-    }, 0);
-  }, [result, pendingAutoPrintCoupon, printConfirmedReceipt]);
 
   async function confirmRedemption() {
     if (!result || !selectedMethod) return;
@@ -391,11 +373,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
     }
   }
 
-  useEffect(() => {
-    if (!onHome || result?.redemption.payout?.status !== "PAID" || pendingAutoPrintCoupon || printingReceipt) return;
-    const timeout = window.setTimeout(onHome, 3_500);
-    return () => window.clearTimeout(timeout);
-  }, [onHome, result?.redemption.payout?.status, pendingAutoPrintCoupon, printingReceipt]);
+  // A tela de confirmação permanece visível até o operador concluir ou voltar manualmente.
 
   const statusLabel: Record<string, string> = {
     ACTIVE: "Aguardando sorteio",
@@ -463,7 +441,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
               <p>{result.redemption.payout.receipt.snapshot.description ?? "Pagamento Pix confirmado."}</p>
               <p>O recibo contém duas vias identificadas: cliente e loja.</p>
             </div>
-            {isApk && <button type="button" disabled={printingReceipt} onClick={printConfirmedReceipt}>{printingReceipt ? "Imprimindo duas vias…" : "Imprimir / reimprimir duas vias"}</button>}
+            {isApk && <button type="button" disabled={printingReceipt} onClick={printConfirmedReceipt}>{printingReceipt ? "IMPRIMINDO DUAS VIAS…" : "IMPRIMIR DUAS VIAS"}</button>}
           </>}
           {result.redemption.payout?.status === "PAID" && !result.redemption.payout.receipt && <p className="note-inline">Pagamento confirmado.</p>}
           {result.redemption.payout?.status === "PAID" && onHome && <button type="button" className="cashier-terminal-primary" onClick={onHome}>CONCLUIR</button>}

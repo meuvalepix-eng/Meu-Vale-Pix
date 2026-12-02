@@ -3,16 +3,27 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Reuse the approved brand favicon as the Android launcher icon.
+// Keeping the source in public/images/brand avoids a second, divergent logo asset.
+val generateBrandLauncherIcon by tasks.registering(Copy::class) {
+    val brandIcon = rootProject.projectDir.parentFile.resolve("public/images/brand/favicon.png")
+    from(brandIcon)
+    into(layout.buildDirectory.dir("generated/res/brandIcon/mipmap-nodpi"))
+    rename { "ic_launcher.png" }
+}
+
 android {
     namespace = "br.com.meuvalepix.app"
     compileSdk = 35
+
+    sourceSets.getByName("main").res.srcDir(layout.buildDirectory.dir("generated/res/brandIcon"))
 
     defaultConfig {
         applicationId = "br.com.meuvalepix.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 10
-        versionName = "1.8.0"
+        versionCode = 11
+        versionName = "1.9.0"
     }
 
     compileOptions {
@@ -20,6 +31,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(generateBrandLauncherIcon)
 }
 
 dependencies {
