@@ -269,15 +269,20 @@ export async function startCouponPixPayout(input: {
     const status = error && typeof error === "object" && "status" in error
       ? Number((error as { status?: unknown }).status)
       : 0;
+    const providerCode = error && typeof error === "object" && "providerCode" in error
+      && typeof (error as { providerCode?: unknown }).providerCode === "string"
+      ? (error as { providerCode: string }).providerCode
+      : "";
     const providerMessage = error && typeof error === "object" && "providerMessage" in error
       && typeof (error as { providerMessage?: unknown }).providerMessage === "string"
       ? (error as { providerMessage: string }).providerMessage.slice(0, 500)
       : "";
-    // A normal 4xx validation/business rejection means Asaas refused the POST.
-    // Timeouts, rate limits, conflicts and server errors remain ambiguous and
-    // must stay reserved for API reconciliation; never resend them automatically.
-    const definitiveRejection = status >= 400 && status < 500
-      && ![408, 409, 425, 429].includes(status);
+    // Asaas uses invalid_action for definitive business refusals such as
+    // insufficient balance. Other ordinary 4xx validation/business responses
+    // are also definitive; timeouts, throttling, conflicts and 5xx stay
+    // ambiguous and reserved for API reconciliation.
+    const definitiveRejection = providerCode === "invalid_action"
+      || (status >= 400 && status < 500 && ![408, 409, 425, 429].includes(status));
     if (definitiveRejection) {
       const reason = providerMessage || ("Asaas recusou a transferência (HTTP " + status + ").");
       try {
@@ -318,6 +323,7 @@ export async function startCouponPixPayout(input: {
                 attemptNumber: reserved.attempt.attemptNumber,
                 provider: "ASAAS",
                 httpStatus: status,
+                providerCode: providerCode || null,
                 reason,
                 transferCreated: false,
               },
