@@ -150,6 +150,16 @@ export async function POST(request: NextRequest, context: RouteContext) {
             orderBy: { attemptNumber: "desc" },
             select: { id: true },
           });
+          if (latest?.id !== attempt.id) return false;
+          const payoutUpdated = await tx.couponPayout.updateMany({
+            where: { id: payout.id, status: { in: ["PROCESSING", "UNKNOWN"] }, providerTransferId: null },
+            data: {
+              status: "FAILED",
+              providerStatus: "NOT_CREATED_CONFIRMED",
+              providerFailureReason: "Duas consultas à API do Asaas, separadas por pelo menos 5 minutos, não localizaram a transferência.",
+            },
+          });
+          if (payoutUpdated.count !== 1) return false;
           const updated = await tx.couponPayoutTransferAttempt.updateMany({
             where: {
               id: attempt.id,
@@ -164,16 +174,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
               lastReconciledAt: now,
             },
           });
-          if (updated.count !== 1 || latest?.id !== attempt.id) return false;
-          const payoutUpdated = await tx.couponPayout.updateMany({
-            where: { id: payout.id, status: { in: ["PROCESSING", "UNKNOWN"] }, providerTransferId: null },
-            data: {
-              status: "FAILED",
-              providerStatus: "NOT_CREATED_CONFIRMED",
-              providerFailureReason: "Duas consultas à API do Asaas, separadas por pelo menos 5 minutos, não localizaram a transferência.",
-            },
-          });
-          if (payoutUpdated.count !== 1) return false;
+          if (updated.count !== 1) throw new Error("COUPON_PAYOUT_RECONCILIATION_CONFLICT");
           await tx.auditEvent.create({
             data: {
               action: "COUPON_PAYOUT_NOT_CREATED_CONFIRMED",
@@ -252,7 +253,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
       outcome: result.outcome ?? "UPDATED",
       message: "A situação foi consultada diretamente na API do Asaas. Nenhuma nova transferência foi criada.",
     }, { headers });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === "COUPON_PAYOUT_RECONCILIATION_CONFLICT") {
+      return NextResponse.json({
+        error: "A solicitação mudou durante a conferência. Nenhuma nova tentativa foi liberada; atualize a situação novamente.",
+      }, { status: 409, headers });
+    }
     return NextResponse.json({ error: "Não foi possível consultar a API do Asaas agora. A solicitação original foi preservada e nenhum novo Pix foi enviado." }, { status: 502, headers });
   }
 }
