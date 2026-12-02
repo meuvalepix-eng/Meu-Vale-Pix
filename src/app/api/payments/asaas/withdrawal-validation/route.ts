@@ -80,15 +80,12 @@ export async function POST(request: NextRequest) {
     });
 
     if (!attempt || !attempt.pixKeyCiphertext || !attempt.pixKeyType) {
-      await authPrisma.auditEvent.create({
-        data: {
-          action: "ASAAS_WITHDRAWAL_VALIDATION_REFUSED",
-          entityType: "AsaasTransfer",
-          entityId: transfer.id,
-          metadata: { reason: "TRANSFER_NOT_REGISTERED", provider: "ASAAS" },
-        },
-      });
-      return reply("REFUSED", "Transferência não localizada no registro interno.");
+      // The create response and this callback can race. Ask Asaas to retry
+      // instead of authorizing an unlinked transfer or rejecting a valid one.
+      return NextResponse.json(
+        { error: "A transferência ainda não foi vinculada à tentativa interna." },
+        { status: 503, headers: { "Cache-Control": "no-store" } },
+      );
     }
 
     const destination = transfer.bankAccount?.pixAddressKey;
@@ -168,8 +165,11 @@ export async function POST(request: NextRequest) {
 
     return reply("APPROVED");
   } catch {
-    // Fail closed: Asaas will retry the validation request; never approve an
-    // operation when its persisted destination or amount cannot be verified.
-    return reply("REFUSED", "Não foi possível validar a transferência com segurança.");
+    // A transient database/decryption failure is not a business refusal.
+    // Return a retryable server error and never approve without verification.
+    return NextResponse.json(
+      { error: "Falha temporária ao validar a transferência." },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
   }
 }
