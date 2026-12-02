@@ -5674,8 +5674,9 @@ html.is-apk:has(.cashier-workspace-app) body {
   min-height: clamp(70px, 10vh, 112px);
   height: clamp(70px, 10vh, 112px);
   padding: 8px 14px;
-  font-size: clamp(2rem, 6.5vh, 3.3rem);
-  line-height: 1.1;
+  font-size: clamp(2.5rem, 7.5vh, 3rem);
+  font-weight: 900;
+  line-height: 1.05;
   text-align: center;
 }
 
