@@ -5402,3 +5402,32 @@ html.is-apk:has(.cashier-workspace-app) body {
   .store-summary-tile span{font-size:.73rem}
   .store-summary-tile strong{font-size:.98rem}
 }
+
+
+/* Teclado da maquininha: impede que "LIMPAR" ultrapasse a tecla em telas estreitas. */
+.cashier-workspace-app,
+.cashier-workspace-app .cashier-terminal-sale {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+.cashier-workspace-app {
+  overflow-x: hidden;
+}
+.cashier-workspace-app .cashier-terminal-keypad {
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.cashier-workspace-app .cashier-terminal-keypad button {
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+.cashier-workspace-app .cashier-terminal-keypad button.is-clear {
+  font-size: clamp(.82rem, 3.5vw, 1.15rem);
+  letter-spacing: 0;
+  overflow: hidden;
+  text-overflow: clip;
+}
