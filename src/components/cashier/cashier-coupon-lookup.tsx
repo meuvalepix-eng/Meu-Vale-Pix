@@ -78,18 +78,17 @@ function couponCodeFromQr(value: string): string | null {
 }
 
 function couponCodeFromInput(value: string): string | null {
-  const cleaned = value.replace(/[\\u200B-\\u200D\\uFEFF]/g, "").trim();
-  const compact = cleaned.replace(/\\s+/g, "");
+  const cleaned = value.replace(/[\u200B-\u200D\uFEFF]/g, "").trim();
+  const compact = cleaned.replace(/\s+/g, "");
   const direct = compact.match(/^[A-Za-z0-9_-]{24}$/)?.[0];
   if (direct) return direct;
   try {
     const url = new URL(cleaned);
-    return url.pathname.match(/^\\/cupom\\/([A-Za-z0-9_-]{24})\\/?$/)?.[1] ?? null;
+    return url.pathname.match(/^\/cupom\/([A-Za-z0-9_-]{24})\/?$/)?.[1] ?? null;
   } catch {
     return null;
   }
 }
-
 export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
   const [code, setCode] = useState("");
   const [result, setResult] = useState<CouponLookup | null>(null);
