@@ -77,7 +77,48 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
 
     if (!attempt.providerTransferId && !payout.providerTransferId
-      && (attempt.providerStatus === "REJECTED" || attempt.providerStatus === "NOT_CREATED_CONFIRMED")) {
+      && (attempt.providerStatus === "REJECTED" || attempt.providerStatus === "NOT_CREATED_CONFIRMED")
+      && ["PROCESSING", "UNKNOWN", "FAILED"].includes(payout.status)
+      && ["PROCESSING", "UNKNOWN", "FAILED"].includes(attempt.status)) {
+      // Repair legacy partial states left by older code: an explicit provider
+      // rejection is definitive even if the aggregate payout stayed PROCESSING.
+      if (payout.status !== "FAILED" || attempt.status !== "FAILED") {
+        const recovered = await authPrisma.$transaction(async (tx) => {
+          const latest = await tx.couponPayoutTransferAttempt.findFirst({
+            where: { payoutId: payout.id },
+            orderBy: { attemptNumber: "desc" },
+            select: { id: true },
+          });
+          if (latest?.id !== attempt.id) return false;
+          const reason = attempt.providerFailureReason
+            ?? "O Asaas confirmou que a transferência anterior não foi criada.";
+          const payoutUpdated = await tx.couponPayout.updateMany({
+            where: { id: payout.id, status: { in: ["PROCESSING", "UNKNOWN", "FAILED"] }, providerTransferId: null },
+            data: { status: "FAILED", providerStatus: attempt.providerStatus, providerFailureReason: reason },
+          });
+          const attemptUpdated = await tx.couponPayoutTransferAttempt.updateMany({
+            where: { id: attempt.id, status: { in: ["PROCESSING", "UNKNOWN", "FAILED"] }, providerTransferId: null },
+            data: { status: "FAILED", providerStatus: attempt.providerStatus, providerFailureReason: reason },
+          });
+          if (payoutUpdated.count !== 1 || attemptUpdated.count !== 1) {
+            throw new Error("COUPON_PAYOUT_REJECTION_RECOVERY_CONFLICT");
+          }
+          await tx.auditEvent.create({
+            data: {
+              action: "COUPON_PAYOUT_REJECTION_STATE_RECOVERED",
+              entityType: "CouponPayoutTransferAttempt",
+              entityId: attempt.id,
+              metadata: { payoutId: payout.id, provider: "ASAAS", providerStatus: attempt.providerStatus, source: "CASHIER_API_REFRESH" },
+            },
+          });
+          return true;
+        });
+        if (!recovered) {
+          return NextResponse.json({
+            error: "A solicitação mudou durante a recuperação. Nenhuma nova tentativa foi liberada; atualize novamente.",
+          }, { status: 409, headers });
+        }
+      }
       return NextResponse.json({
         refreshed: true,
         outcome: "FAILED",
@@ -254,7 +295,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       message: "A situação foi consultada diretamente na API do Asaas. Nenhuma nova transferência foi criada.",
     }, { headers });
   } catch (error) {
-    if (error instanceof Error && error.message === "COUPON_PAYOUT_RECONCILIATION_CONFLICT") {
+    if (error instanceof Error && ["COUPON_PAYOUT_RECONCILIATION_CONFLICT", "COUPON_PAYOUT_REJECTION_RECOVERY_CONFLICT"].includes(error.message)) {
       return NextResponse.json({
         error: "A solicitação mudou durante a conferência. Nenhuma nova tentativa foi liberada; atualize a situação novamente.",
       }, { status: 409, headers });
