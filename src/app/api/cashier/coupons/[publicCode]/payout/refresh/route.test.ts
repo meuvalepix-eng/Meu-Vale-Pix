@@ -122,6 +122,35 @@ describe("cashier payout API reconciliation", () => {
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
+  it("repairs a legacy PROCESSING payout when its latest attempt was explicitly rejected", async () => {
+    mocks.findCoupon.mockResolvedValueOnce({
+      payout: {
+        id: "payout-1", status: "PROCESSING", providerStatus: "RETRY_REQUESTED",
+        providerFailureReason: null,
+        externalReference: "stable-payout-reference", providerTransferId: null,
+        transferAttempts: [payoutAttempt({
+          status: "PROCESSING",
+          providerStatus: "REJECTED",
+          providerFailureReason: "Saldo insuficiente para realizar a transferência.",
+        })],
+      },
+    });
+    const response = await POST(request(), { params: Promise.resolve({ publicCode }) });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ outcome: "FAILED" });
+    expect(mocks.transaction).toHaveBeenCalledTimes(1);
+    expect(mocks.payoutUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ status: { in: ["PROCESSING", "UNKNOWN", "FAILED"] }, providerTransferId: null }),
+      data: expect.objectContaining({ status: "FAILED", providerStatus: "REJECTED" }),
+    }));
+    expect(mocks.attemptUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ status: { in: ["PROCESSING", "UNKNOWN", "FAILED"] }, providerTransferId: null }),
+      data: expect.objectContaining({ status: "FAILED", providerStatus: "REJECTED" }),
+    }));
+    expect(mocks.findTransfers).not.toHaveBeenCalled();
+    expect(mocks.processWebhook).not.toHaveBeenCalled();
+  });
+
   it("does not send another Pix when the first API lookup finds no transfer", async () => {
     const response = await POST(request(), { params: Promise.resolve({ publicCode }) });
     expect(response.status).toBe(200);
