@@ -5798,8 +5798,8 @@ html.is-apk:has(.cashier-workspace-app) body {
 .cashier-workspace-app .cashier-terminal-sale.has-issued-coupon .cashier-coupon-ticket {
   box-sizing: border-box;
   flex: 0 0 auto;
-  width: min(100%, 280px);
-  max-width: 280px;
+  width: min(100%, 350px);
+  max-width: 350px;
   gap: 4px;
   margin: 0 auto 4px;
   padding: 8px 10px;
@@ -5826,9 +5826,9 @@ html.is-apk:has(.cashier-workspace-app) body {
 }
 
 .cashier-workspace-app .cashier-terminal-sale.has-issued-coupon .cashier-coupon-ticket .cashier-coupon-ticket-message {
-  max-width: 250px;
-  font-size: .7rem;
-  line-height: 1.12;
+  max-width: 100%;
+  font-size: .875rem;
+  line-height: 1.15;
 }
 
 .cashier-workspace-app .cashier-terminal-sale.has-issued-coupon .cashier-coupon-actions {
