@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
@@ -123,8 +124,10 @@ class MainActivity : ComponentActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 view?.evaluateJavascript("document.documentElement.classList.add('is-apk','is-android');", null)
-                val pagePath = runCatching { url?.let { Uri.parse(it).path } }.getOrNull()
-                printerButton.visibility = if (pagePath == "/cashier-app-login") View.VISIBLE else View.GONE
+                val pageUri = runCatching { url?.let { Uri.parse(it) } }.getOrNull()
+                val pagePath = pageUri?.path
+                val isCashierWorkspace = pagePath == "/cashier" && pageUri.getQueryParameter("app") == "1"
+                printerButton.visibility = if (pagePath == "/cashier-app-login" || isCashierWorkspace) View.VISIBLE else View.GONE
                 view?.evaluateJavascript("""
                     (function () {
                       function allowed(value) {
@@ -266,6 +269,7 @@ class MainActivity : ComponentActivity() {
 
     private fun showPrinterMenu() {
         val options = arrayOf(
+            "Emparelhar nova impressora",
             "Selecionar impressora pareada",
             "Ver status da impressora"
         )
@@ -273,8 +277,13 @@ class MainActivity : ComponentActivity() {
             .setTitle("Impressora Bluetooth")
             .setItems(options) { _, index ->
                 when (index) {
-                    0 -> showPrinterPicker()
-                    1 -> toast(printer.savedPrinterName()?.let { "Impressora: $it" }
+                    0 -> {
+                        toast("Nas configurações Bluetooth, selecione a impressora. Depois volte aqui para conectá-la.")
+                        runCatching { startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
+                            .onFailure { toast("Não foi possível abrir as configurações Bluetooth.") }
+                    }
+                    1 -> showPrinterPicker()
+                    2 -> toast(printer.savedPrinterName()?.let { "Impressora: $it" }
                         ?: "Nenhuma impressora selecionada.")
                 }
             }
