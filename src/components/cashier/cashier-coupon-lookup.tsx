@@ -272,21 +272,11 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
 
   useEffect(() => {
     const payout = result?.redemption.payout;
-    const receipt = payout?.receipt;
-    if (!result || pendingAutoPrintCoupon !== result.coupon.code || payout?.status !== "PAID" || !receipt) return;
-    const bridge = (window as Window & { AndroidPrinter?: unknown }).AndroidPrinter;
-    if (!bridge) {
-      window.setTimeout(() => {
-        setPrintNotice("Pagamento confirmado. A impressão física está disponível somente no APK Meu Vale Pix com impressora térmica configurada.");
-        setPendingAutoPrintCoupon(null);
-      }, 0);
-      return;
-    }
-    window.setTimeout(() => {
+    if (result && pendingAutoPrintCoupon === result.coupon.code && payout?.status === "PAID" && payout.receipt) {
+      // Pagamento confirmado: mantém o comprovante disponível e aguarda o operador pedir a impressão.
       setPendingAutoPrintCoupon(null);
-      printConfirmedReceipt();
-    }, 0);
-  }, [result, pendingAutoPrintCoupon, printConfirmedReceipt]);
+    }
+  }, [result, pendingAutoPrintCoupon]);
 
   async function confirmRedemption() {
     if (!result || !selectedMethod) return;
@@ -459,7 +449,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
               <p>{result.redemption.payout.receipt.snapshot.description ?? "Pagamento Pix confirmado."}</p>
               <p>O recibo contém duas vias identificadas: cliente e loja.</p>
             </div>
-            {isApk && <button type="button" disabled={printingReceipt} onClick={printConfirmedReceipt}>{printingReceipt ? "Imprimindo duas vias…" : "Imprimir / reimprimir duas vias"}</button>}
+            {isApk && <button type="button" disabled={printingReceipt} onClick={printConfirmedReceipt}>{printingReceipt ? "IMPRIMINDO DUAS VIAS…" : "IMPRIMIR DUAS VIAS"}</button>}
           </>}
           {result.redemption.payout?.status === "PAID" && !result.redemption.payout.receipt && <p className="note-inline">Pagamento confirmado.</p>}
           {result.redemption.payout?.status === "PAID" && onHome && <button type="button" className="cashier-terminal-primary" onClick={onHome}>CONCLUIR</button>}
