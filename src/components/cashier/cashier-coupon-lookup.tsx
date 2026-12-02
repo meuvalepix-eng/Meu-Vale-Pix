@@ -265,8 +265,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
         const body = await response.json() as CouponLookup;
         if (!active || body.coupon.code !== pendingAutoPrintCoupon) return;
         setResult(body);
-        if (body.redemption.payout?.status === "FAILED" ||
-            (body.redemption.payout?.status === "PAID" && body.redemption.payout.receipt)) {
+        if (body.redemption.payout?.status === "FAILED") {
           setPendingAutoPrintCoupon(null);
         }
       } catch {
@@ -282,6 +281,20 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
       window.clearInterval(interval);
     };
   }, [pendingAutoPrintCoupon]);
+
+  // Print exactly once automatically after the server confirms PAID and creates
+  // the immutable receipt. Browser sessions never invoke the Android printer.
+  const autoPrintedReceiptRef = useRef<string | null>(null);
+  useEffect(() => {
+    const receipt = result?.redemption.payout?.receipt;
+    if (!isApk || !pendingAutoPrintCoupon || !receipt
+      || result?.coupon.code !== pendingAutoPrintCoupon
+      || result.redemption.payout?.status !== "PAID"
+      || autoPrintedReceiptRef.current === receipt.receiptCode) return;
+    autoPrintedReceiptRef.current = receipt.receiptCode;
+    printConfirmedReceipt();
+    setPendingAutoPrintCoupon(null);
+  }, [isApk, pendingAutoPrintCoupon, result, printConfirmedReceipt]);
 
   async function confirmRedemption() {
     if (!result || !selectedMethod) return;
