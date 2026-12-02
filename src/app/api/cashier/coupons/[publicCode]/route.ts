@@ -77,7 +77,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         batchCompletedAt: coupon.batch.completedAt?.toISOString() ?? null,
       },
       redemption: {
-        available: withinCustomerWindow && !coupon.payout,
+        available: withinCustomerWindow && (!coupon.payout || (coupon.payout.kind === "CUSTOMER_REDEMPTION" && coupon.payout.status === "FAILED")),
         storePix: {
           available: Boolean(storePixKey?.validatedAt),
           destinationMasked: storePixKey?.validatedAt ? storePixKey.keyMasked : null,
