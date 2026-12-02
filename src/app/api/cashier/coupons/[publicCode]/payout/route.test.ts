@@ -85,6 +85,17 @@ describe("cashier coupon payout route", () => {
     });
   });
 
+  it("returns a recoverable provider rejection with the Asaas reason", async () => {
+    mocks.startPayout.mockRejectedValueOnce(new Error("COUPON_PAYOUT_PROVIDER_REJECTED"));
+    const response = await POST(request({ method: "GOODS" }), {
+      params: Promise.resolve({ publicCode: "abcdefghijklmnopqrstuvwx" }),
+    });
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({
+      error: "O Asaas recusou a transferência. A falha foi registrada e nenhum Pix foi criado. Atualize a situação e confira o saldo antes de tentar novamente.",
+    });
+  });
+
   it("rejects requests without same-origin protection", async () => {
     const response = await POST(request({ method: "GOODS" }, "https://attacker.example"), {
       params: Promise.resolve({ publicCode: "abcdefghijklmnopqrstuvwx" }),
