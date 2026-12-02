@@ -286,12 +286,17 @@ export async function startCouponPixPayout(input: {
             where: { id: reserved.attempt.id, status: "PROCESSING", providerTransferId: null },
             data: { status: "FAILED", providerStatus: "REJECTED", providerFailureReason: reason },
           });
-          if (updated.count === 1) {
-            await tx.couponPayout.updateMany({
-              where: { id: reserved.payout.id, status: "PROCESSING", providerTransferId: null },
-              data: { status: "FAILED", providerStatus: "REJECTED", providerFailureReason: reason },
-            });
-            await tx.auditEvent.create({
+          if (updated.count !== 1) {
+            throw new Error("COUPON_PAYOUT_REJECTION_STATE_CONFLICT");
+          }
+          const payoutUpdated = await tx.couponPayout.updateMany({
+            where: { id: reserved.payout.id, status: "PROCESSING", providerTransferId: null },
+            data: { status: "FAILED", providerStatus: "REJECTED", providerFailureReason: reason },
+          });
+          if (payoutUpdated.count !== 1) {
+            throw new Error("COUPON_PAYOUT_REJECTION_STATE_CONFLICT");
+          }
+          await tx.auditEvent.create({
               data: {
                 action: "COUPON_PAYOUT_PROVIDER_REJECTED",
                 entityType: "CouponPayoutTransferAttempt",
