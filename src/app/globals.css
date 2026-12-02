@@ -5884,3 +5884,66 @@ html.is-apk .cashier-workspace-app .cashier-coupon-form .cashier-terminal-amount
   -webkit-text-size-adjust: none;
   text-size-adjust: none;
 }
+
+
+/* APK: consulta com leitura simples e rolagem natural da página inteira.
+   Evita o viewport travado que escondia o topo e exigia arrastar continuamente. */
+html.is-apk:has(.cashier-workspace-app),
+html.is-apk:has(.cashier-workspace-app) body {
+  height: auto !important;
+  min-height: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+html.is-apk:has(.cashier-workspace-app) body {
+  min-height: 100dvh !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: auto;
+}
+html.is-apk .cashier-workspace-app {
+  height: auto !important;
+  min-height: 100dvh !important;
+  max-height: none !important;
+  overflow: visible !important;
+  justify-content: flex-start !important;
+  padding-top: max(6px, env(safe-area-inset-top)) !important;
+  padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  gap: 8px !important;
+}
+html.is-apk .cashier-workspace-app .cashier-workspace-header {
+  min-height: 54px !important;
+  padding: 2px 0 6px !important;
+}
+html.is-apk .cashier-workspace-app .cashier-workspace-brand {
+  width: min(180px, 48vw) !important;
+  max-height: 46px !important;
+}
+html.is-apk .cashier-workspace-app .cashier-terminal-lookup {
+  flex: 0 0 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  justify-content: flex-start !important;
+  padding: 10px !important;
+  gap: 8px !important;
+}
+html.is-apk .cashier-coupon-lookup-backbar {
+  margin: 0 auto 4px !important;
+}
+html.is-apk .cashier-terminal-back {
+  min-height: 44px !important;
+  min-width: 132px !important;
+  padding: 8px 16px !important;
+  font-size: .98rem !important;
+}
+html.is-apk .cashier-coupon-summary-simple {
+  gap: 12px !important;
+  margin: 8px 0 !important;
+  padding: 16px !important;
+  font-size: 1.08rem !important;
+}
+html.is-apk .cashier-workspace-app .cashier-workspace-footer {
+  flex: 0 0 auto !important;
+  min-height: 50px !important;
+}

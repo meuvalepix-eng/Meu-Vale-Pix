@@ -184,7 +184,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
       const body = await response.json();
       if (!response.ok) throw new Error(body.error ?? "Não foi possível consultar o cupom.");
       setResult(body as CouponLookup);
-      setNotice("Cupom localizado na loja desta maquininha.");
+      if ((body as CouponLookup).coupon.status === "WINNER") setNotice("Cupom premiado localizado.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha ao consultar o cupom.");
     } finally { setLoading(false); }
@@ -429,16 +429,17 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
       {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
       {notice && <p role="status" className="note-inline">{notice}</p>}
       {result && <>
-        <article className="cashier-coupon-summary">
-          <strong>{getCouponStatusLabel(result.coupon)}</strong>
+        {result.coupon.status === "ACTIVE" && result.coupon.batchStatus === "DRAWN" ? (
+          <article className="cashier-coupon-summary cashier-coupon-summary-simple">
+            <strong>Cupom não premiado</strong>
+            <p>Cupom: <strong>{result.coupon.code}</strong></p>
+          </article>
+        ) : <article className="cashier-coupon-summary">
+          <strong>{getCouponStatusLabel(result.coupon) === "Premiado" ? "Cupom premiado" : getCouponStatusLabel(result.coupon)}</strong>
           <p>Cupom: <strong>{result.coupon.code}</strong></p>
-          <p>Valor da compra: <strong>{money(result.coupon.purchaseAmountCents)}</strong></p>
-          <p>Valor do prêmio: <strong>{result.coupon.prizeAmountCents === null ? "A calcular no fechamento do grupo" : money(result.coupon.prizeAmountCents)}</strong></p>
-          <p>Grupo da loja: <strong>#{result.coupon.batchNumber}</strong></p>
-          {result.coupon.drawnAt && <p>Sorteado em: {new Date(result.coupon.drawnAt).toLocaleString("pt-BR")}</p>}
-          {result.coupon.redemptionDeadline && <p>Prazo do consumidor: <strong>{new Date(result.coupon.redemptionDeadline).toLocaleString("pt-BR")}</strong></p>}
-          {result.redemption.payout && <p>Resgate: <strong>{result.redemption.payout.method === "GOODS" ? "Saque para a loja" : "Saque para o cliente"}</strong> · Situação: <strong>{result.redemption.payout.status === "PAID" ? "Pago" : result.redemption.payout.status === "FAILED" ? "Falha confirmada" : "Em processamento"}</strong>{result.redemption.payout.destinationMasked ? " · Destino " + result.redemption.payout.destinationMasked : ""}</p>}
-          {result.redemption.payout && result.redemption.payout.status !== "PAID" && <button type="button" disabled={loading} onClick={() => void refreshCoupon()}>{loading ? "Atualizando…" : "Atualizar situação do pagamento"}</button>}
+          {result.coupon.status === "WINNER" && <p>Valor do prêmio: <strong>{result.coupon.prizeAmountCents === null ? "A calcular" : money(result.coupon.prizeAmountCents)}</strong></p>}
+          {result.redemption.payout && <p>Resgate: <strong>{result.redemption.payout.method === "GOODS" ? "Transferência para a loja" : "Transferência para o cliente"}</strong> · <strong>{result.redemption.payout.status === "PAID" ? "Pago" : result.redemption.payout.status === "FAILED" ? "Falha confirmada" : "Em processamento"}</strong></p>}
+          {result.redemption.payout && result.redemption.payout.status !== "PAID" && <button type="button" disabled={loading} onClick={() => void refreshCoupon()}>{loading ? "Atualizando…" : "Atualizar pagamento"}</button>}
           {result.redemption.payout?.status === "PAID" && result.redemption.payout.receipt && <>
             <div className="cashier-coupon-receipt" aria-label="Comprovante de pagamento confirmado">
               <strong>Comprovante {result.redemption.payout.receipt.receiptCode}</strong>
@@ -506,7 +507,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
             </div>}
           </>}
         </article>
-        <p className="note-inline">A solicitação fica em processamento até o provedor confirmar a transferência. O cupom só será baixado após a confirmação e a conferência do destino Pix.</p>
+        {result.coupon.status === "WINNER" && <p className="note-inline">A solicitação fica em processamento até o provedor confirmar a transferência. O cupom só será baixado após a confirmação e a conferência do destino Pix.</p>}
       </>}
       </section>
     </>
