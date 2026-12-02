@@ -265,7 +265,8 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
         const body = await response.json() as CouponLookup;
         if (!active || body.coupon.code !== pendingAutoPrintCoupon) return;
         setResult(body);
-        if (body.redemption.payout?.status === "FAILED") {
+        if (body.redemption.payout?.status === "FAILED" ||
+            (body.redemption.payout?.status === "PAID" && body.redemption.payout.receipt)) {
           setPendingAutoPrintCoupon(null);
         }
       } catch {
