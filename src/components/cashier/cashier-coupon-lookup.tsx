@@ -27,6 +27,7 @@ type CouponLookup = {
       amountCents: number;
       destinationMasked: string | null;
       providerStatus: string | null;
+      providerFailureReason: string | null;
       requestedAt: string | null;
       paidAt: string | null;
       receipt: null | {
@@ -312,7 +313,28 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
       setPendingAutoPrintCoupon(result.coupon.code);
       setNotice(body.message ?? "Solicitação registrada. Aguarde a confirmação do provedor Pix.");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Falha ao solicitar o resgate.");
+      const message = reason instanceof Error ? reason.message : "Falha ao solicitar o resgate.";
+      // A definitive Asaas rejection is persisted by the server. Reload the
+      // coupon so the cashier immediately sees FAILED and can retry safely.
+      try {
+        const refresh = await fetch("/api/cashier/coupons/" + encodeURIComponent(result.coupon.code), { cache: "no-store" });
+        if (refresh.ok) {
+          const latest = await refresh.json() as CouponLookup;
+          setResult(latest);
+          if (latest.redemption.payout?.status === "FAILED") {
+            setNotice(latest.redemption.payout.providerFailureReason
+              ? "Solicitação recusada pelo Asaas: " + latest.redemption.payout.providerFailureReason
+              : "A transferência anterior falhou. Confira o saldo e tente novamente.");
+            setError("");
+          } else {
+            setError(message);
+          }
+        } else {
+          setError(message);
+        }
+      } catch {
+        setError(message);
+      }
     } finally {
       setSubmittingPayout(false);
     }
@@ -438,6 +460,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
           {result.coupon.drawnAt && <p>Sorteado em: {new Date(result.coupon.drawnAt).toLocaleString("pt-BR")}</p>}
           {result.coupon.redemptionDeadline && <p>Prazo do consumidor: <strong>{new Date(result.coupon.redemptionDeadline).toLocaleString("pt-BR")}</strong></p>}
           {result.redemption.payout && <p>Resgate: <strong>{result.redemption.payout.method === "GOODS" ? "Saque para a loja" : "Saque para o cliente"}</strong> · Situação: <strong>{result.redemption.payout.status === "PAID" ? "Pago" : result.redemption.payout.status === "FAILED" ? "Falha confirmada" : "Em processamento"}</strong>{result.redemption.payout.destinationMasked ? " · Destino " + result.redemption.payout.destinationMasked : ""}</p>}
+          {result.redemption.payout?.status === "FAILED" && result.redemption.payout.providerFailureReason && <p className="note-inline form-feedback-error">Motivo informado pelo Asaas: {result.redemption.payout.providerFailureReason}</p>}
           {result.redemption.payout && result.redemption.payout.status !== "PAID" && <button type="button" disabled={loading} onClick={() => void refreshCoupon()}>{loading ? "Atualizando…" : "Atualizar situação do pagamento"}</button>}
           {result.redemption.payout?.status === "PAID" && result.redemption.payout.receipt && <>
             <div className="cashier-coupon-receipt" aria-label="Comprovante de pagamento confirmado">
@@ -506,7 +529,9 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
             </div>}
           </>}
         </article>
-        <p className="note-inline">A solicitação fica em processamento até o provedor confirmar a transferência. O cupom só será baixado após a confirmação e a conferência do destino Pix.</p>
+        {result.redemption.payout?.status === "FAILED"
+          ? <p className="note-inline">A transferência anterior não foi concluída. Confira o saldo e o destino Pix; uma nova tentativa só fica disponível após a confirmação de que o Asaas não criou ou encerrou a transferência anterior.</p>
+          : <p className="note-inline">A solicitação fica em processamento até o provedor confirmar a transferência. O cupom só será baixado após a confirmação e a conferência do destino Pix.</p>}
       </>}
       </section>
     </>
