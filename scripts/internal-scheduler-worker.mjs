@@ -7,7 +7,8 @@ const maxFetchAttempts = 3;
 const jobs = [
   { name: "asaas-store-billing-reconciliation", path: "/api/internal/asaas/billing/reconcile", token: process.env.ASAAS_RECONCILIATION_TOKEN?.trim() },
   { name: "asaas-coupon-payout-reconciliation", path: "/api/internal/asaas/transfers/reconcile", token: process.env.ASAAS_RECONCILIATION_TOKEN?.trim() },
-  { name: "coupon-maintenance", path: "/api/internal/coupon-maintenance", token: process.env.ROUND_SCHEDULER_SECRET?.trim() },
+  // Keep this path aligned with src/app/api/internal/round-scheduler/route.ts.
+  { name: "coupon-maintenance", path: "/api/internal/round-scheduler", token: process.env.ROUND_SCHEDULER_SECRET?.trim() },
 ];
 
 const enabledJobs = jobs.filter((job) => {
@@ -66,7 +67,7 @@ async function runJob(job) {
       }
     } catch (error) {
       lastError = error;
-      if (attempt === maxFetchAttempts || (error instanceof Error && /^HTTP 4\d\d:/.test(error.message))) break;
+      if (attempt === maxFetchAttempts || (error instanceof Error && /^HTTP 4\\d\\d:/.test(error.message))) break;
     } finally {
       clearTimeout(timeout);
     }
