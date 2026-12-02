@@ -302,6 +302,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
             amountCents: body.payout.amountCents,
             destinationMasked: body.payout.destinationMasked,
             providerStatus: body.payout.providerStatus,
+            providerFailureReason: body.payout.providerFailureReason ?? null,
             requestedAt: body.payout.requestedAt,
             paidAt: null,
             receipt: null,
@@ -461,7 +462,9 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
           {result.coupon.redemptionDeadline && <p>Prazo do consumidor: <strong>{new Date(result.coupon.redemptionDeadline).toLocaleString("pt-BR")}</strong></p>}
           {result.redemption.payout && <p>Resgate: <strong>{result.redemption.payout.method === "GOODS" ? "Saque para a loja" : "Saque para o cliente"}</strong> · Situação: <strong>{result.redemption.payout.status === "PAID" ? "Pago" : result.redemption.payout.status === "FAILED" ? "Falha confirmada" : "Em processamento"}</strong>{result.redemption.payout.destinationMasked ? " · Destino " + result.redemption.payout.destinationMasked : ""}</p>}
           {result.redemption.payout?.status === "FAILED" && result.redemption.payout.providerFailureReason && <p className="note-inline form-feedback-error">Motivo informado pelo Asaas: {result.redemption.payout.providerFailureReason}</p>}
-          {result.redemption.payout && result.redemption.payout.status !== "PAID" && <button type="button" disabled={loading} onClick={() => void refreshCoupon()}>{loading ? "Atualizando…" : "Atualizar situação do pagamento"}</button>}
+          {result.redemption.payout?.status === "FAILED" && result.redemption.payout.providerFailureReason && <p role="alert" className="note-inline form-feedback-error">Motivo informado pelo Asaas: <strong>{result.redemption.payout.providerFailureReason}</strong></p>}
+          {result.redemption.payout && result.redemption.payout.status !== "PAID" && result.redemption.payout.status !== "FAILED" && <button type="button" disabled={loading} onClick={() => void refreshCoupon()}>{loading ? "Consultando Asaas…" : "Atualizar situação do pagamento"}</button>}
+          {result.redemption.payout?.status === "FAILED" && <button type="button" disabled={loading} onClick={() => void refreshCoupon()}>{loading ? "Consultando Asaas…" : "Conferir novamente no Asaas"}</button>}
           {result.redemption.payout?.status === "PAID" && result.redemption.payout.receipt && <>
             <div className="cashier-coupon-receipt" aria-label="Comprovante de pagamento confirmado">
               <strong>Comprovante {result.redemption.payout.receipt.receiptCode}</strong>
