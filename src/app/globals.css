@@ -5532,3 +5532,22 @@ html.is-apk:has(.cashier-workspace-app) body {
     min-height: 52px;
   }
 }
+
+
+/* Marca oficial visível no cabeçalho do app da maquininha. */
+.cashier-workspace-header .cashier-workspace-brand {
+  display: block;
+  width: min(170px, 58vw);
+  height: auto;
+  max-height: 42px;
+  object-fit: contain;
+  object-position: left center;
+  flex: 0 1 auto;
+}
+.cashier-workspace-header {
+  gap: 10px;
+  min-width: 0;
+}
+.cashier-workspace-header > button {
+  flex: 0 0 auto;
+}
