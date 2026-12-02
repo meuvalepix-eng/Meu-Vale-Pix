@@ -55,7 +55,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
             providerTransferId: true,
             transferAttempts: {
               orderBy: { attemptNumber: "desc" },
-              take: 1,
               select: {
                 id: true,
                 status: true,
@@ -94,10 +93,16 @@ export async function POST(request: NextRequest, context: RouteContext) {
         return NextResponse.json({ error: "A solicitação não possui data para conciliação. É necessária revisão administrativa." }, { status: 409, headers });
       }
 
-      const matches = await findAsaasTransfersByExternalReference({
+      const allMatches = await findAsaasTransfersByExternalReference({
         externalReference: attempt.externalReference,
         requestedAt: attempt.requestedAt,
       });
+      // externalReference is stable across retries. Exclude IDs already linked
+      // to older attempts before correlating a result with the latest attempt.
+      const knownTransferIds = new Set(payout.transferAttempts
+        .filter((row) => row.id !== attempt.id && row.providerTransferId)
+        .map((row) => row.providerTransferId as string));
+      const matches = allMatches.filter((row) => row.id && !knownTransferIds.has(row.id));
       if (matches.length > 1) {
         await authPrisma.$transaction(async (tx) => {
           await tx.couponPayoutTransferAttempt.updateMany({
