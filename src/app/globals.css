@@ -5770,9 +5770,13 @@ html.is-apk:has(.cashier-workspace-app) body {
     padding: 10px;
     gap: 6px;
   }
-  .cashier-workspace-app .cashier-terminal-amount {
-    min-height: 60px;
-    height: 60px;
+  .cashier-workspace-app .cashier-coupon-form .cashier-terminal-amount {
+    min-height: 72px;
+    height: 72px;
+    font-size: clamp(3rem, 7vh, 3.5rem) !important;
+    font-weight: 900;
+    line-height: 1;
+    padding: 6px 12px;
   }
   .cashier-workspace-app .cashier-terminal-primary,
   .cashier-workspace-app .cashier-terminal-scan {
