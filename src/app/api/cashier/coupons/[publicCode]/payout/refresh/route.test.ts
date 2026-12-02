@@ -126,6 +126,22 @@ describe("cashier payout API reconciliation", () => {
     expect(mocks.processWebhook).not.toHaveBeenCalled();
   });
 
+  it("does not release a payout if its aggregate state changed during reconciliation", async () => {
+    mocks.findCoupon.mockResolvedValueOnce({
+      payout: {
+        id: "payout-1", status: "PROCESSING", providerStatus: "NOT_FOUND_FIRST_CHECK",
+        providerFailureReason: null, externalReference: "stable-payout-reference",
+        providerTransferId: null,
+        transferAttempts: [payoutAttempt({ providerStatus: "NOT_FOUND_FIRST_CHECK", lastReconciledAt: oldCheck })],
+      },
+    });
+    mocks.payoutUpdateMany.mockResolvedValueOnce({ count: 0 });
+    const response = await POST(request(), { params: Promise.resolve({ publicCode }) });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ error: expect.stringContaining("Nenhuma nova tentativa foi liberada") });
+    expect(mocks.attemptUpdateMany).not.toHaveBeenCalled();
+  });
+
   it("recovers an existing transfer by exact external reference and sends it to canonical processing", async () => {
     mocks.findTransfers.mockResolvedValueOnce([{
       id: "asaas-transfer-1", externalReference: "stable-payout-reference",
