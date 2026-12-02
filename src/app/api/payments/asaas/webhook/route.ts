@@ -30,7 +30,7 @@ function tokenMatches(received: string | null, expected: string) {
  * This handler never issues coupons, closes batches, or starts payouts.
  */
 export async function POST(request: NextRequest) {
-  const token = process.env.ASAAS_WEBHOOK_TOKEN?.trim();
+  const token = process.env.ASAAS_PIX_ENTRY_WEBHOOK_TOKEN?.trim();
   if (!token || token.length < 32) return response({ error: "Webhook não configurado." }, 503);
   if (!tokenMatches(request.headers.get("asaas-access-token"), token)) {
     return response({ error: "Autenticação inválida." }, 401);

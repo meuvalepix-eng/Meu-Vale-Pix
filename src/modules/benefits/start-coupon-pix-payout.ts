@@ -269,52 +269,74 @@ export async function startCouponPixPayout(input: {
     const status = error && typeof error === "object" && "status" in error
       ? Number((error as { status?: unknown }).status)
       : 0;
+    const providerCode = error && typeof error === "object" && "providerCode" in error
+      && typeof (error as { providerCode?: unknown }).providerCode === "string"
+      ? (error as { providerCode: string }).providerCode
+      : "";
     const providerMessage = error && typeof error === "object" && "providerMessage" in error
       && typeof (error as { providerMessage?: unknown }).providerMessage === "string"
       ? (error as { providerMessage: string }).providerMessage.slice(0, 500)
       : "";
-    // A normal 4xx validation/business rejection means Asaas refused the POST.
-    // Timeouts, rate limits, conflicts and server errors remain ambiguous and
-    // must stay reserved for API reconciliation; never resend them automatically.
-    const definitiveRejection = status >= 400 && status < 500
-      && ![408, 409, 425, 429].includes(status);
+    // Asaas uses invalid_action for definitive business refusals such as
+    // insufficient balance. Other ordinary 4xx validation/business responses
+    // are also definitive; timeouts, throttling, conflicts and 5xx stay
+    // ambiguous and reserved for API reconciliation.
+    const definitiveRejection = providerCode === "invalid_action"
+      || (status >= 400 && status < 500 && ![408, 409, 425, 429].includes(status));
     if (definitiveRejection) {
       const reason = providerMessage || ("Asaas recusou a transferência (HTTP " + status + ").");
       try {
+        // Persist the provider's definitive rejection on the attempt first.
+        // If the aggregate payout update or audit write fails afterwards, the
+        // refresh endpoint can safely repair PROCESSING -> FAILED from this
+        // durable REJECTED attempt, without querying or waiting for a webhook.
+        const attemptUpdated = await authPrisma.couponPayoutTransferAttempt.updateMany({
+          where: { id: reserved.attempt.id, status: "PROCESSING", providerTransferId: null },
+          data: { status: "FAILED", providerStatus: "REJECTED", providerFailureReason: reason },
+        });
+        if (attemptUpdated.count !== 1) {
+          throw new Error("COUPON_PAYOUT_REJECTION_STATE_CONFLICT");
+        }
+
         await authPrisma.$transaction(async (tx) => {
-          const updated = await tx.couponPayoutTransferAttempt.updateMany({
-            where: { id: reserved.attempt.id, status: "PROCESSING", providerTransferId: null },
+          const payoutUpdated = await tx.couponPayout.updateMany({
+            where: { id: reserved.payout.id, status: "PROCESSING", providerTransferId: null },
             data: { status: "FAILED", providerStatus: "REJECTED", providerFailureReason: reason },
           });
-          if (updated.count === 1) {
-            await tx.couponPayout.updateMany({
-              where: { id: reserved.payout.id, status: "PROCESSING", providerTransferId: null },
-              data: { status: "FAILED", providerStatus: "REJECTED", providerFailureReason: reason },
+          if (payoutUpdated.count !== 1) {
+            const current = await tx.couponPayout.findUnique({
+              where: { id: reserved.payout.id },
+              select: { status: true, providerStatus: true, providerTransferId: true },
             });
-            await tx.auditEvent.create({
-              data: {
-                action: "COUPON_PAYOUT_PROVIDER_REJECTED",
-                entityType: "CouponPayoutTransferAttempt",
-                entityId: reserved.attempt.id,
-                metadata: {
-                  payoutId: reserved.payout.id,
-                  attemptNumber: reserved.attempt.attemptNumber,
-                  provider: "ASAAS",
-                  httpStatus: status,
-                  reason,
-                  transferCreated: false,
-                },
-              },
-            });
+            const alreadyRejected = current?.status === "FAILED"
+              && current.providerStatus === "REJECTED"
+              && !current.providerTransferId;
+            if (!alreadyRejected) throw new Error("COUPON_PAYOUT_REJECTION_STATE_CONFLICT");
           }
+          await tx.auditEvent.create({
+            data: {
+              action: "COUPON_PAYOUT_PROVIDER_REJECTED",
+              entityType: "CouponPayoutTransferAttempt",
+              entityId: reserved.attempt.id,
+              metadata: {
+                payoutId: reserved.payout.id,
+                attemptNumber: reserved.attempt.attemptNumber,
+                provider: "ASAAS",
+                httpStatus: status,
+                providerCode: providerCode || null,
+                reason,
+                transferCreated: false,
+              },
+            },
+          });
         }, { isolationLevel: "Serializable" });
         throw new Error("COUPON_PAYOUT_PROVIDER_REJECTED");
       } catch (persistError) {
         if (persistError instanceof Error && persistError.message === "COUPON_PAYOUT_PROVIDER_REJECTED") {
           throw persistError;
         }
-        // If persisting the rejection fails, preserve the original error and
-        // leave the reservation blocked rather than claiming a confirmed failure.
+        // The attempt already records REJECTED. Preserve the original provider
+        // error; the next explicit refresh repairs the aggregate payout state.
       }
     }
     throw error;

@@ -63,7 +63,7 @@ function request() {
 describe("cashier payout API reconciliation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubEnv("ASAAS_WEBHOOK_TOKEN", "w".repeat(40));
+    vi.stubEnv("ASAAS_PIX_EXIT_WEBHOOK_TOKEN", "w".repeat(40));
     mocks.getSessionUser.mockResolvedValue({
       id: "cashier-1", role: "CASHIER", status: "ACTIVE", mustChangePassword: false, storeId: "store-1",
     });
@@ -95,6 +95,60 @@ describe("cashier payout API reconciliation", () => {
       ok: true,
       json: async () => ({ received: true, outcome: "PROCESSING" }),
     });
+  });
+
+  it("releases an explicitly rejected Asaas transfer without waiting for webhook or API lookup", async () => {
+    mocks.findCoupon.mockResolvedValueOnce({
+      payout: {
+        id: "payout-1", status: "FAILED", providerStatus: "REJECTED",
+        providerFailureReason: "Saldo insuficiente para realizar a transferência.",
+        externalReference: "stable-payout-reference", providerTransferId: null,
+        transferAttempts: [payoutAttempt({
+          status: "FAILED",
+          providerStatus: "REJECTED",
+          providerFailureReason: "Saldo insuficiente para realizar a transferência.",
+        })],
+      },
+    });
+    const response = await POST(request(), { params: Promise.resolve({ publicCode }) });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      refreshed: true,
+      outcome: "FAILED",
+      message: expect.stringContaining("Saldo insuficiente"),
+    });
+    expect(mocks.findTransfers).not.toHaveBeenCalled();
+    expect(mocks.processWebhook).not.toHaveBeenCalled();
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it("repairs a PROCESSING payout when the rejection was saved on the attempt but aggregate persistence failed", async () => {
+    mocks.findCoupon.mockResolvedValueOnce({
+      payout: {
+        id: "payout-1", status: "PROCESSING", providerStatus: "RETRY_REQUESTED",
+        providerFailureReason: null,
+        externalReference: "stable-payout-reference", providerTransferId: null,
+        transferAttempts: [payoutAttempt({
+          status: "FAILED",
+          providerStatus: "REJECTED",
+          providerFailureReason: "Saldo insuficiente para realizar a transferência.",
+        })],
+      },
+    });
+    const response = await POST(request(), { params: Promise.resolve({ publicCode }) });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ outcome: "FAILED" });
+    expect(mocks.transaction).toHaveBeenCalledTimes(1);
+    expect(mocks.payoutUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ status: { in: ["PROCESSING", "UNKNOWN", "FAILED"] }, providerTransferId: null }),
+      data: expect.objectContaining({ status: "FAILED", providerStatus: "REJECTED" }),
+    }));
+    expect(mocks.attemptUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ status: { in: ["PROCESSING", "UNKNOWN", "FAILED"] }, providerTransferId: null }),
+      data: expect.objectContaining({ status: "FAILED", providerStatus: "REJECTED" }),
+    }));
+    expect(mocks.findTransfers).not.toHaveBeenCalled();
+    expect(mocks.processWebhook).not.toHaveBeenCalled();
   });
 
   it("does not send another Pix when the first API lookup finds no transfer", async () => {

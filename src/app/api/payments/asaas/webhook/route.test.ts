@@ -24,7 +24,7 @@ import { POST } from "./route";
 describe("Asaas store billing webhook", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubEnv("ASAAS_WEBHOOK_TOKEN", "t".repeat(40));
+    vi.stubEnv("ASAAS_PIX_ENTRY_WEBHOOK_TOKEN", "t".repeat(40));
     mocks.getPayment.mockResolvedValue({
       id: "pay-1", status: "RECEIVED", billingType: "PIX",
       value: 125.5, externalReference: "store-billing-store1-2026-11",

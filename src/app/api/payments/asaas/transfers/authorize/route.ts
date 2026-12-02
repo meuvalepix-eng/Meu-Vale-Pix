@@ -39,7 +39,7 @@ function tokenMatches(received: string | null, expected: string) {
  * Meu Vale Pix payout attempt. Unknown or mismatched transfers are refused.
  */
 export async function POST(request: NextRequest) {
-  const expectedToken = process.env.ASAAS_WITHDRAWAL_VALIDATION_TOKEN?.trim();
+  const expectedToken = process.env.ASAAS_PIX_WITHDRAWAL_SECURITY_TOKEN?.trim();
   if (!expectedToken || expectedToken.length < 32) {
     return result("REFUSED", "Validação de saques não configurada.", 503);
   }

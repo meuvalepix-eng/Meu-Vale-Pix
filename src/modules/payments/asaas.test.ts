@@ -160,7 +160,7 @@ describe("Asaas client", () => {
 
   it("preserves Asaas validation details and HTTP status for safe rejection handling", async () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({
-      errors: [{ description: "Saldo insuficiente para realizar a transferência." }],
+      errors: [{ code: "invalid_action", description: "Saldo insuficiente para realizar a operação." }],
     }), { status: 400, headers: { "content-type": "application/json" } }));
 
     try {
@@ -172,7 +172,8 @@ describe("Asaas client", () => {
       expect(error).toMatchObject({
         message: "ASAAS_HTTP_400",
         status: 400,
-        providerMessage: "Saldo insuficiente para realizar a transferência.",
+        providerCode: "invalid_action",
+        providerMessage: "Saldo insuficiente para realizar a operação.",
       });
     }
   });
