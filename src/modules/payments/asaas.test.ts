@@ -157,4 +157,23 @@ describe("Asaas client", () => {
       amountCents: 100, pixKey: "key", pixKeyType: "EVP", externalReference: "ref",
     })).rejects.toThrow("ASAAS_HTTP_503");
   });
+
+  it("preserves Asaas validation details and HTTP status for safe rejection handling", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({
+      errors: [{ description: "Saldo insuficiente para realizar a transferência." }],
+    }), { status: 400, headers: { "content-type": "application/json" } }));
+
+    try {
+      await createAsaasPixTransfer({
+        amountCents: 100, pixKey: "key", pixKeyType: "EVP", externalReference: "ref",
+      });
+      throw new Error("Expected Asaas request to fail");
+    } catch (error) {
+      expect(error).toMatchObject({
+        message: "ASAAS_HTTP_400",
+        status: 400,
+        providerMessage: "Saldo insuficiente para realizar a transferência.",
+      });
+    }
+  });
 });
