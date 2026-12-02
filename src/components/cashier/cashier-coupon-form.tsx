@@ -158,7 +158,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
   }
 
   return (
-    <section className={`feature-card cashier-coupon-form${appMode ? " cashier-terminal-sale" : ""}`} aria-labelledby="cashier-coupon-heading">
+    <section className={`feature-card cashier-coupon-form${appMode ? " cashier-terminal-sale" : ""}${coupon ? " has-issued-coupon" : ""}`} aria-labelledby="cashier-coupon-heading">
         {!coupon && <h1 id="cashier-coupon-heading">Nova compra</h1>}
       {!coupon ? (
         <>
