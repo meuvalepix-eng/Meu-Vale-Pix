@@ -29,7 +29,7 @@ import { POST } from "./route";
 describe("Asaas coupon transfer webhook", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubEnv("ASAAS_WEBHOOK_TOKEN", "t".repeat(40));
+    vi.stubEnv("ASAAS_PIX_EXIT_WEBHOOK_TOKEN", "t".repeat(40));
     mocks.getTransfer.mockResolvedValue({
       id: "transfer-1", status: "PENDING", externalReference: "coupon-payout-1",
       operationType: "PIX", value: 25, bankAccount: { pixAddressKey: "customer@example.test" },
