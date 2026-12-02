@@ -20,9 +20,9 @@ type CampaignSlide = {
 const campaignSlides: CampaignSlide[] = [
   {
     id: "demo-supermercado",
-    store: "Exemplo demonstrativo · Supermercado",
-    headline: "Sua loja pode ganhar destaque aqui.",
-    description: "Este espaço será personalizado com a foto, a identidade e a campanha de uma loja participante.",
+    store: "Mercado · Exemplo",
+    headline: "Sua loja em evidência.",
+    description: "Fotos e ofertas das lojas participantes.",
     image: "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1600&q=85",
     href: null,
     eyebrow: "Imagem ilustrativa · Não é parceiro cadastrado",
@@ -30,9 +30,9 @@ const campaignSlides: CampaignSlide[] = [
   },
   {
     id: "demo-moda",
-    store: "Exemplo demonstrativo · Moda",
-    headline: "Mostre seus produtos para mais pessoas.",
-    description: "Quando sua loja participar, esta área poderá divulgar seus produtos, novidades e campanhas.",
+    store: "Moda · Exemplo",
+    headline: "Mais visibilidade para sua marca.",
+    description: "Novidades e produtos em uma vitrine especial.",
     image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=1600&q=85",
     href: null,
     eyebrow: "Imagem ilustrativa · Não é parceiro cadastrado",
@@ -40,9 +40,9 @@ const campaignSlides: CampaignSlide[] = [
   },
   {
     id: "demo-eletronicos",
-    store: "Exemplo demonstrativo · Eletrônicos",
-    headline: "Uma vitrine para o seu negócio.",
-    description: "A imagem e as informações serão trocadas pelos materiais oficiais do estabelecimento.",
+    store: "Eletrônicos · Exemplo",
+    headline: "Sua marca mais perto do público.",
+    description: "Destaque para o que sua loja tem de melhor.",
     image: "https://images.unsplash.com/photo-1498049794561-7780e7231661?auto=format&fit=crop&w=1600&q=85",
     href: null,
     eyebrow: "Imagem ilustrativa · Não é parceiro cadastrado",
@@ -50,9 +50,9 @@ const campaignSlides: CampaignSlide[] = [
   },
   {
     id: "demo-farmacia",
-    store: "Exemplo demonstrativo · Farmácia",
-    headline: "Sua marca também pode aparecer por aqui.",
-    description: "Um espaço de divulgação que será personalizado quando houver uma loja participante.",
+    store: "Farmácia · Exemplo",
+    headline: "Uma vitrine para sua loja.",
+    description: "Apresente sua loja aos consumidores da região.",
     image: "https://images.unsplash.com/photo-1576602976047-174e57a47881?auto=format&fit=crop&w=1600&q=85",
     href: null,
     eyebrow: "Imagem ilustrativa · Não é parceiro cadastrado",
@@ -60,9 +60,9 @@ const campaignSlides: CampaignSlide[] = [
   },
   {
     id: "demo-restaurante",
-    store: "Exemplo demonstrativo · Restaurante",
-    headline: "Aproxime seu estabelecimento dos consumidores.",
-    description: "Use este espaço para apresentar seu ambiente, seus produtos e suas campanhas.",
+    store: "Restaurante · Exemplo",
+    headline: "Mais gente conhecendo seu negócio.",
+    description: "Sua identidade e suas campanhas em destaque.",
     image: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1600&q=85",
     href: null,
     eyebrow: "Imagem ilustrativa · Não é parceiro cadastrado",
@@ -102,9 +102,9 @@ export function HomepageShowcase() {
 
       <section className={styles.hero} aria-labelledby="hero-title">
         <div className={styles.heroCopy}>
-          <span className={styles.kicker}>Uma rede de benefícios para todos</span>
-          <h1 id="hero-title">Sua próxima compra pode trazer mais vantagens.</h1>
-          <p>Descubra lojas participantes, aproveite as oportunidades e acompanhe seus cupons em um só lugar.</p>
+          <span className={styles.kicker}>Meu Vale Pix</span>
+          <h1 id="hero-title">Compre. Ganhe vantagens. Acompanhe seus cupons.</h1>
+          <p>Benefícios e oportunidades nas lojas participantes.</p>
         </div>
         <div className={styles.heroNote} aria-hidden="true">
           <span className={styles.heroNoteIcon}>%</span>
@@ -116,7 +116,7 @@ export function HomepageShowcase() {
         <div className={styles.sectionHeading}>
           <div>
             <span className={styles.kicker}>Vitrine de parceiros</span>
-            <h2 id="campaign-title">Veja como a vitrine pode ficar</h2>
+            <h2 id="campaign-title">Lojas em destaque</h2>
           </div>
           <span className={styles.slideCount}>{String(activeSlide + 1).padStart(2, "0")} / {String(campaignSlides.length).padStart(2, "0")}</span>
         </div>
@@ -142,47 +142,26 @@ export function HomepageShowcase() {
             ))}
           </div>
         </div>
-        <p className={styles.carouselHint}>Fotos ilustrativas para apresentação. Não representam lojas parceiras cadastradas. As imagens serão substituídas pelas oficiais.</p>
-      </section>
-
-      <section className={styles.partnersSection} aria-labelledby="partners-title">
-        <div className={styles.sectionHeading}>
-          <div>
-            <span className={styles.kicker}>Comércio local em destaque</span>
-            <h2 id="partners-title">Exemplos de segmentos comerciais</h2>
-          </div>
-          <p>Imagens de demonstração enquanto as lojas participantes são cadastradas.</p>
-        </div>
-        <div className={styles.partnerGrid}>
-          {partnerSlots.map((partner) => (
-            <article className={styles.partnerCard} key={partner.id}>
-              <div className={styles.partnerImage} style={{ backgroundImage: `url("${partner.image}")` }} role="img" aria-label={partner.alt}>
-                <span className={styles.partnerDemoTag}>Imagem demonstrativa</span>
-                <span className={styles.partnerBrandStamp}><img src="/images/brand/favicon.png" alt="" /><strong>Meu Vale Pix</strong></span>
-              </div>
-              <div className={styles.partnerCardText}><span>{partner.title}</span><small>Foto ilustrativa — não representa um estabelecimento parceiro.</small></div>
-            </article>
-          ))}
-        </div>
+        <p className={styles.carouselHint}>Imagens ilustrativas · Lojas participantes em breve</p>
       </section>
 
       <section className={styles.howSection} aria-labelledby="how-title">
-        <span className={styles.kicker}>Simples de participar</span>
-        <h2 id="how-title">Benefícios que conectam</h2>
+        <span className={styles.kicker}>Em poucos passos</span>
+        <h2 id="how-title">Como funciona</h2>
         <div className={styles.steps}>
-          <article><span>01</span><h3>Compre em uma loja participante</h3><p>Faça uma compra elegível e receba seu cupom.</p></article>
-          <article><span>02</span><h3>Acompanhe seu cupom</h3><p>Consulte as informações usando o código ou QR Code.</p></article>
-          <article><span>03</span><h3>Fique de olho nos resultados</h3><p>Acompanhe os sorteios e as novidades da plataforma.</p></article>
+          <article><span>01</span><h3>Compre</h3><p>Em uma loja participante.</p></article>
+          <article><span>02</span><h3>Receba</h3><p>Seu cupom da compra.</p></article>
+          <article><span>03</span><h3>Acompanhe</h3><p>Consulte seu cupom e resultados.</p></article>
         </div>
       </section>
 
       <section className={styles.storeCallout}>
-        <div><span className={styles.kicker}>Para estabelecimentos comerciais</span><h2>Traga sua loja para o Meu Vale Pix.</h2><p>Participe de uma rede que aproxima seu negócio dos consumidores.</p></div>
+        <div><span className={styles.kicker}>Para lojistas</span><h2>Sua loja merece esse destaque.</h2><p>Faça parte do Meu Vale Pix.</p></div>
       </section>
 
       <footer className={styles.footer}>
         <BrandLogo className={styles.footerBrand} imageStyle={{ width: "150px", height: "auto" }} />
-        <span>Benefícios para lojas e consumidores</span>
+        <span>© Meu Vale Pix</span>
       </footer>
     </main>
   );
