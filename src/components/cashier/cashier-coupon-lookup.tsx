@@ -375,14 +375,23 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
 
   // A tela de confirmação permanece visível até o operador concluir ou voltar manualmente.
 
-  const statusLabel: Record<string, string> = {
-    ACTIVE: "Aguardando sorteio",
-    WINNER: "Premiado",
-    REDEEMED: "Resgatado",
-    EXPIRED: "Expirado",
-    STORE_CLAIMABLE: "Disponível para a loja",
-    STORE_REDEEMED: "Resgatado pela loja",
-  };
+  function getCouponStatusLabel(coupon: CouponLookup["coupon"]) {
+    if (coupon.status === "ACTIVE" && coupon.batchStatus === "DRAWN") {
+      return "Cupom não premiado";
+    }
+    if (coupon.status === "ACTIVE" && coupon.batchStatus === "OPEN") {
+      return "Aguardando sorteio";
+    }
+    const labels: Record<string, string> = {
+      ACTIVE: "Aguardando sorteio",
+      WINNER: "Premiado",
+      REDEEMED: "Resgatado",
+      EXPIRED: "Expirado",
+      STORE_CLAIMABLE: "Disponível para a loja",
+      STORE_REDEEMED: "Resgatado pela loja",
+    };
+    return labels[coupon.status] ?? coupon.status;
+  }
 
   return (
     <>
@@ -421,7 +430,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
       {notice && <p role="status" className="note-inline">{notice}</p>}
       {result && <>
         <article className="cashier-coupon-summary">
-          <strong>{statusLabel[result.coupon.status] ?? result.coupon.status}</strong>
+          <strong>{getCouponStatusLabel(result.coupon)}</strong>
           <p>Cupom: <strong>{result.coupon.code}</strong></p>
           <p>Valor da compra: <strong>{money(result.coupon.purchaseAmountCents)}</strong></p>
           <p>Prêmio por ganhador: <strong>{result.coupon.prizeAmountCents === null ? "A calcular no fechamento do grupo" : money(result.coupon.prizeAmountCents)}</strong></p>
