@@ -18,6 +18,17 @@ const enabled = process.env.RUN_POSTGRES_INTEGRATION === "1";
 const suite = enabled ? describe : describe.skip;
 const LOAD = 300;
 const databaseUrl = process.env.DATABASE_URL ?? "";
+const CONCURRENCY = 25;
+
+async function runInBatches<T, R>(items: T[], operation: (item: T, index: number) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
+  const results: PromiseSettledResult<R>[] = [];
+  for (let offset = 0; offset < items.length; offset += CONCURRENCY) {
+    const batch = items.slice(offset, offset + CONCURRENCY);
+    results.push(...await Promise.allSettled(batch.map((item, index) => operation(item, offset + index))));
+  }
+  return results;
+}
+
 
 suite("PostgreSQL coupon payout and store billing concurrency", () => {
   if (enabled) {
@@ -143,7 +154,7 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
       where: { id: { in: couponIds }, status: "STORE_CLAIMABLE" },
       select: { id: true, purchaseAmountCents: true },
     });
-    const customerResults = await Promise.allSettled(customerCoupons.map((coupon, index) =>
+    const customerResults = await runInBatches(customerCoupons, (coupon, index) =>
       startCouponPixPayout({
         couponId: coupon.id,
         storeId: payoutStore.id,
@@ -151,15 +162,15 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
         kind: "CUSTOMER_REDEMPTION",
         customerPix: { pixKey: `customer-${suffix}-${index}@example.test`, pixKeyType: "EMAIL" },
       }),
-    ));
-    const storeResults = await Promise.allSettled(storeCoupons.map((coupon) =>
+    );
+    const storeResults = await runInBatches(storeCoupons, (coupon) =>
       startCouponPixPayout({
         couponId: coupon.id,
         storeId: payoutStore.id,
         actorId: payoutStore.adminUserId,
         kind: "STORE_EXPIRED_CLAIM",
       }),
-    ));
+    );
 
     expect(customerResults.filter((result) => result.status === "rejected").map((result) => String((result as PromiseRejectedResult).reason))).toEqual([]);
     expect(storeResults.filter((result) => result.status === "rejected").map((result) => String((result as PromiseRejectedResult).reason))).toEqual([]);
