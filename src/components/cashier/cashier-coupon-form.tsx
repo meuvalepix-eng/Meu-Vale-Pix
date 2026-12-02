@@ -77,7 +77,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
       printRequestIdRef.current = null;
       setPrinting(false);
       setPrintMessage(detail.success ? "Cupom impresso." : (detail.error ?? "Falha na impressão."));
-      if (detail.success && appMode) window.setTimeout(newSale, 700);
+      if (detail.success && appMode) window.setTimeout(newSale, 1100);
     }
     window.addEventListener("mvp:coupon-print-result", onPrintResult);
     return () => window.removeEventListener("mvp:coupon-print-result", onPrintResult);
@@ -146,10 +146,9 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
       });
       const body = await response.json() as IssueResponse;
       if (!response.ok || !body.coupon) throw new Error(body.error ?? "Não foi possível emitir o cupom.");
+      // A emissão apenas apresenta o comprovante. A impressão é iniciada
+      // pelo botão visível, para o operador escolher quando imprimir.
       setCoupon(body.coupon);
-      if (appMode && window.AndroidPrinter?.imprimirCupomJson) {
-        window.setTimeout(() => printCoupon(body.coupon!), 0);
-      }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Falha na emissão. Tente novamente sem alterar a compra.");
     } finally {
