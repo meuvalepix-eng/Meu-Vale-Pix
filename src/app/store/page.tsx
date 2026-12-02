@@ -4,6 +4,7 @@ import { StoreBillingManager } from "@/components/store/store-billing-manager";
 import { StoreTerminalManager } from "@/components/store/store-terminal-manager";
 import { StoreExpiredCouponClaims } from "@/components/store/store-expired-coupon-claims";
 import { StoreCouponHistory } from "@/components/store/store-coupon-history";
+import { StoreWinningCoupons } from "@/components/store/store-winning-coupons";
 import { requireRole } from "@/lib/auth/require-role";
 import { authPrisma } from "@/lib/auth/session";
 
@@ -43,6 +44,8 @@ export default async function StorePage() {
         {!store ? (
           <section className="feature-card"><p role="alert">Loja não encontrada. Contate o administrador da plataforma.</p></section>
         ) : (
+          <>
+          <StoreWinningCoupons />
           <div className="admin-accordion-list">
             <details className="admin-accordion">
               <summary>
@@ -97,6 +100,7 @@ export default async function StorePage() {
               </details>
             </>}
           </div>
+          </>
         )}
       </div>
     </AreaShell>
