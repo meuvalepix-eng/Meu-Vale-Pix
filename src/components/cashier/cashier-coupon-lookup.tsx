@@ -191,11 +191,11 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
     } finally { setLoading(false); }
   }
 
-  const printConfirmedReceipt = useCallback(() => {
+  const printConfirmedReceipt = useCallback((copyLabel: "VIA DO CLIENTE" | "VIA DA LOJA") => {
     const receipt = result?.redemption.payout?.receipt;
     if (!receipt || result?.redemption.payout?.status !== "PAID") return;
     const bridge = (window as Window & {
-      AndroidPrinter?: { imprimirReciboJson: (json: string, requestId: string) => void };
+      AndroidPrinter?: { imprimirReciboJson: (json: string, requestId: string, copyLabel: string) => void };
     }).AndroidPrinter;
     if (!bridge) {
       setPrintNotice("A impressão física está disponível somente no APK Meu Vale Pix com impressora térmica configurada.");
@@ -212,7 +212,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
         receiptCode: receipt.receiptCode,
         status: receipt.snapshot.status ?? "PAID",
         version: receipt.version,
-      }), requestId);
+      }), requestId, copyLabel);
     } catch {
       setPrintingReceipt(false);
       setPrintRequestId(null);
@@ -281,20 +281,6 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
       window.clearInterval(interval);
     };
   }, [pendingAutoPrintCoupon]);
-
-  // Print exactly once automatically after the server confirms PAID and creates
-  // the immutable receipt. Browser sessions never invoke the Android printer.
-  const autoPrintedReceiptRef = useRef<string | null>(null);
-  useEffect(() => {
-    const receipt = result?.redemption.payout?.receipt;
-    if (!isApk || !pendingAutoPrintCoupon || !receipt
-      || result?.coupon.code !== pendingAutoPrintCoupon
-      || result.redemption.payout?.status !== "PAID"
-      || autoPrintedReceiptRef.current === receipt.receiptCode) return;
-    autoPrintedReceiptRef.current = receipt.receiptCode;
-    printConfirmedReceipt();
-    setPendingAutoPrintCoupon(null);
-  }, [isApk, pendingAutoPrintCoupon, result, printConfirmedReceipt]);
 
   async function confirmRedemption() {
     if (!result || !selectedMethod) return;
@@ -506,7 +492,15 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
               <p>{result.redemption.payout.receipt.snapshot.description ?? "Pagamento Pix confirmado."}</p>
               <p>O recibo contém duas vias identificadas: cliente e loja.</p>
             </div>
-            {isApk && <button type="button" disabled={printingReceipt} onClick={printConfirmedReceipt}>{printingReceipt ? "IMPRIMINDO DUAS VIAS…" : "IMPRIMIR DUAS VIAS"}</button>}
+            {isApk && <div className="cashier-receipt-print-actions">
+              <p>Imprima uma via por vez. Destaque o papel antes de imprimir a próxima.</p>
+              <button type="button" disabled={printingReceipt} onClick={() => printConfirmedReceipt("VIA DO CLIENTE")}>
+                {printingReceipt ? "AGUARDE A IMPRESSÃO…" : "IMPRIMIR VIA DO CLIENTE"}
+              </button>
+              <button type="button" disabled={printingReceipt} onClick={() => printConfirmedReceipt("VIA DA LOJA")}>
+                {printingReceipt ? "AGUARDE A IMPRESSÃO…" : "IMPRIMIR VIA DA LOJA"}
+              </button>
+            </div>}
           </>}
           {result.redemption.payout?.status === "PAID" && !result.redemption.payout.receipt && <p className="note-inline">Pagamento confirmado.</p>}
           {result.redemption.payout?.status === "PAID" && onHome && <button type="button" className="cashier-terminal-primary" onClick={onHome}>CONCLUIR</button>}
