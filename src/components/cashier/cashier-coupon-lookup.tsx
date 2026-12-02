@@ -531,7 +531,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
               </section>
             </div>}
           </>}
-        </article>
+        </article>}
         {result.redemption.payout?.status === "FAILED" ? (
           <p className="note-inline">A transferência anterior não foi concluída. Confira o saldo e o destino Pix; uma nova tentativa só fica disponível após a confirmação de que o Asaas não criou ou encerrou a transferência anterior.</p>
         ) : result.coupon.status === "WINNER" ? (
