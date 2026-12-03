@@ -181,3 +181,52 @@
 @media(max-width:760px){
   .brandStamp{right:12px;bottom:12px}
 }
+
+
+/* Refinamento mobile: menos texto, linhas mais curtas e melhor respiro. */
+.slideCount{white-space:nowrap;flex:0 0 auto}
+.carouselHint{font-size:.7rem;line-height:1.35}
+.footer{align-items:center}
+@media(max-width:760px){
+  .hero{margin:10px auto 34px;padding:27px 22px;border-radius:22px}
+  .heroCopy{max-width:100%}
+  .hero h1{max-width:17ch;font-size:clamp(1.9rem,8vw,2.45rem);line-height:1.06;letter-spacing:-.045em}
+  .heroCopy p{max-width:34ch;margin-top:12px;font-size:.96rem;line-height:1.45}
+  .campaignSection,.howSection{margin-bottom:38px}
+  .sectionHeading{align-items:center;gap:12px;margin-bottom:14px}
+  .sectionHeading h2,.howSection h2{font-size:1.55rem;line-height:1.12}
+  .sectionHeading .kicker,.howSection>.kicker{margin-bottom:7px;font-size:.66rem;letter-spacing:.12em}
+  .slideCount{font-size:.72rem}
+  .carousel{border-radius:20px}
+  .slide{min-height:0}
+  .slideImage{min-height:190px}
+  .carouselArrow,.carouselArrowNext{top:164px;width:38px;height:38px}
+  .slideContent{padding:21px 20px 42px}
+  .slideEyebrow{margin-bottom:8px;font-size:.62rem;letter-spacing:.09em}
+  .slideStore{margin-bottom:7px;font-size:.75rem}
+  .slideContent h3{max-width:18ch;font-size:1.55rem;line-height:1.1}
+  .slideContent p{max-width:34ch;margin-top:9px;font-size:.88rem;line-height:1.42}
+  .carouselHint{margin-top:8px}
+  .howSection{padding:23px 20px;border-radius:20px}
+  .steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:19px}
+  .steps article{padding-top:12px}
+  .steps article>span{font-size:.68rem}
+  .steps h3{margin:7px 0 5px;font-size:.92rem}
+  .steps p{font-size:.72rem;line-height:1.35}
+  .storeCallout{margin-bottom:34px;padding:24px 21px;border-radius:20px}
+  .storeCallout .kicker{margin-bottom:8px;font-size:.65rem}
+  .storeCallout h2{max-width:18ch;font-size:1.65rem;line-height:1.12}
+  .storeCallout p{margin-top:8px;font-size:.9rem;line-height:1.4}
+  .footer{justify-content:center;gap:14px;padding:18px 16px}
+  .footerBrand{max-width:125px}
+  .footer span{font-size:.68rem;white-space:nowrap}
+}
+@media(max-width:380px){
+  .sectionHeading h2,.howSection h2{font-size:1.42rem}
+  .slideCount{font-size:.66rem}
+  .steps{gap:7px}
+  .steps h3{font-size:.84rem}
+  .steps p{font-size:.67rem}
+  .footer{gap:9px}
+  .footerBrand{max-width:112px}
+}
