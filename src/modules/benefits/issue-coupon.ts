@@ -135,7 +135,13 @@ async function issueSharedCoupon(
     throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
   }
 
-  const slotCount = currentBatchCount + 1;
+  // The database membership count is authoritative; never issue from a stale queue counter.
+  const actualMemberCount = await tx.coupon.count({ where: { batchId: currentBatch.id } });
+  if (actualMemberCount !== currentBatchCount) {
+    throw new Error(`COUPON_QUEUE_COUNTER_DIVERGENCE:${currentBatch.id}:${currentBatchCount}:${actualMemberCount}`);
+  }
+
+  const slotCount = actualMemberCount + 1;
   await tx.couponQueueState.update({
     where: { id: GLOBAL_QUEUE_STATE_ID },
     data: { currentBatchCount: slotCount },
@@ -515,6 +521,14 @@ export async function issueCoupon(input: {
       */
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
   } catch (error) {
+    if (error instanceof Error && error.message.startsWith("COUPON_QUEUE_COUNTER_DIVERGENCE:")) {
+      const [, batchId, expected, actual] = error.message.split(":");
+      await authPrisma.auditEvent.create({ data: {
+        action: "COUPON_QUEUE_COUNTER_DIVERGENCE", entityType: "CouponBatch", entityId: batchId,
+        metadata: { queueCounter: Number(expected), databaseMemberCount: Number(actual), source: "coupon-issuance" },
+      } });
+      throw new Error("COUPON_QUEUE_COUNTER_DIVERGENCE");
+    }
     const existing = await authPrisma.coupon.findUnique({
       where: { idempotencyKey: input.idempotencyKey },
     });
