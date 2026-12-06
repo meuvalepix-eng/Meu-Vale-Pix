@@ -54,8 +54,8 @@ export function calculatePlatformFeeCents(amountCents: number, rateBasisPoints: 
 }
 
 /**
- * Issues into the store's configured draw queue. Individual queues are isolated;
- * shared stores use the historical global queue. Each coupon snapshots its store commission.
+ * Issues into the single global draw queue. Store commission is snapshotted
+ * per coupon, but batch membership and draw sequencing are global.
  */
 
 const GLOBAL_QUEUE_STATE_ID = "global";
