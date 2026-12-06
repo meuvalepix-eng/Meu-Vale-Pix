@@ -299,10 +299,13 @@ suite("PostgreSQL global coupon draw queue", () => {
     expect(queue.currentBatchCount).toBe(25);
     expect(batch.status).toBe("OPEN");
     expect(await authPrisma.coupon.count({ where: { batchId: batch.id } })).toBe(25);
-    expect(await authPrisma.coupon.count({ where: { batchId: { in: (await authPrisma.couponBatch.findMany({
+    const participatingBatchIds = (await authPrisma.couponBatch.findMany({
       where: { coupons: { some: { storeId: { in: stores.map((item) => item.store.id) } } } },
       select: { id: true },
-    })).map((item) => item.id) } })).toBe(25);
+    })).map((item) => item.id);
+    expect(await authPrisma.coupon.count({
+      where: { batchId: { in: participatingBatchIds } },
+    })).toBe(25);
   });
 
   it("preserves the zero-cent fee billing-counter behavior", async () => {
