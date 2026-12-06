@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
+import { updateGlobalCouponDrawConfig } from "@/modules/benefits/issue-coupon";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,35 +47,11 @@ export async function PUT(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Informe tamanho de lote e quantidade de ganhadores válidos." }, { status: 400, headers });
 
   try {
-    const config = await authPrisma.$transaction(async (tx) => {
-      const previous = await tx.couponDrawConfig.findUnique({ where: { id: CONFIG_ID } });
-      const updated = await tx.couponDrawConfig.upsert({
-        where: { id: CONFIG_ID },
-        create: { id: CONFIG_ID, batchSize: parsed.data.batchSize, winnersPerBatch: parsed.data.winnersPerBatch, version: 1, updatedById: auth.user.id },
-        update: {
-          batchSize: parsed.data.batchSize,
-          winnersPerBatch: parsed.data.winnersPerBatch,
-          version: { increment: 1 },
-          updatedById: auth.user.id,
-        },
-      });
-      await tx.auditEvent.create({
-        data: {
-          actorId: auth.user.id,
-          action: "SHARED_COUPON_DRAW_CONFIG_UPDATED",
-          entityType: "CouponDrawConfig",
-          entityId: CONFIG_ID,
-          metadata: {
-            batchSizeBefore: previous?.batchSize ?? null,
-            batchSizeAfter: updated.batchSize,
-            winnersPerBatchBefore: previous?.winnersPerBatch ?? null,
-            winnersPerBatchAfter: updated.winnersPerBatch,
-            version: updated.version,
-          },
-        },
-      });
-      return updated;
-    }, { isolationLevel: "Serializable" });
+    const config = await updateGlobalCouponDrawConfig({
+      batchSize: parsed.data.batchSize,
+      winnersPerBatch: parsed.data.winnersPerBatch,
+      actorId: auth.user.id,
+    });
     return NextResponse.json({ config }, { headers });
   } catch {
     return NextResponse.json({ error: "Não foi possível salvar a configuração dos lotes compartilhados." }, { status: 500, headers });
