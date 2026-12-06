@@ -144,9 +144,12 @@ suite("PostgreSQL global coupon draw queue", () => {
     }
     if (userIds.length) {
       await authPrisma.auditEvent.deleteMany({ where: { actorId: { in: userIds } } });
+    }
+    // Stores reference their administrator user, so remove test stores before users.
+    if (storeIds.length) await authPrisma.store.deleteMany({ where: { id: { in: storeIds } } });
+    if (userIds.length) {
       await authPrisma.user.deleteMany({ where: { id: { in: userIds } } });
     }
-    if (storeIds.length) await authPrisma.store.deleteMany({ where: { id: { in: storeIds } } });
     await authPrisma.$disconnect();
   });
 
@@ -233,7 +236,7 @@ suite("PostgreSQL global coupon draw queue", () => {
 
     await setConfig(store.adminId, 8, 2);
     expect((await currentGlobalBatch()).batch.id).toBe(original.id);
-    await prepareBatch(store.adminId, 6, 2);
+    await setConfig(store.adminId, 6, 2);
     expect((await currentGlobalBatch()).batch.id).toBe(original.id);
     await setConfig(store.adminId, 2, 1);
 
@@ -295,17 +298,18 @@ suite("PostgreSQL global coupon draw queue", () => {
     });
     expect(all).toHaveLength(25);
     expect(new Set(all.map((coupon) => coupon.id))).toEqual(new Set(coupons.map((coupon) => coupon.id)));
-    const { queue, batch } = await currentGlobalBatch();
-    expect(queue.currentBatchCount).toBe(25);
-    expect(batch.status).toBe("OPEN");
-    expect(await authPrisma.coupon.count({ where: { batchId: batch.id } })).toBe(25);
-    const participatingBatchIds = (await authPrisma.couponBatch.findMany({
-      where: { coupons: { some: { storeId: { in: stores.map((item) => item.store.id) } } } },
-      select: { id: true },
-    })).map((item) => item.id);
-    expect(await authPrisma.coupon.count({
-      where: { batchId: { in: participatingBatchIds } },
-    })).toBe(25);
+    const completedBatchId = coupons[0]!.batchId;
+    expect(completedBatchId).toBeTruthy();
+    expect(coupons.every((coupon) => coupon.batchId === completedBatchId)).toBe(true);
+    const completedBatch = await authPrisma.couponBatch.findUniqueOrThrow({
+      where: { id: completedBatchId! },
+    });
+    expect(completedBatch.status).toBe("DRAWN");
+    expect(completedBatch.batchSize).toBe(25);
+    expect(await authPrisma.coupon.count({ where: { batchId: completedBatchId! } })).toBe(25);
+    const { queue, batch: nextBatch } = await currentGlobalBatch();
+    expect(queue.currentBatchCount).toBe(0);
+    expect(nextBatch.id).not.toBe(completedBatchId);
   });
 
   it("preserves the zero-cent fee billing-counter behavior", async () => {
