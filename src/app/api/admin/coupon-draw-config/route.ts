@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
+import { reconcileGlobalCouponQueueCounter, updateGlobalCouponDrawConfig } from "@/modules/benefits/issue-coupon";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -46,37 +47,49 @@ export async function PUT(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Informe tamanho de lote e quantidade de ganhadores válidos." }, { status: 400, headers });
 
   try {
-    const config = await authPrisma.$transaction(async (tx) => {
-      const previous = await tx.couponDrawConfig.findUnique({ where: { id: CONFIG_ID } });
-      const updated = await tx.couponDrawConfig.upsert({
-        where: { id: CONFIG_ID },
-        create: { id: CONFIG_ID, batchSize: parsed.data.batchSize, winnersPerBatch: parsed.data.winnersPerBatch, version: 1, updatedById: auth.user.id },
-        update: {
-          batchSize: parsed.data.batchSize,
-          winnersPerBatch: parsed.data.winnersPerBatch,
-          version: { increment: 1 },
-          updatedById: auth.user.id,
-        },
-      });
-      await tx.auditEvent.create({
-        data: {
-          actorId: auth.user.id,
-          action: "SHARED_COUPON_DRAW_CONFIG_UPDATED",
-          entityType: "CouponDrawConfig",
-          entityId: CONFIG_ID,
-          metadata: {
-            batchSizeBefore: previous?.batchSize ?? null,
-            batchSizeAfter: updated.batchSize,
-            winnersPerBatchBefore: previous?.winnersPerBatch ?? null,
-            winnersPerBatchAfter: updated.winnersPerBatch,
-            version: updated.version,
-          },
-        },
-      });
-      return updated;
-    }, { isolationLevel: "Serializable" });
+    const config = await updateGlobalCouponDrawConfig({
+      batchSize: parsed.data.batchSize,
+      winnersPerBatch: parsed.data.winnersPerBatch,
+      actorId: auth.user.id,
+    });
     return NextResponse.json({ config }, { headers });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === "COUPON_QUEUE_COUNTER_DIVERGENCE") {
+      return NextResponse.json({
+        error: "A fila global foi bloqueada por divergência entre o contador e os cupons registrados. É necessária uma reconciliação segura.",
+        code: "COUPON_QUEUE_COUNTER_DIVERGENCE",
+      }, { status: 409, headers });
+    }
+    if (error instanceof Error && error.message === "COUPON_SHARED_DRAW_CONFIG_INVALID") {
+      return NextResponse.json({ error: "A configuração informada é inválida." }, { status: 400, headers });
+    }
     return NextResponse.json({ error: "Não foi possível salvar a configuração dos lotes compartilhados." }, { status: 500, headers });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  if (!validOrigin(request)) return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
+  const auth = await requireAdmin(request);
+  if (auth.response) return auth.response;
+  let body: unknown;
+  try { body = await request.json(); }
+  catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
+  const actionSchema = z.object({ action: z.literal("reconcile-counter") }).strict();
+  const parsed = actionSchema.safeParse(body);
+  if (!parsed.success) return NextResponse.json({ error: "Ação de reconciliação inválida." }, { status: 400, headers });
+  try {
+    const result = await reconcileGlobalCouponQueueCounter(auth.user.id);
+    return NextResponse.json({ result }, { headers });
+  } catch (error) {
+    if (error instanceof Error && error.message === "COUPON_QUEUE_RECONCILIATION_REQUIRES_DRAW") {
+      return NextResponse.json({
+        error: "O lote já atingiu a capacidade. A reconciliação não pode substituir o sorteio.",
+        code: error.message,
+      }, { status: 409, headers });
+    }
+    if (error instanceof Error && error.message === "COUPON_QUEUE_STATE_UNAVAILABLE") {
+      return NextResponse.json({ error: "A fila global não está em estado válido para reconciliação." }, { status: 409, headers });
+    }
+    return NextResponse.json({ error: "Não foi possível reconciliar a fila global." }, { status: 500, headers });
   }
 }
