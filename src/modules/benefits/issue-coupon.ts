@@ -393,6 +393,51 @@ export async function updateGlobalCouponDrawConfig(input: {
   return result.config;
 }
 
+/**
+ * Reconciles only the global queue counter to the actual membership count.
+ * It never moves or deletes coupons and refuses a full batch so that a draw
+ * cannot be bypassed by a counter repair.
+ */
+export async function reconcileGlobalCouponQueueCounter(actorId: string) {
+  return authPrisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "CouponDrawConfig" WHERE "id" = ${GLOBAL_DRAW_CONFIG_ID} FOR SHARE`;
+    const queues = await tx.$queryRaw<Array<{
+      currentBatchId: string | null; currentBatchCount: number;
+    }>>`
+      SELECT "currentBatchId", "currentBatchCount"
+      FROM "CouponQueueState" WHERE "id" = ${GLOBAL_QUEUE_STATE_ID} FOR UPDATE
+    `;
+    const queue = queues[0];
+    if (!queue?.currentBatchId) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
+    const batch = await tx.couponBatch.findUnique({
+      where: { id: queue.currentBatchId },
+      select: { id: true, storeId: true, status: true, batchSize: true },
+    });
+    if (!batch || batch.storeId !== null || batch.status !== "OPEN") {
+      throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
+    }
+    const actualCount = await tx.coupon.count({ where: { batchId: batch.id } });
+    if (actualCount >= batch.batchSize) throw new Error("COUPON_QUEUE_RECONCILIATION_REQUIRES_DRAW");
+    await tx.couponQueueState.update({
+      where: { id: GLOBAL_QUEUE_STATE_ID },
+      data: { currentBatchCount: actualCount },
+    });
+    await tx.auditEvent.create({ data: {
+      actorId,
+      action: "COUPON_QUEUE_COUNTER_RECONCILED",
+      entityType: "CouponBatch",
+      entityId: batch.id,
+      metadata: {
+        previousQueueCounter: queue.currentBatchCount,
+        databaseMemberCount: actualCount,
+        couponsMoved: 0,
+        couponsDeleted: 0,
+      },
+    } });
+    return { batchId: batch.id, previousCount: queue.currentBatchCount, reconciledCount: actualCount };
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
+}
+
 export async function issueCoupon(input: {
   issuedById: string;
   idempotencyKey: string;
