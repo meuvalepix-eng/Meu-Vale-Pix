@@ -46,9 +46,12 @@ export function StoreWinningCoupons() {
   }, []);
 
   useEffect(() => {
-    void load();
+    const initialLoad = window.setTimeout(() => { void load(); }, 0);
     const interval = window.setInterval(() => { void load(); }, 30_000);
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearTimeout(initialLoad);
+      window.clearInterval(interval);
+    };
   }, [load]);
 
   function renderCoupon(coupon: WinningCoupon) {
