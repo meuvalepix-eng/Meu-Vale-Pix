@@ -114,7 +114,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
   const streamRef = useRef<MediaStream | null>(null);
   const frameRef = useRef<number | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const printContextRef = useRef<{ requestId: string; couponCode: string; receiptCode: string } | null>(null);
+  const printContextRef = useRef<{ requestId: string; couponCode: string; receiptCode: string; copyLabel: "VIA DO CLIENTE" | "VIA DA LOJA" } | null>(null);
 
   function stopScanner() {
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
@@ -147,13 +147,15 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
             body: JSON.stringify({
               receiptCode: printContext.receiptCode,
               outcome: detail.success ? "SENT" : "FAILED",
-              detail: detail.success ? undefined : (detail.error ?? "Falha na impressão."),
+              detail: detail.success
+                ? printContext.copyLabel
+                : printContext.copyLabel + ": " + (detail.error ?? "Falha na impressão."),
             }),
           });
           if (!response.ok) throw new Error("Não foi possível registrar o evento de impressão.");
         } catch {
           setPrintNotice(detail.success
-            ? "As duas vias foram enviadas, mas não foi possível registrar o evento de impressão no servidor."
+            ? printContext.copyLabel + " impressa, mas não foi possível registrar o evento no servidor."
             : "A impressão falhou e o registro da falha não foi confirmado pelo servidor. Confira a impressora antes de tentar novamente.");
           return;
         }
@@ -191,11 +193,11 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
     } finally { setLoading(false); }
   }
 
-  const printConfirmedReceipt = useCallback(() => {
+  const printConfirmedReceipt = useCallback((copyLabel: "VIA DO CLIENTE" | "VIA DA LOJA") => {
     const receipt = result?.redemption.payout?.receipt;
     if (!receipt || result?.redemption.payout?.status !== "PAID") return;
     const bridge = (window as Window & {
-      AndroidPrinter?: { imprimirReciboJson: (json: string, requestId: string) => void };
+      AndroidPrinter?: { imprimirReciboJson: (json: string, requestId: string, copyLabel: string) => void };
     }).AndroidPrinter;
     if (!bridge) {
       setPrintNotice("A impressão física está disponível somente no APK Meu Vale Pix com impressora térmica configurada.");
@@ -204,7 +206,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
     const requestId = crypto.randomUUID();
     setPrintingReceipt(true);
     setPrintNotice("");
-    printContextRef.current = { requestId, couponCode: result!.coupon.code, receiptCode: receipt.receiptCode };
+    printContextRef.current = { requestId, couponCode: result!.coupon.code, receiptCode: receipt.receiptCode, copyLabel };
     setPrintRequestId(requestId);
     try {
       bridge.imprimirReciboJson(JSON.stringify({
@@ -212,7 +214,7 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
         receiptCode: receipt.receiptCode,
         status: receipt.snapshot.status ?? "PAID",
         version: receipt.version,
-      }), requestId);
+      }), requestId, copyLabel);
     } catch {
       setPrintingReceipt(false);
       setPrintRequestId(null);
@@ -481,7 +483,10 @@ export function CashierCouponLookup({ onHome }: { onHome?: () => void } = {}) {
               <p>{result.redemption.payout.receipt.snapshot.description ?? "Pagamento Pix confirmado."}</p>
               <p>O recibo contém duas vias identificadas: cliente e loja.</p>
             </div>
-            {isApk && <button type="button" disabled={printingReceipt} onClick={printConfirmedReceipt}>{printingReceipt ? "IMPRIMINDO DUAS VIAS…" : "IMPRIMIR DUAS VIAS"}</button>}
+            {isApk && <div className="cashier-coupon-redemption-options">
+              <button type="button" disabled={printingReceipt} onClick={() => printConfirmedReceipt("VIA DO CLIENTE")}>{printingReceipt ? "IMPRIMINDO…" : "IMPRIMIR VIA DO CLIENTE"}</button>
+              <button type="button" disabled={printingReceipt} onClick={() => printConfirmedReceipt("VIA DA LOJA")}>{printingReceipt ? "IMPRIMINDO…" : "IMPRIMIR VIA DA LOJA"}</button>
+            </div>}
           </>}
           {result.redemption.payout?.status === "PAID" && !result.redemption.payout.receipt && <p className="note-inline">Pagamento confirmado.</p>}
           {result.redemption.payout?.status === "PAID" && onHome && <button type="button" className="cashier-terminal-primary" onClick={onHome}>CONCLUIR</button>}
