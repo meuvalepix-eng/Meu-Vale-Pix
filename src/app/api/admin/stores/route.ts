@@ -25,7 +25,7 @@ const createSchema = z.object({
   storePixKey: z.string().trim().min(3).max(200),
   storePixKeyType: z.enum(["CPF", "CNPJ", "EMAIL", "PHONE", "EVP"]),
   storePixKeyOwnershipConfirmed: z.boolean().default(false),
-}).strict().refine((value) => value.couponDrawMode === "SHARED" || (value.couponBatchSize !== undefined && value.couponWinnersPerBatch !== undefined && value.couponWinnersPerBatch <= value.couponBatchSize), "Configure um lote individual válido e ganhadores sem superar seu tamanho.");
+}).strict();
 
 async function requireAdmin(request: NextRequest) {
   const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
@@ -98,9 +98,9 @@ export async function POST(request: NextRequest) {
         data: {
           name: parsed.data.name,
           commissionRateBasisPoints: parsed.data.commissionRateBasisPoints,
-          couponDrawMode: parsed.data.couponDrawMode,
-          couponBatchSize: parsed.data.couponDrawMode === "INDIVIDUAL" ? parsed.data.couponBatchSize! : null,
-          couponWinnersPerBatch: parsed.data.couponDrawMode === "INDIVIDUAL" ? parsed.data.couponWinnersPerBatch! : null,
+          couponDrawMode: "SHARED",
+          couponBatchSize: null,
+          couponWinnersPerBatch: null,
           couponLimit: parsed.data.couponLimit,
           adminUserId: adminUser.id,
           users: { connect: { id: adminUser.id } },
