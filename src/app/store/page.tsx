@@ -4,6 +4,7 @@ import { StoreBillingManager } from "@/components/store/store-billing-manager";
 import { StoreTerminalManager } from "@/components/store/store-terminal-manager";
 import { StoreExpiredCouponClaims } from "@/components/store/store-expired-coupon-claims";
 import { StoreCouponHistory } from "@/components/store/store-coupon-history";
+import { StoreWinningCoupons } from "@/components/store/store-winning-coupons";
 import { requireRole } from "@/lib/auth/require-role";
 import { authPrisma } from "@/lib/auth/session";
 
@@ -43,60 +44,63 @@ export default async function StorePage() {
         {!store ? (
           <section className="feature-card"><p role="alert">Loja não encontrada. Contate o administrador da plataforma.</p></section>
         ) : (
-          <div className="admin-accordion-list">
-            <details className="admin-accordion">
-              <summary>
-                <span>Dados da loja</span>
-                <span className="admin-accordion-description">Conta e limite de cupons</span>
-              </summary>
-              <div className="admin-accordion-content">
-                <div className="store-summary-grid">
-                  <article className="store-summary-tile"><span>Conta administrativa</span><strong>{user.username}</strong></article>
-                  <article className="store-summary-tile"><span>Limite por ciclo</span><strong>{store.couponLimit} cupons</strong></article>
-                  <article className="store-summary-tile"><span>Logins operacionais</span><strong>1 compartilhado</strong></article>
-                </div>
-              </div>
-            </details>
-
-            <details className="admin-accordion">
-              <summary>
-                <span>Grupo de cupons</span>
-                <span className="admin-accordion-description">{activeGroup ? `Grupo #${activeGroup.sequenceNumber} · ${queue?.currentBatchCount ?? 0}/${activeGroup.batchSize} compras` : "Acompanhar o andamento do grupo"}</span>
-              </summary>
-              <div className="admin-accordion-content">
-                {activeGroup && queue ? (
+          <>
+            {store.status === "ACTIVE" && <StoreWinningCoupons />}
+            <div className="admin-accordion-list">
+              <details className="admin-accordion">
+                <summary>
+                  <span>Dados da loja</span>
+                  <span className="admin-accordion-description">Conta e limite de cupons</span>
+                </summary>
+                <div className="admin-accordion-content">
                   <div className="store-summary-grid">
-                    <article className="store-summary-tile"><span>Grupo atual</span><strong>#{activeGroup.sequenceNumber}</strong></article>
-                    <article className="store-summary-tile"><span>Compras acumuladas</span><strong>{queue.currentBatchCount}/{activeGroup.batchSize}</strong></article>
-                    <article className="store-summary-tile"><span>Ganhadores ao fechar</span><strong>{activeGroup.winnersPerBatch}</strong></article>
+                    <article className="store-summary-tile"><span>Conta administrativa</span><strong>{user.username}</strong></article>
+                    <article className="store-summary-tile"><span>Limite por ciclo</span><strong>{store.couponLimit} cupons</strong></article>
+                    <article className="store-summary-tile"><span>Logins operacionais</span><strong>1 compartilhado</strong></article>
                   </div>
-                ) : <p className="store-compact-note">O grupo será criado após a primeira emissão de cupom.</p>}
-              </div>
-            </details>
+                </div>
+              </details>
 
-            {store.status === "ACTIVE" && <>
               <details className="admin-accordion">
-                <summary><span>Financeiro</span><span className="admin-accordion-description">Cobranças e pagamentos Pix</span></summary>
-                <div className="admin-accordion-content"><StoreBillingManager /></div>
+                <summary>
+                  <span>Grupo de cupons</span>
+                  <span className="admin-accordion-description">{activeGroup ? `Grupo #${activeGroup.sequenceNumber} · ${queue?.currentBatchCount ?? 0}/${activeGroup.batchSize} compras` : "Acompanhar o andamento do grupo"}</span>
+                </summary>
+                <div className="admin-accordion-content">
+                  {activeGroup && queue ? (
+                    <div className="store-summary-grid">
+                      <article className="store-summary-tile"><span>Grupo atual</span><strong>#{activeGroup.sequenceNumber}</strong></article>
+                      <article className="store-summary-tile"><span>Compras acumuladas</span><strong>{queue.currentBatchCount}/{activeGroup.batchSize}</strong></article>
+                      <article className="store-summary-tile"><span>Ganhadores ao fechar</span><strong>{activeGroup.winnersPerBatch}</strong></article>
+                    </div>
+                  ) : <p className="store-compact-note">O grupo será criado após a primeira emissão de cupom.</p>}
+                </div>
               </details>
-              <details className="admin-accordion">
-                <summary><span>Login das maquininhas</span><span className="admin-accordion-description">Acesso operacional da loja</span></summary>
-                <div className="admin-accordion-content"><StoreTerminalManager /></div>
-              </details>
-              <details className="admin-accordion">
-                <summary><span>Chave Pix</span><span className="admin-accordion-description">Dados para recebimento</span></summary>
-                <div className="admin-accordion-content"><StorePixKeyManager /></div>
-              </details>
-              <details className="admin-accordion">
-                <summary><span>Histórico de cupons</span><span className="admin-accordion-description">Consultar cupons e resgates</span></summary>
-                <div className="admin-accordion-content"><StoreCouponHistory /></div>
-              </details>
-              <details className="admin-accordion">
-                <summary><span>Prêmios da loja</span><span className="admin-accordion-description">Prêmios disponíveis para saque</span></summary>
-                <div className="admin-accordion-content"><StoreExpiredCouponClaims /></div>
-              </details>
-            </>}
-          </div>
+
+              {store.status === "ACTIVE" && <>
+                <details className="admin-accordion">
+                  <summary><span>Financeiro</span><span className="admin-accordion-description">Cobranças e pagamentos Pix</span></summary>
+                  <div className="admin-accordion-content"><StoreBillingManager /></div>
+                </details>
+                <details className="admin-accordion">
+                  <summary><span>Login das maquininhas</span><span className="admin-accordion-description">Acesso operacional da loja</span></summary>
+                  <div className="admin-accordion-content"><StoreTerminalManager /></div>
+                </details>
+                <details className="admin-accordion">
+                  <summary><span>Chave Pix</span><span className="admin-accordion-description">Dados para recebimento</span></summary>
+                  <div className="admin-accordion-content"><StorePixKeyManager /></div>
+                </details>
+                <details className="admin-accordion">
+                  <summary><span>Histórico de cupons</span><span className="admin-accordion-description">Consultar cupons e resgates</span></summary>
+                  <div className="admin-accordion-content"><StoreCouponHistory /></div>
+                </details>
+                <details className="admin-accordion">
+                  <summary><span>Prêmios da loja</span><span className="admin-accordion-description">Prêmios disponíveis para saque</span></summary>
+                  <div className="admin-accordion-content"><StoreExpiredCouponClaims /></div>
+                </details>
+              </>}
+            </div>
+          </>
         )}
       </div>
     </AreaShell>
