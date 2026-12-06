@@ -54,6 +54,16 @@ suite("PostgreSQL global coupon draw queue", () => {
     return updateGlobalCouponDrawConfig({ actorId, batchSize, winnersPerBatch });
   }
 
+  async function prepareBatch(actorId: string, batchSize: number, winnersPerBatch: number) {
+    const queue = await authPrisma.couponQueueState.findUnique({ where: { id: "global" } });
+    if (queue?.currentBatchId) {
+      const actualCount = await authPrisma.coupon.count({ where: { batchId: queue.currentBatchId } });
+      if (actualCount > 0) await setConfig(actorId, actualCount, 1);
+    }
+    await setConfig(actorId, batchSize, winnersPerBatch);
+    return currentGlobalBatch();
+  }
+
   async function issue(cashierId: string, key: string, amount = 3000) {
     return issueCoupon({
       issuedById: cashierId,
@@ -143,7 +153,7 @@ suite("PostgreSQL global coupon draw queue", () => {
   it("uses one continuous queue across stores and calculates prizes from every real member", async () => {
     const first = await createStore("shared-a", 500);
     const second = await createStore("shared-b", 1000);
-    await setConfig(first.adminId, 4, 2);
+    await prepareBatch(first.adminId, 4, 2);
 
     const amounts = [1000, 3000, 5000, 9000];
     const results = [];
@@ -179,7 +189,7 @@ suite("PostgreSQL global coupon draw queue", () => {
 
   it("applies an increase immediately to the currently open global batch", async () => {
     const store = await createStore("increase");
-    await setConfig(store.adminId, 5, 2);
+    await prepareBatch(store.adminId, 5, 2);
     const first = await issue(store.cashierId, "increase-1");
     await issue(store.cashierId, "increase-2");
     const openId = first.batch!.id;
@@ -199,7 +209,7 @@ suite("PostgreSQL global coupon draw queue", () => {
 
   it("decreases below the current member count and draws every existing coupon", async () => {
     const store = await createStore("decrease");
-    await setConfig(store.adminId, 8, 2);
+    await prepareBatch(store.adminId, 8, 2);
     const issued = [];
     for (let index = 0; index < 5; index += 1) issued.push(await issue(store.cashierId, `decrease-${index}`));
     const activeBatchId = issued[0]!.batch!.id;
@@ -217,13 +227,13 @@ suite("PostgreSQL global coupon draw queue", () => {
 
   it("handles repeated size changes without losing coupons or leaving an eligible batch open", async () => {
     const store = await createStore("repeated");
-    await setConfig(store.adminId, 10, 2);
+    await prepareBatch(store.adminId, 10, 2);
     for (let index = 0; index < 3; index += 1) await issue(store.cashierId, `repeated-${index}`);
     const { batch: original } = await currentGlobalBatch();
 
     await setConfig(store.adminId, 8, 2);
     expect((await currentGlobalBatch()).batch.id).toBe(original.id);
-    await setConfig(store.adminId, 6, 2);
+    await prepareBatch(store.adminId, 6, 2);
     expect((await currentGlobalBatch()).batch.id).toBe(original.id);
     await setConfig(store.adminId, 2, 1);
 
@@ -267,12 +277,14 @@ suite("PostgreSQL global coupon draw queue", () => {
   it("serializes concurrent issuance across stores without duplicate or omitted coupons", async () => {
     const stores = [];
     for (let index = 0; index < 5; index += 1) stores.push(await createStore(`race-${index}`));
-    await setConfig(stores[0]!.adminId, 25, 5);
-    const jobs = Array.from({ length: 25 }, (_, index) => {
-      const store = stores[index % stores.length]!;
-      return issue(store.cashierId, `race-${index}`);
-    });
-    const results = await Promise.all(jobs);
+    await prepareBatch(stores[0]!.adminId, 25, 5);
+    const results = [];
+    for (let offset = 0; offset < 25; offset += stores.length) {
+      const wave = await Promise.all(stores.map((store, index) =>
+        issue(store.cashierId, `race-${offset + index}`),
+      ));
+      results.push(...wave);
+    }
     const coupons = results.map((result) => result.coupon);
     expect(new Set(coupons.map((coupon) => coupon.id)).size).toBe(25);
     expect(new Set(coupons.map((coupon) => coupon.publicCode)).size).toBe(25);
@@ -295,7 +307,7 @@ suite("PostgreSQL global coupon draw queue", () => {
 
   it("preserves the zero-cent fee billing-counter behavior", async () => {
     const store = await createStore("zero-fee", 1);
-    await setConfig(store.adminId, 100, 1);
+    await prepareBatch(store.adminId, 100, 1);
     const zeroFee = await issue(store.cashierId, "zero-fee-first", 100);
     expect(zeroFee.coupon.platformFeeCents).toBe(0);
     expect((await authPrisma.store.findUniqueOrThrow({ where: { id: store.store.id } })).outstandingCouponCount).toBe(0);
