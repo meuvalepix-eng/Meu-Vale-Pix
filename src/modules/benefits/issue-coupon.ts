@@ -256,6 +256,124 @@ async function issueSharedCoupon(
   return { coupon: savedCoupon, batch, replayed: false };
 }
 
+
+export async function updateGlobalCouponDrawConfig(input: {
+  batchSize: number;
+  winnersPerBatch: number;
+  actorId: string;
+}) {
+  if (!Number.isSafeInteger(input.batchSize) || input.batchSize < 1 || input.batchSize > 100000
+    || !Number.isSafeInteger(input.winnersPerBatch) || input.winnersPerBatch < 1
+    || input.winnersPerBatch > input.batchSize) {
+    throw new Error("COUPON_SHARED_DRAW_CONFIG_INVALID");
+  }
+
+  const result = await authPrisma.$transaction(async (tx) => {
+    // Lock order matches issuance: config first, then the single global queue.
+    const configs = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number }>>`
+      SELECT "batchSize", "winnersPerBatch", "version"
+      FROM "CouponDrawConfig" WHERE "id" = ${GLOBAL_DRAW_CONFIG_ID} FOR UPDATE
+    `;
+    const previous = configs[0];
+    const nextVersion = (previous?.version ?? 0) + 1;
+    const updated = await tx.couponDrawConfig.upsert({
+      where: { id: GLOBAL_DRAW_CONFIG_ID },
+      create: { id: GLOBAL_DRAW_CONFIG_ID, batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, version: nextVersion, updatedById: input.actorId },
+      update: { batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, version: nextVersion, updatedById: input.actorId },
+    });
+
+    await tx.$executeRaw`
+      INSERT INTO "CouponQueueState"
+        ("id", "storeId", "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence", "updatedAt")
+      VALUES (${GLOBAL_QUEUE_STATE_ID}, NULL, NULL, 1, 0, 1, NOW())
+      ON CONFLICT ("id") DO NOTHING
+    `;
+    const queues = await tx.$queryRaw<Array<{
+      currentBatchId: string | null; currentBatchSequence: number; currentBatchCount: number; nextBatchSequence: number;
+    }>>`
+      SELECT "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence"
+      FROM "CouponQueueState" WHERE "id" = ${GLOBAL_QUEUE_STATE_ID} FOR UPDATE
+    `;
+    const queue = queues[0];
+    if (!queue) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
+
+    if (!queue.currentBatchId) {
+      const first = await tx.couponBatch.create({ data: {
+        storeId: null, sequenceNumber: queue.currentBatchSequence,
+        batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
+      } });
+      await tx.couponQueueState.update({ where: { id: GLOBAL_QUEUE_STATE_ID }, data: {
+        currentBatchId: first.id, currentBatchCount: 0, nextBatchSequence: queue.currentBatchSequence + 1,
+      } });
+    } else {
+      const batch = await tx.couponBatch.findUnique({ where: { id: queue.currentBatchId } });
+      if (!batch || batch.storeId !== null || batch.status !== "OPEN") throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
+      const actualCount = await tx.coupon.count({ where: { batchId: batch.id } });
+      if (actualCount !== queue.currentBatchCount) {
+        await tx.auditEvent.create({ data: {
+          actorId: input.actorId, action: "COUPON_QUEUE_COUNTER_DIVERGENCE",
+          entityType: "CouponBatch", entityId: batch.id,
+          metadata: { queueCounter: queue.currentBatchCount, databaseMemberCount: actualCount, source: "draw-config-update" },
+        } });
+        return { divergence: true as const, config: previous ?? null };
+      }
+
+      if (actualCount >= input.batchSize) {
+        const members = await tx.coupon.findMany({
+          where: { batchId: batch.id },
+          select: { id: true, platformFeeCents: true },
+        });
+        if (members.length !== actualCount) throw new Error("COUPON_BATCH_COMPLETION_INVARIANT");
+        const allocation = calculatePrizeAllocationCents(
+          members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n),
+          input.winnersPerBatch,
+        );
+        const winnerIds = chooseDistinct(members, input.winnersPerBatch).map((member) => member.id);
+        const now = new Date();
+        const deadline = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+        const marked = await tx.coupon.updateMany({
+          where: { id: { in: winnerIds }, batchId: batch.id, status: "ACTIVE" },
+          data: { status: "WINNER", drawnAt: now, customerRedemptionDeadline: deadline },
+        });
+        if (marked.count !== input.winnersPerBatch) throw new Error("COUPON_BATCH_WINNER_INVARIANT");
+        await tx.couponBatch.update({ where: { id: batch.id }, data: {
+          status: "DRAWN", completedAt: now, batchSize: actualCount,
+          winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
+          totalCommissionCents: allocation.totalCommissionCents, prizePoolCents: allocation.prizePoolCents,
+          platformShareCents: allocation.platformShareCents, bankReservedCents: allocation.bankReservedCents,
+          prizePerWinnerCents: allocation.prizePerWinnerCents, prizeRuleVersion: 2,
+        } });
+        const next = await tx.couponBatch.create({ data: {
+          storeId: null, sequenceNumber: queue.nextBatchSequence,
+          batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
+        } });
+        await tx.couponQueueState.update({ where: { id: GLOBAL_QUEUE_STATE_ID }, data: {
+          currentBatchId: next.id, currentBatchSequence: next.sequenceNumber,
+          currentBatchCount: 0, nextBatchSequence: { increment: 1 },
+        } });
+      } else {
+        await tx.couponBatch.update({ where: { id: batch.id }, data: {
+          batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
+        } });
+      }
+    }
+
+    await tx.auditEvent.create({ data: {
+      actorId: input.actorId, action: "SHARED_COUPON_DRAW_CONFIG_UPDATED",
+      entityType: "CouponDrawConfig", entityId: GLOBAL_DRAW_CONFIG_ID,
+      metadata: {
+        batchSizeBefore: previous?.batchSize ?? null, batchSizeAfter: updated.batchSize,
+        winnersPerBatchBefore: previous?.winnersPerBatch ?? null, winnersPerBatchAfter: updated.winnersPerBatch,
+        version: updated.version,
+      },
+    } });
+    return { divergence: false as const, config: updated };
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
+
+  if (result.divergence) throw new Error("COUPON_QUEUE_COUNTER_DIVERGENCE");
+  return result.config;
+}
+
 export async function issueCoupon(input: {
   issuedById: string;
   idempotencyKey: string;
@@ -346,179 +464,6 @@ export async function issueCoupon(input: {
       // All stores join one continuous global draw queue; store-level modes are legacy metadata.
       return await issueSharedCoupon(tx, input, actor, store, commissionRateBasisPoints, platformFeeCents);
 
-      /* Legacy per-store issuance path retained temporarily for reference, but unreachable.
-      let queue = await tx.couponQueueState.findUnique({ where: { id: store.id } });
-      if (!queue) {
-        // First issuance initializes this store's independent sequence.
-        const rule = {
-          batchSize: store.couponBatchSize,
-          winnersPerBatch: store.couponWinnersPerBatch,
-          version: store.couponDrawRuleVersion,
-        };
-        if (!rule.batchSize || !rule.winnersPerBatch || rule.batchSize < 1 || rule.winnersPerBatch < 1 || rule.winnersPerBatch > rule.batchSize) {
-          throw new Error("COUPON_STORE_DRAW_CONFIG_INVALID");
-        }
-        const firstBatch = await tx.couponBatch.create({
-          data: {
-            storeId: store.id,
-            sequenceNumber: 1,
-            batchSize: rule.batchSize,
-            winnersPerBatch: rule.winnersPerBatch,
-            ruleVersion: rule.version,
-          },
-        });
-        queue = await tx.couponQueueState.create({
-          data: {
-            id: store.id,
-            storeId: store.id,
-            currentBatchId: firstBatch.id,
-            currentBatchSequence: 1,
-            currentBatchCount: 0,
-            nextBatchSequence: 2,
-          },
-        });
-      }
-
-      if (!queue.currentBatchId) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
-      const currentBatch = await tx.couponBatch.findUnique({
-        where: { id: queue.currentBatchId },
-        select: { id: true, storeId: true, sequenceNumber: true, batchSize: true, winnersPerBatch: true, ruleVersion: true, status: true },
-      });
-      if (!currentBatch || currentBatch.storeId !== store.id || currentBatch.status !== "OPEN"
-        || queue.currentBatchCount >= currentBatch.batchSize) {
-        throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
-      }
-      const slotCount = queue.currentBatchCount + 1;
-      await tx.couponQueueState.update({
-        where: { id: store.id },
-        data: { currentBatchCount: slotCount },
-      });
-      const slot = {
-        currentBatchId: currentBatch.id,
-        currentBatchSequence: currentBatch.sequenceNumber,
-        currentBatchCount: slotCount,
-        nextBatchSequence: queue.nextBatchSequence,
-        batchSize: currentBatch.batchSize,
-        winnersPerBatch: currentBatch.winnersPerBatch,
-        ruleVersion: currentBatch.ruleVersion,
-      };
-
-      const coupon = await tx.coupon.create({
-        data: {
-          publicCode: makePublicCode(),
-          idempotencyKey: input.idempotencyKey,
-          storeId: store.id,
-          issuedById: actor.id,
-          batchId: slot.currentBatchId,
-          purchaseAmountCents: input.purchaseAmountCents,
-          commissionRateBasisPoints,
-          platformFeeCents,
-        },
-      });
-
-      let savedCoupon = coupon;
-      let batch: {
-        id: string;
-        sequenceNumber: number;
-        status: "OPEN" | "DRAWN";
-        completedAt: Date | null;
-        batchSize: number;
-        winnersPerBatch: number;
-        ruleVersion: number;
-        prizePerWinnerCents: number | null;
-      };
-
-      if (slot.currentBatchCount === slot.batchSize) {
-        const members = await tx.coupon.findMany({
-          where: { batchId: slot.currentBatchId, storeId: store.id },
-          select: { id: true, platformFeeCents: true },
-        });
-        if (members.length !== slot.batchSize) throw new Error("COUPON_BATCH_COMPLETION_INVARIANT");
-        const allocation = calculatePrizeAllocationCents(
-          members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n),
-          slot.winnersPerBatch,
-        );
-
-        const winners = chooseDistinct(members, slot.winnersPerBatch);
-        const winnerIds = winners.map((winner) => winner.id);
-        const now = new Date();
-        const deadline = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-        const markedWinners = await tx.coupon.updateMany({
-          where: { id: { in: winnerIds }, batchId: slot.currentBatchId, storeId: store.id, status: "ACTIVE" },
-          data: { status: "WINNER", drawnAt: now, customerRedemptionDeadline: deadline },
-        });
-        if (markedWinners.count !== slot.winnersPerBatch) throw new Error("COUPON_BATCH_WINNER_INVARIANT");
-        if (winnerIds.includes(coupon.id)) {
-          savedCoupon = await tx.coupon.findUniqueOrThrow({ where: { id: coupon.id } });
-        }
-
-        const drawnBatch = await tx.couponBatch.update({
-          where: { id: slot.currentBatchId },
-          data: {
-            status: "DRAWN",
-            completedAt: now,
-            totalCommissionCents: allocation.totalCommissionCents,
-            prizePoolCents: allocation.prizePoolCents,
-            platformShareCents: allocation.platformShareCents,
-            bankReservedCents: allocation.bankReservedCents,
-            prizePerWinnerCents: allocation.prizePerWinnerCents,
-            prizeRuleVersion: 2,
-          },
-        });
-
-        // The store row remains locked for this transaction, so the next group
-        // snapshots the latest individually configured rules atomically.
-        const nextRule = {
-          batchSize: store.couponBatchSize,
-          winnersPerBatch: store.couponWinnersPerBatch,
-          version: store.couponDrawRuleVersion,
-        };
-        if (!nextRule.batchSize || !nextRule.winnersPerBatch || nextRule.batchSize < 1 || nextRule.winnersPerBatch < 1 || nextRule.winnersPerBatch > nextRule.batchSize) {
-          throw new Error("COUPON_STORE_DRAW_CONFIG_INVALID");
-        }
-        const nextBatch = await tx.couponBatch.create({
-          data: {
-            storeId: store.id,
-            sequenceNumber: slot.nextBatchSequence,
-            batchSize: nextRule.batchSize,
-            winnersPerBatch: nextRule.winnersPerBatch,
-            ruleVersion: nextRule.version,
-          },
-        });
-        await tx.couponQueueState.update({
-          where: { id: store.id },
-          data: {
-            currentBatchId: nextBatch.id,
-            currentBatchSequence: nextBatch.sequenceNumber,
-            currentBatchCount: 0,
-            nextBatchSequence: { increment: 1 },
-          },
-        });
-        batch = {
-          id: drawnBatch.id,
-          sequenceNumber: drawnBatch.sequenceNumber,
-          status: "DRAWN",
-          completedAt: drawnBatch.completedAt,
-          batchSize: slot.batchSize,
-          winnersPerBatch: slot.winnersPerBatch,
-          ruleVersion: slot.ruleVersion,
-          prizePerWinnerCents: allocation.prizePerWinnerCents,
-        };
-      } else {
-        batch = {
-          id: slot.currentBatchId,
-          sequenceNumber: slot.currentBatchSequence,
-          status: "OPEN",
-          completedAt: null,
-          batchSize: slot.batchSize,
-          winnersPerBatch: slot.winnersPerBatch,
-          ruleVersion: slot.ruleVersion,
-          prizePerWinnerCents: null,
-        };
-      }
-
-      return { coupon: savedCoupon, batch, replayed: false };
-      */
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
   } catch (error) {
     if (error instanceof Error && error.message.startsWith("COUPON_QUEUE_COUNTER_DIVERGENCE:")) {
