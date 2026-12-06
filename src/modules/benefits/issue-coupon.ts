@@ -130,15 +130,28 @@ async function issueSharedCoupon(
     where: { id: currentBatchId },
     select: { id: true, storeId: true, sequenceNumber: true, batchSize: true, winnersPerBatch: true, ruleVersion: true, status: true },
   });
-  if (!currentBatch || currentBatch.storeId !== null || currentBatch.status !== "OPEN"
-    || currentBatchCount >= currentBatch.batchSize) {
+  if (!currentBatch || currentBatch.storeId !== null || currentBatch.status !== "OPEN") {
     throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
   }
 
-  // The database membership count is authoritative; never issue from a stale queue counter.
+  // The database membership count is authoritative; audit and block before any capacity check.
   const actualMemberCount = await tx.coupon.count({ where: { batchId: currentBatch.id } });
   if (actualMemberCount !== currentBatchCount) {
+    await tx.auditEvent.create({ data: {
+      actorId: actor.id,
+      action: "COUPON_QUEUE_COUNTER_DIVERGENCE",
+      entityType: "CouponBatch",
+      entityId: currentBatch.id,
+      metadata: {
+        queueCounter: currentBatchCount,
+        databaseMemberCount: actualMemberCount,
+        source: "coupon-issuance",
+      },
+    } });
     throw new Error(`COUPON_QUEUE_COUNTER_DIVERGENCE:${currentBatch.id}:${currentBatchCount}:${actualMemberCount}`);
+  }
+  if (actualMemberCount >= currentBatch.batchSize) {
+    throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
   }
 
   const slotCount = actualMemberCount + 1;
