@@ -254,7 +254,10 @@ export async function startCouponPixPayout(input: {
       },
     });
     return { payout, attempt, pixKey, pixKeyType };
-  }, { isolationLevel: "Serializable", maxWait: 15_000, timeout: 30_000 }));
+  // The coupon row is explicitly locked above (FOR UPDATE), which serializes
+  // duplicate claims for the same coupon. ReadCommitted avoids SSI conflicts
+  // between independent coupons that share the same actor/store foreign keys.
+  }, { isolationLevel: "ReadCommitted", maxWait: 15_000, timeout: 30_000 }));
 
   let transfer: Awaited<ReturnType<typeof createAsaasPixTransfer>>;
   try {
