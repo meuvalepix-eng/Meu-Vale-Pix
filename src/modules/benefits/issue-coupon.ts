@@ -337,17 +337,10 @@ export async function issueCoupon(input: {
         return { coupon: raced, batch, replayed: true };
       }
 
-      if (store.couponDrawMode === "SHARED") {
-        return await issueSharedCoupon(
-          tx,
-          input,
-          actor,
-          store,
-          commissionRateBasisPoints,
-          platformFeeCents,
-        );
-      }
+      // All stores join one continuous global draw queue; store-level modes are legacy metadata.
+      return await issueSharedCoupon(tx, input, actor, store, commissionRateBasisPoints, platformFeeCents);
 
+      /* Legacy per-store issuance path retained temporarily for reference, but unreachable.
       let queue = await tx.couponQueueState.findUnique({ where: { id: store.id } });
       if (!queue) {
         // First issuance initializes this store's independent sequence.
@@ -519,6 +512,7 @@ export async function issueCoupon(input: {
       }
 
       return { coupon: savedCoupon, batch, replayed: false };
+      */
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
   } catch (error) {
     const existing = await authPrisma.coupon.findUnique({
