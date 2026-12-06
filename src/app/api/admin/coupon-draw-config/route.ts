@@ -53,7 +53,16 @@ export async function PUT(request: NextRequest) {
       actorId: auth.user.id,
     });
     return NextResponse.json({ config }, { headers });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === "COUPON_QUEUE_COUNTER_DIVERGENCE") {
+      return NextResponse.json({
+        error: "A fila global foi bloqueada por divergência entre o contador e os cupons registrados. É necessária uma reconciliação segura.",
+        code: "COUPON_QUEUE_COUNTER_DIVERGENCE",
+      }, { status: 409, headers });
+    }
+    if (error instanceof Error && error.message === "COUPON_SHARED_DRAW_CONFIG_INVALID") {
+      return NextResponse.json({ error: "A configuração informada é inválida." }, { status: 400, headers });
+    }
     return NextResponse.json({ error: "Não foi possível salvar a configuração dos lotes compartilhados." }, { status: 500, headers });
   }
 }
