@@ -78,7 +78,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         batchCompletedAt: coupon.batch.completedAt?.toISOString() ?? null,
       },
       redemption: {
-        available: withinCustomerWindow && (!coupon.payout || (coupon.payout.kind === "CUSTOMER_REDEMPTION" && coupon.payout.status === "FAILED")),
+        available: false, // Prize redemption is exclusively requested by the winner on the public mobile page.
         storePix: {
           available: Boolean(storePixKey?.validatedAt),
           destinationMasked: storePixKey?.validatedAt ? storePixKey.keyMasked : null,
