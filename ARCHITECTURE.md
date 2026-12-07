@@ -1,15 +1,38 @@
 # Arquitetura — Meu Vale Pix: Plataforma de Benefícios
 
+## Regra vigente do produto
+
+As regras desta seção são as regras atuais e prevalecem sobre qualquer documentação, tela ou código legado que as contradiga. Quando o usuário definir uma nova regra, atualizar este documento e implementar a nova regra; não reutilizar regras antigas como padrão.
+
+### Resgate do prêmio pelo ganhador
+- Quando o cupom for premiado e estiver dentro do prazo de 30 dias, o ganhador realiza o resgate pelo próprio celular.
+- O ganhador informa sua chave Pix e o tipo correspondente na página pública do cupom.
+- O prêmio é transferido via Pix para a chave informada pelo ganhador, em qualquer lugar.
+- O ganhador não precisa ir à loja, falar com atendente, usar maquininha ou apresentar QR Code na loja.
+- A maquininha não participa do pagamento do prêmio ao ganhador. A página pública permite consultar o resultado e iniciar o pedido de Pix pelo próprio ganhador.
+
+### Prêmio abandonado após 30 dias
+- Se o ganhador não solicitar o prêmio dentro de 30 dias após o sorteio, o prêmio fica disponível para saque pelo administrador da loja de origem.
+- O administrador da loja visualiza os prêmios liberados na área administrativa da própria loja e solicita o Pix para a chave Pix da loja, previamente validada.
+- O saque é feito pelo painel web da loja; não usa maquininha, leitura de QR Code ou apresentação do cupom pelo administrador.
+- A associação interna do prêmio ao cupom de origem pode ser mantida para auditoria, idempotência e prevenção de pagamento duplicado, mas o cupom/QR Code não é exigido do administrador para sacar.
+- O pagamento só é considerado concluído após confirmação confiável do provedor Pix. Tentativas ambíguas permanecem em conciliação e não liberam novo pagamento.
+
+### Separação dos fluxos
+- O Pix do ganhador e o saque do prêmio abandonado pela loja são operações distintas.
+- O primeiro usa a chave Pix informada pelo ganhador; o segundo usa a chave Pix validada da loja de origem.
+- Cada prêmio só pode ser pago uma vez. Manter trilha de auditoria, idempotência e conciliação com o provedor.
+
 ## Produto e áreas
 
-A aplicação é uma plataforma de cupons promocionais com QR Code. A estrutura anterior foi reaproveitada apenas onde seus recursos técnicos ainda são úteis; apostas numéricas e perfis antigos não fazem parte do produto ativo.
+A aplicação é uma plataforma de cupons promocionais com QR Code.
 
 | Área | Perfil | Responsabilidade |
 |---|---|---|
 | Administrador Geral | ADMIN | Gestão global das lojas, modalidades, comissões, regras de lotes e indicadores |
-| Administrador da Loja | STORE_ADMIN | Gestão isolada da própria loja |
-| Maquininha | CASHIER | Emissão, impressão, leitura de QR Code e resgate autorizado |
-| Consumidor | Público | Consulta pública do cupom |
+| Administrador da Loja | STORE_ADMIN | Gestão isolada da própria loja e saque dos prêmios abandonados |
+| Maquininha | CASHIER | Emissão, impressão e consulta operacional de cupons; não paga prêmio ao ganhador |
+| Consumidor | Público | Consulta do cupom e solicitação do próprio prêmio via Pix |
 
 ## Estrutura técnica
 
@@ -23,26 +46,11 @@ A aplicação é uma plataforma de cupons promocionais com QR Code. A estrutura 
 - `prisma/schema.prisma`: modelo PostgreSQL.
 - `prisma/migrations`: histórico de alterações.
 
-## Regras de domínio
-
-- Cada loja tem modalidade `INDIVIDUAL` ou `SHARED`, definida pelo Administrador Geral.
-- `INDIVIDUAL`: fila exclusiva por loja; tamanho e ganhadores configurados por loja.
-- `SHARED`: fila única entre todas as lojas participantes; tamanho e ganhadores configurados uma vez em tela global do Administrador Geral.
-- A configuração compartilhada não é definida no cadastro da loja nem por constantes de código. Sem configuração administrativa válida, não se emitem cupons para a fila compartilhada.
-- Cada cupom mantém sua loja de origem, valor de compra, comissão e operador.
-- Cada lote mantém snapshot imutável do tamanho, ganhadores e versão da regra.
-- A plataforma paga integralmente o prêmio, em ambos os modelos.
-- Todo o total das comissões congeladas nos cupons do lote compõe o fundo de rateio; a parcela da plataforma nessa regra é zero.
-- O fundo integral é dividido igualmente, em centavos inteiros, entre a banca reservada e a quantidade configurada de ganhadores sorteados. A banca não é um cupom, não concorre e nunca entra na seleção aleatória.
-- Cada ganhador sorteado recebe o mesmo valor. A banca recebe a mesma parcela-base e todo resíduo da divisão inteira.
-- Alterações administrativas valem para novas emissões ou para o próximo lote da fila, preservando lotes abertos.
-- A emissão é idempotente e a concorrência é serializada por fila.
-
 ## Operação e pagamentos
 
-A loja de origem é o local de atendimento e validação do cupom premiado. A plataforma é a responsável financeira pelo prêmio. Cobranças de comissão das lojas e pagamentos de prêmios são fluxos independentes. Transferências Pix só são baixadas após confirmação confiável do provedor.
+A plataforma é responsável por executar e conciliar os pagamentos Pix. Cobranças de comissão das lojas e pagamentos de prêmios são fluxos financeiros independentes. Transferências Pix só são baixadas após confirmação confiável do provedor.
 
 ## Manutenção e limites
 
-- Rotas e modelos antigos permanecem isolados conforme a estratégia de migração aprovada.
+- Código, telas e documentos legados que contrariem a seção “Regra vigente do produto” devem ser atualizados; não são fonte de regra.
 - Não executar deploy, alterações de infraestrutura, migrações em produção, transferências Pix reais ou geração de APK sem autorização expressa.
