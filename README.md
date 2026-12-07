@@ -1,37 +1,23 @@
 # Meu Vale Pix — Plataforma de Benefícios
 
-Plataforma promocional para estabelecimentos comerciais. A loja informa o valor integral da compra e emite um cupom individual com QR Code. O consumidor consulta o cupom publicamente, sem criar conta.
+Plataforma promocional para estabelecimentos comerciais. A loja emite cupons individuais com QR Code; o consumidor consulta o resultado publicamente.
 
-## Produto atual
+## Regras vigentes do produto
 
-O sistema atual é a **Plataforma de Benefícios**. Não há apostas numéricas, carteira de jogador, rodadas numéricas ou área de cambista no produto ativo.
+As regras abaixo são as regras atuais. Elas prevalecem sobre qualquer texto, tela ou código legado divergente. Toda nova decisão do usuário deve atualizar esta seção e a implementação correspondente.
 
-### Áreas e perfis
+- **Ganhador:** recebe o prêmio pelo próprio celular, informando sua chave Pix e o tipo da chave na página pública do cupom. O pagamento é enviado via Pix para o ganhador, em qualquer lugar. Não precisa ir à loja, usar a maquininha ou apresentar QR Code a um atendente.
+- **Prêmio abandonado:** após 30 dias sem solicitação pelo ganhador, o valor fica disponível na área do administrador da loja de origem. O administrador solicita o Pix para a chave Pix validada da loja, sem precisar apresentar cupom ou QR Code.
+- Os dois fluxos são separados: o ganhador usa sua própria chave Pix; a loja usa a chave Pix cadastrada e validada.
+- O vínculo interno com o cupom original pode ser usado para controle, auditoria e prevenção de duplicidade, mas não é exigido do administrador da loja para solicitar o saque.
+- O pagamento só é concluído após confirmação confiável do provedor Pix. Solicitações ambíguas permanecem em conciliação e não podem gerar pagamento duplicado.
 
-- **Administrador Geral (ADMIN)**: cadastra e configura lojas, modalidade de sorteio, comissão e lotes individuais; configura separadamente o tamanho e os ganhadores da fila compartilhada; consulta cupons e indicadores globais.
-- **Administrador da Loja (STORE_ADMIN)**: administra somente sua loja, acessos operacionais, maquininhas, chave Pix, cobranças e histórico.
-- **Maquininha (CASHIER)**: interface operacional em tela cheia. Registra valor com teclado numérico grande, emite/imprime cupom, lê QR Code e apresenta duas opções de saque para prêmios: para a loja ou para o cliente.
-- **Consumidor**: consulta o cupom e o resultado pelo QR Code, sem cadastro ou coleta de contato.
+## Áreas e perfis
 
-## Regras fundamentais
-
-- Cada loja escolhe entre fila individual exclusiva ou fila geral compartilhada com outras lojas que escolheram a mesma modalidade.
-- Lotes individuais têm tamanho e quantidade de ganhadores configurados por loja; lotes compartilhados usam uma única configuração global, em tela própria do Administrador Geral.
-- Em ambos os modelos, cada ganhador recebe a média integral dos valores de compra do lote. O número de ganhadores não divide o prêmio.
-- A comissão é calculada separadamente por cupom e nunca participa do cálculo do prêmio.
-- Cada loja possui um único percentual de comissão, configurado pelo Administrador Geral entre 0,01% e 100%, com até duas casas decimais.
-- A taxa da loja vale para todas as compras a partir de R$ 1,00, sem limite máximo e sem faixas. Cada cupom preserva a taxa e o valor calculados na emissão.
-- Alterações de lote e ganhadores valem para o próximo lote; lotes abertos preservam seu snapshot.
-- Cobrança da loja e pagamento de prêmio são fluxos financeiros separados.
-- A emissão e os pagamentos devem manter idempotência, isolamento transacional e conciliação com o provedor.
-
-## Documentação de referência
-
-- [Caderno funcional da Plataforma de Benefícios](docs/IDEIAS_PLATAFORMA_BENEFICIOS.md) — decisões atuais e histórico de evolução.
-- [Arquitetura atual](ARCHITECTURE.md) — áreas, serviços e limites do legado.
-- [Auditoria de adaptação do sistema legado](docs/AUDIT_LEGACY_REVIEW.md) — achados, correções e pendências.
-
-Documentos do produto numérico anterior foram mantidos para rastreabilidade histórica. Eles não são especificações operacionais e não autorizam reativar o sistema numérico.
+- **Administrador Geral (ADMIN):** gestão global das lojas, regras e indicadores.
+- **Administrador da Loja (STORE_ADMIN):** administra a própria loja e solicita o saque dos prêmios abandonados após 30 dias.
+- **Maquininha (CASHIER):** emissão e impressão de cupons; não realiza o pagamento do prêmio ao ganhador.
+- **Consumidor:** consulta o cupom e, se premiado e dentro do prazo, solicita o próprio Pix pela página pública.
 
 ## Desenvolvimento e operação
 
@@ -39,3 +25,5 @@ Documentos do produto numérico anterior foram mantidos para rastreabilidade his
 - Não publicar, fazer deploy, alterar dados de produção ou executar migrações em produção sem autorização expressa.
 - Não gerar APK antes da conclusão da plataforma e da validação do fluxo de impressão.
 - Validar Prisma, TypeScript, testes, lint, migrações PostgreSQL descartáveis e build antes de integrar alterações.
+
+Consulte `ARCHITECTURE.md` para os detalhes técnicos das regras vigentes.
