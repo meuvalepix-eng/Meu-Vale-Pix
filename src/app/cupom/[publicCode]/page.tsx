@@ -1,64 +1,46 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import qrcode from "qrcode-generator";
+import { useEffect, useState } from "react";
 import { BrandLogo } from "@/components/brand-logo";
 
 type PublicCoupon = {
   code: string;
-  purchaseAmountCents: number;
   prizeAmountCents: number | null;
   status: "ACTIVE" | "WINNER" | "REDEEMED" | "EXPIRED" | "STORE_CLAIMABLE" | "STORE_REDEEMED";
-  issuedAt: string;
-  drawnAt: string | null;
   redemptionDeadline: string | null;
-  redeemedAt: string | null;
-  storeName: string;
-  batchNumber: number;
   batchStatus: "OPEN" | "DRAWN";
-  batchCompletedAt: string | null;
 };
+
+type PixKeyType = "CPF" | "CNPJ" | "EMAIL" | "PHONE" | "EVP";
 
 const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 function statusFor(coupon: PublicCoupon) {
-  if (coupon.status === "REDEEMED") return {
-    title: "Prêmio já resgatado",
-    detail: "O prêmio deste cupom já foi resgatado.",
-    tone: "completed",
-  };
-  if (coupon.status === "STORE_CLAIMABLE" || coupon.status === "EXPIRED" ||
-      (coupon.status === "WINNER" && coupon.redemptionDeadline && Date.now() >= new Date(coupon.redemptionDeadline).getTime())) return {
-    title: "Prazo de resgate encerrado",
-    detail: "O prazo para resgatar este prêmio terminou.",
-    tone: "expired",
-  };
-  if (coupon.status === "STORE_REDEEMED") return {
-    title: "Prêmio liquidado",
-    detail: "O prêmio foi destinado à loja emissora.",
-    tone: "completed",
-  };
-  if (coupon.status === "WINNER") return {
-    title: "Cupom premiado!",
-    detail: `Dirija-se à loja ${coupon.storeName}, onde o cupom foi emitido, para resgatar seu prêmio. Apresente o QR Code na maquininha autorizada.`,
-    tone: "winner",
-  };
-  if (coupon.batchStatus === "OPEN") return {
-    title: "Aguardando sorteio",
-    detail: "",
-    tone: "pending",
-  };
-  return {
-    title: "Cupom não premiado",
-    detail: "O sorteio foi realizado e este cupom não foi premiado.",
-    tone: "not-winner",
-  };
+  if (coupon.status === "WINNER" || coupon.status === "REDEEMED"
+    || coupon.status === "EXPIRED" || coupon.status === "STORE_CLAIMABLE"
+    || coupon.status === "STORE_REDEEMED") {
+    return { title: "Bilhete premiado", tone: "winner" };
+  }
+  if (coupon.batchStatus === "OPEN") {
+    return { title: "Aguardando sorteio", tone: "pending" };
+  }
+  return { title: "Bilhete não premiado", tone: "not-winner" };
 }
 
 export default function PublicCouponPage({ params }: { params: Promise<{ publicCode: string }> }) {
   const [coupon, setCoupon] = useState<PublicCoupon | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [pixKey, setPixKey] = useState("");
+  const [pixKeyType, setPixKeyType] = useState<PixKeyType>("CPF");
+  const [submitting, setSubmitting] = useState(false);
+  const [payoutMessage, setPayoutMessage] = useState("");
+  const [currentTime, setCurrentTime] = useState<number | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setCurrentTime(Date.now()), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -76,14 +58,32 @@ export default function PublicCouponPage({ params }: { params: Promise<{ publicC
     return () => { active = false; };
   }, [params]);
 
+  async function requestPrizePix(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!coupon || submitting) return;
+    setSubmitting(true);
+    setPayoutMessage("");
+    try {
+      const response = await fetch("/api/public/coupons/" + encodeURIComponent(coupon.code) + "/payout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pixKey, pixKeyType }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error ?? "Não foi possível solicitar o Pix.");
+      setPayoutMessage(body.message ?? "Solicitação registrada. Aguarde a confirmação do Pix.");
+    } catch (reason) {
+      setPayoutMessage(reason instanceof Error ? reason.message : "Não foi possível solicitar o Pix.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   const result = coupon ? statusFor(coupon) : null;
-  const couponQrDataUrl = useMemo(() => {
-    if (!coupon || typeof window === "undefined") return "";
-    const qr = qrcode(0, "M");
-    qr.addData(`${window.location.origin}/cupom/${encodeURIComponent(coupon.code)}`);
-    qr.make();
-    return qr.createDataURL(6, 8);
-  }, [coupon?.code]);
+  const canRedeem = coupon?.status === "WINNER"
+    && Boolean(coupon.redemptionDeadline)
+    && currentTime !== null
+    && currentTime < new Date(coupon.redemptionDeadline!).getTime();
 
   return (
     <main className="page-shell site-page-shell public-coupon-page-shell">
@@ -94,9 +94,7 @@ export default function PublicCouponPage({ params }: { params: Promise<{ publicC
           imageStyle={{ width: "220px", height: "auto" }}
         />
       </header>
-      <section className="feature-card public-coupon-page" aria-labelledby="coupon-lookup-heading">
-        <span className="feature-label">MEU VALE PIX</span>
-        <h1 id="coupon-lookup-heading">Resultado do cupom</h1>
+      <section className="feature-card public-coupon-page" aria-label="Consulta do bilhete">
         {loading ? (
           <p className="public-coupon-loading" role="status">Consultando cupom…</p>
         ) : error ? (
@@ -104,23 +102,31 @@ export default function PublicCouponPage({ params }: { params: Promise<{ publicC
         ) : coupon && result ? (
           <div className={`public-coupon-result is-${result.tone}`} aria-live="polite">
             <h2>{result.title}</h2>
-            {couponQrDataUrl && (
-              <img
-                className="public-coupon-qr"
-                src={couponQrDataUrl}
-                alt="QR Code para consultar este cupom"
-                width="220"
-                height="220"
-              />
-            )}
-            {coupon.status === "WINNER" && result.tone === "winner" && coupon.prizeAmountCents !== null && (
+            {result.tone === "winner" && coupon.prizeAmountCents !== null && (
               <p className="public-coupon-prize">
                 Valor do prêmio: <strong>{money(coupon.prizeAmountCents)}</strong>
               </p>
             )}
-            {result.detail && <p className="public-coupon-detail">{result.detail}</p>}
-            <p className="public-coupon-store">Loja emissora: <strong>{coupon.storeName}</strong></p>
-            <p className="public-coupon-code">Cupom: <strong>{coupon.code}</strong></p>
+            {canRedeem && (
+              <form className="admin-round-create public-coupon-pix-form" onSubmit={requestPrizePix}>
+                <label>Tipo da chave Pix
+                  <select value={pixKeyType} onChange={(event) => setPixKeyType(event.target.value as PixKeyType)} required>
+                    <option value="CPF">CPF</option>
+                    <option value="CNPJ">CNPJ</option>
+                    <option value="EMAIL">E-mail</option>
+                    <option value="PHONE">Telefone</option>
+                    <option value="EVP">Chave aleatória</option>
+                  </select>
+                </label>
+                <label>Sua chave Pix
+                  <input value={pixKey} onChange={(event) => setPixKey(event.target.value)} autoComplete="off" required minLength={3} maxLength={200} placeholder="Digite sua chave Pix" />
+                </label>
+                <div className="round-actions">
+                  <button type="submit" disabled={submitting || !pixKey.trim()}>{submitting ? "ENVIANDO…" : "RECEBER PRÊMIO VIA PIX"}</button>
+                </div>
+              </form>
+            )}
+            {payoutMessage && <p className="note-inline" role="status">{payoutMessage}</p>}
           </div>
         ) : null}
       </section>
