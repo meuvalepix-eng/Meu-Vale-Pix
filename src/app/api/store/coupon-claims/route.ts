@@ -6,7 +6,7 @@ import { startCouponPixPayout } from "@/modules/benefits/start-coupon-pix-payout
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store, private" };
-const schema = z.object({ publicCode: z.string().regex(/^[A-Za-z0-9_-]{24}$/) }).strict();
+const schema = z.object({ couponId: z.string().min(1).max(128) }).strict();
 
 function validOrigin(request: NextRequest) {
   const origin = request.headers.get("origin");
@@ -20,18 +20,18 @@ function validOrigin(request: NextRequest) {
 
 async function requireStoreAdmin(request: NextRequest) {
   const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
-  if (!user) return { response: NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers }) };
+  if (!user) return { response: NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers }), user: null, store: null };
   if (user.role !== "STORE_ADMIN" || user.status !== "ACTIVE" || user.mustChangePassword) {
-    return { response: NextResponse.json({ error: "Somente o administrador ativo da loja pode solicitar este saque." }, { status: 403, headers }) };
+    return { response: NextResponse.json({ error: "Somente o administrador ativo da loja pode solicitar este saque." }, { status: 403, headers }), user: null, store: null };
   }
   const store = await authPrisma.store.findUnique({
     where: { adminUserId: user.id },
     select: { id: true, status: true },
   });
   if (!store || store.status !== "ACTIVE") {
-    return { response: NextResponse.json({ error: "Loja não encontrada ou inativa." }, { status: 403, headers }) };
+    return { response: NextResponse.json({ error: "Loja não encontrada ou inativa." }, { status: 403, headers }), user: null, store: null };
   }
-  return { user, store };
+  return { response: null, user, store };
 }
 
 export async function GET(request: NextRequest) {
@@ -40,19 +40,17 @@ export async function GET(request: NextRequest) {
   try {
     const [coupons, pixKey] = await Promise.all([
       authPrisma.coupon.findMany({
-        where: { storeId: auth.store.id, status: { in: ["STORE_CLAIMABLE", "STORE_REDEEMED"] } },
+        where: { storeId: auth.store.id, status: { in: ["STORE_CLAIMABLE", "STORE_REDEEMED"] }, batch: { prizeRuleVersion: { in: [3, 4] } } },
         orderBy: [{ customerRedemptionDeadline: "asc" }, { issuedAt: "asc" }],
         take: 100,
         select: {
           id: true,
-          publicCode: true,
           status: true,
-          purchaseAmountCents: true,
           customerRedemptionDeadline: true,
-          batch: { select: { sequenceNumber: true } },
+          batch: { select: { sequenceNumber: true, prizePerWinnerCents: true } },
           payout: {
             select: {
-              id: true, kind: true, method: true, status: true, providerStatus: true, amountCents: true,
+              id: true, kind: true, status: true, providerStatus: true, amountCents: true,
               pixKeyMasked: true, requestedAt: true, paidAt: true,
               receipt: { select: { receiptCode: true, version: true, snapshot: true, createdAt: true } },
             },
@@ -71,15 +69,14 @@ export async function GET(request: NextRequest) {
         keyType: pixKey?.validatedAt ? pixKey.keyType : null,
       },
       coupons: coupons.map((coupon) => ({
-        code: coupon.publicCode,
+        id: coupon.id,
         status: coupon.status,
-        amountCents: coupon.purchaseAmountCents,
+        amountCents: coupon.batch.prizePerWinnerCents ?? 0,
         deadline: coupon.customerRedemptionDeadline?.toISOString() ?? null,
         batchNumber: coupon.batch.sequenceNumber,
         payout: coupon.payout ? {
           id: coupon.payout.id,
           kind: coupon.payout.kind,
-          method: coupon.payout.method,
           status: coupon.payout.status,
           providerStatus: coupon.payout.providerStatus,
           amountCents: coupon.payout.amountCents,
@@ -109,11 +106,11 @@ export async function POST(request: NextRequest) {
   try { raw = await request.json(); }
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = schema.safeParse(raw);
-  if (!parsed.success) return NextResponse.json({ error: "Informe um código de cupom válido." }, { status: 400, headers });
+  if (!parsed.success) return NextResponse.json({ error: "Solicitação de prêmio inválida." }, { status: 400, headers });
 
   try {
     const coupon = await authPrisma.coupon.findFirst({
-      where: { publicCode: parsed.data.publicCode, storeId: auth.store.id, status: "STORE_CLAIMABLE" },
+      where: { id: parsed.data.couponId, storeId: auth.store.id, status: "STORE_CLAIMABLE", batch: { prizeRuleVersion: { in: [3, 4] } } },
       select: { id: true },
     });
     if (!coupon) return NextResponse.json({ error: "Prêmio não liberado para esta loja ou já processado." }, { status: 404, headers });
@@ -130,7 +127,7 @@ export async function POST(request: NextRequest) {
         destinationMasked: payout.pixKeyMasked, providerStatus: payout.providerStatus,
         requestedAt: payout.requestedAt?.toISOString() ?? null,
       },
-      message: "Saque solicitado. O prêmio só será marcado como resgatado pela loja após a confirmação do provedor Pix.",
+      message: "Saque solicitado. O prêmio só será marcado como resgatado pela loja após a confirmação do Asaas.",
     }, { status: 202, headers });
   } catch (error) {
     const code = error instanceof Error ? error.message : "";
@@ -138,7 +135,9 @@ export async function POST(request: NextRequest) {
     if (code === "COUPON_PAYOUT_ACTOR_FORBIDDEN") return NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers });
     if (code === "COUPON_PAYOUT_NOT_FOUND" || code === "COUPON_STORE_CLAIM_NOT_AVAILABLE") return NextResponse.json({ error: "Prêmio não liberado para esta loja ou já processado." }, { status: 409, headers });
     if (code === "STORE_PIX_KEY_NOT_VALIDATED") return NextResponse.json({ error: "A titularidade da chave Pix da loja ainda não foi validada. O saque permanece bloqueado." }, { status: 409, headers });
-    if (prismaCode === "P2002") return NextResponse.json({ error: "Este prêmio já possui uma solicitação de saque. Atualize a lista antes de tentar novamente." }, { status: 409, headers });
+    if (code === "COUPON_PAYOUT_PREVIOUS_TRANSFER_NOT_TERMINAL") return NextResponse.json({ error: "O Asaas ainda não confirmou a falha terminal da transferência anterior. Nenhuma nova tentativa foi criada." }, { status: 409, headers });
+    if (code === "COUPON_PAYOUT_PREVIOUS_TRANSFER_DESTINATION_UNAVAILABLE" || code === "COUPON_PAYOUT_PREVIOUS_TRANSFER_DESTINATION_MISMATCH") return NextResponse.json({ error: "Não foi possível confirmar que a transferência anterior usou a chave Pix registrada. O novo saque foi bloqueado por segurança; solicite uma conferência administrativa." }, { status: 409, headers });
+    if (prismaCode === "P2002" || code === "COUPON_PAYOUT_ALREADY_EXISTS") return NextResponse.json({ error: "Este prêmio já possui uma solicitação de saque ou precisa de conciliação. Atualize a lista antes de tentar novamente." }, { status: 409, headers });
     return NextResponse.json({ error: "Não foi possível iniciar o saque. O estado será preservado para conciliação; atualize a lista antes de repetir." }, { status: 502, headers });
   }
 }
