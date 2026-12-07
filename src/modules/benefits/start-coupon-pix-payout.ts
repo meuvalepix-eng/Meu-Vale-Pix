@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { authPrisma } from "@/lib/auth/session";
 import { decryptStorePixKey, encryptStorePixKey } from "@/lib/wallet/store-pix-key";
-import { maskPixKey, parsePixKeyInput } from "@/lib/wallet/pix-key";
+import { maskPixKey, normalizePixKeyForComparison, parsePixKeyInput } from "@/lib/wallet/pix-key";
 import { createAsaasPixTransfer, getAsaasTransfer } from "@/modules/payments/asaas";
 
 type PayoutKind = "CUSTOMER_REDEMPTION" | "STORE_EXPIRED_CLAIM";
@@ -46,7 +46,9 @@ function payoutReference(couponId: string) {
 export async function startCouponPixPayout(input: {
   couponId: string;
   storeId: string;
-  actorId: string;
+  actorId?: string;
+  publicCustomerRequest?: boolean;
+  publicCode?: string;
   kind: PayoutKind;
   method?: PayoutMethod;
   customerPix?: { pixKey: string; pixKeyType: string };
@@ -55,6 +57,9 @@ export async function startCouponPixPayout(input: {
     ? "PIX"
     : input.method ?? (input.customerPix ? "PIX" : "GOODS");
 
+  if (input.publicCustomerRequest && (input.kind !== "CUSTOMER_REDEMPTION" || method !== "PIX" || !input.customerPix || !input.publicCode || input.actorId)) {
+    throw new Error("COUPON_PUBLIC_REDEMPTION_INPUT_INVALID");
+  }
   if (input.kind === "STORE_EXPIRED_CLAIM" && (input.customerPix || input.method === "GOODS")) {
     throw new Error("COUPON_PAYOUT_METHOD_INVALID");
   }
@@ -81,7 +86,13 @@ export async function startCouponPixPayout(input: {
       && !previous.providerTransferId
       && ["REJECTED", "NOT_CREATED_CONFIRMED"].includes(previous.providerStatus ?? "")
       && ["REJECTED", "NOT_CREATED_CONFIRMED"].includes(existingPayout.providerStatus ?? ""));
-    if (input.kind !== "CUSTOMER_REDEMPTION" || existingPayout.kind !== "CUSTOMER_REDEMPTION"
+    // A retry is permitted only for the same payout purpose after the latest
+    // attempt is durably FAILED and its exact provider outcome is canonical.
+    // This includes a store-owned abandoned prize: it remains tied to the
+    // origin store and can never be converted into a customer payout (or vice versa).
+    if (input.kind !== existingPayout.kind
+      || existingPayout.method !== method
+      || !["CUSTOMER_REDEMPTION", "STORE_EXPIRED_CLAIM"].includes(input.kind)
       || existingPayout.status !== "FAILED" || previous?.status !== "FAILED"
       || !previous.pixKeyCiphertext || !previous.pixKeyType) {
       throw new Error("COUPON_PAYOUT_ALREADY_EXISTS");
@@ -100,6 +111,18 @@ export async function startCouponPixPayout(input: {
         || !["FAILED", "CANCELLED"].includes(canonical.status?.toUpperCase() ?? "")) {
         throw new Error("COUPON_PAYOUT_PREVIOUS_TRANSFER_NOT_TERMINAL");
       }
+      if (!canonical.bankAccount?.pixAddressKey) {
+        throw new Error("COUPON_PAYOUT_PREVIOUS_TRANSFER_DESTINATION_UNAVAILABLE");
+      }
+      const previousExpectedKey = normalizePixKeyForComparison(
+        decryptStorePixKey(previous.pixKeyCiphertext), previous.pixKeyType as PixKeyType,
+      );
+      const previousActualKey = normalizePixKeyForComparison(
+        canonical.bankAccount.pixAddressKey, previous.pixKeyType as PixKeyType,
+      );
+      if (previousExpectedKey !== previousActualKey) {
+        throw new Error("COUPON_PAYOUT_PREVIOUS_TRANSFER_DESTINATION_MISMATCH");
+      }
       terminalPreviousAttemptId = previous.id;
     }
   }
@@ -107,28 +130,32 @@ export async function startCouponPixPayout(input: {
   const reserved = await withSerializableRetry(() => authPrisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "Coupon" WHERE "id" = ${input.couponId} FOR UPDATE`;
 
-    const actor = await tx.user.findUnique({
+    const actor = input.actorId ? await tx.user.findUnique({
       where: { id: input.actorId },
       select: { id: true, role: true, status: true, storeId: true, administeredStore: { select: { id: true } } },
-    });
-    const roleAllowed = input.kind === "STORE_EXPIRED_CLAIM"
-      ? actor?.role === "STORE_ADMIN"
-      : actor?.role === "CASHIER";
-    if (!actor || actor.status !== "ACTIVE"
-      || !roleAllowed
-      || (actor.storeId !== input.storeId && actor.administeredStore?.id !== input.storeId)) {
+    }) : null;
+    const roleAllowed = input.publicCustomerRequest
+      ? input.kind === "CUSTOMER_REDEMPTION" && method === "PIX"
+      : input.kind === "STORE_EXPIRED_CLAIM"
+        ? actor?.role === "STORE_ADMIN" && actor.administeredStore?.id === input.storeId
+        : actor?.role === "CASHIER" && actor.storeId === input.storeId;
+    if ((!input.publicCustomerRequest && (!actor || actor.status !== "ACTIVE" || !roleAllowed))
+      || (input.publicCustomerRequest && !roleAllowed)) {
       throw new Error("COUPON_PAYOUT_ACTOR_FORBIDDEN");
     }
 
     const coupon = await tx.coupon.findUnique({
       where: { id: input.couponId },
       select: {
-        id: true, storeId: true, purchaseAmountCents: true, status: true,
+        id: true, publicCode: true, storeId: true, purchaseAmountCents: true, status: true,
         customerRedemptionDeadline: true,
-        batch: { select: { prizePerWinnerCents: true } },
+        batch: { select: { prizePerWinnerCents: true, prizeRuleVersion: true } },
       },
     });
-    if (!coupon || coupon.storeId !== input.storeId) throw new Error("COUPON_PAYOUT_NOT_FOUND");
+    if (!coupon || coupon.storeId !== input.storeId || (input.publicCustomerRequest && coupon.publicCode !== input.publicCode)) throw new Error("COUPON_PAYOUT_NOT_FOUND");
+    if (input.publicCustomerRequest && (!coupon.batch.prizePerWinnerCents || coupon.batch.prizePerWinnerCents < 1)) {
+      throw new Error("COUPON_CUSTOMER_PRIZE_AMOUNT_UNAVAILABLE");
+    }
     const now = new Date();
     if (input.kind === "CUSTOMER_REDEMPTION") {
       if (coupon.status !== "WINNER" || !coupon.customerRedemptionDeadline
@@ -136,9 +163,17 @@ export async function startCouponPixPayout(input: {
         throw new Error("COUPON_CUSTOMER_REDEMPTION_NOT_AVAILABLE");
       }
     } else if (coupon.status !== "STORE_CLAIMABLE"
+      || (coupon.batch.prizeRuleVersion !== 3 && coupon.batch.prizeRuleVersion !== 4)
+      || !coupon.batch.prizePerWinnerCents || coupon.batch.prizePerWinnerCents < 1
       || !coupon.customerRedemptionDeadline || coupon.customerRedemptionDeadline > now) {
       throw new Error("COUPON_STORE_CLAIM_NOT_AVAILABLE");
     }
+
+    // Goods redemption settles the coupon's purchase value to the issuing store.
+    // PIX redemptions and expired store claims pay the prize snapshot per winner.
+    const payoutAmountCents = input.kind === "CUSTOMER_REDEMPTION" && method === "GOODS"
+      ? coupon.purchaseAmountCents
+      : coupon.batch.prizePerWinnerCents ?? coupon.purchaseAmountCents;
 
     let pixKey: string;
     let pixKeyType: PixKeyType;
@@ -182,7 +217,7 @@ export async function startCouponPixPayout(input: {
       payout = await tx.couponPayout.update({
         where: { id: currentPayout.id },
         data: {
-          requestedById: actor.id,
+          requestedById: actor?.id ?? null,
           method,
           status: "PROCESSING",
           providerTransferId: null,
@@ -201,11 +236,11 @@ export async function startCouponPixPayout(input: {
         data: {
           couponId: coupon.id,
           storeId: coupon.storeId,
-          requestedById: actor.id,
+          requestedById: actor?.id ?? null,
           kind: input.kind,
           method,
           status: "PROCESSING",
-          amountCents: coupon.batch.prizePerWinnerCents ?? coupon.purchaseAmountCents,
+          amountCents: payoutAmountCents,
           idempotencyKey: "coupon-payout:" + coupon.id,
           externalReference,
           provider: "ASAAS",
@@ -236,16 +271,17 @@ export async function startCouponPixPayout(input: {
 
     await tx.auditEvent.create({
       data: {
-        actorId: actor.id,
+        actorId: actor?.id ?? null,
         action: attemptNumber > 1 ? "COUPON_PAYOUT_RETRY_REQUESTED" : "COUPON_PAYOUT_REQUESTED",
         entityType: "CouponPayout",
         entityId: payout.id,
         metadata: {
           couponId: coupon.id,
           storeId: coupon.storeId,
+          originStoreId: coupon.storeId,
           kind: input.kind,
           method,
-          amountCents: coupon.batch.prizePerWinnerCents ?? coupon.purchaseAmountCents,
+          amountCents: payoutAmountCents,
           destinationMasked,
           provider: "ASAAS",
           attemptNumber,
@@ -254,10 +290,7 @@ export async function startCouponPixPayout(input: {
       },
     });
     return { payout, attempt, pixKey, pixKeyType };
-  // The coupon row is explicitly locked above (FOR UPDATE), which serializes
-  // duplicate claims for the same coupon. ReadCommitted avoids SSI conflicts
-  // between independent coupons that share the same actor/store foreign keys.
-  }, { isolationLevel: "ReadCommitted", maxWait: 15_000, timeout: 30_000 }));
+  }, { isolationLevel: "Serializable", maxWait: 15_000, timeout: 30_000 }));
 
   let transfer: Awaited<ReturnType<typeof createAsaasPixTransfer>>;
   try {
