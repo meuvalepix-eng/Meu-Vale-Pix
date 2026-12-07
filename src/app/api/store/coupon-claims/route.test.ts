@@ -56,7 +56,11 @@ describe("store expired coupon claims", () => {
       where: { adminUserId: "store-admin-1" }, select: { id: true, status: true },
     });
     expect(mocks.findCoupons).toHaveBeenCalledWith(expect.objectContaining({
-      where: { storeId: "store-1", status: { in: ["STORE_CLAIMABLE", "STORE_REDEEMED"] } },
+      where: {
+        storeId: "store-1",
+        status: { in: ["STORE_CLAIMABLE", "STORE_REDEEMED"] },
+        batch: { prizeRuleVersion: { in: [3, 4] } },
+      },
     }));
     expect(await response.json()).toMatchObject({
       storePix: { validated: true, destinationMasked: "lo***@example.test" },
@@ -64,11 +68,16 @@ describe("store expired coupon claims", () => {
     });
   });
 
-  it("starts a claim only for a coupon belonging to the authenticated store", async () => {
-    const response = await POST(request("POST", { publicCode: "abcdefghijklmnopqrstuvwx" }));
+  it("starts a claim only for an expired coupon belonging to the authenticated store", async () => {
+    const response = await POST(request("POST", { couponId: "coupon-1" }));
     expect(response.status).toBe(202);
     expect(mocks.findCoupon).toHaveBeenCalledWith({
-      where: { publicCode: "abcdefghijklmnopqrstuvwx", storeId: "store-1", status: "STORE_CLAIMABLE" },
+      where: {
+        id: "coupon-1",
+        storeId: "store-1",
+        status: "STORE_CLAIMABLE",
+        batch: { prizeRuleVersion: { in: [3, 4] } },
+      },
       select: { id: true },
     });
     expect(mocks.startPayout).toHaveBeenCalledWith({
@@ -86,7 +95,7 @@ describe("store expired coupon claims", () => {
   });
 
   it("requires same-origin protection before a payout request", async () => {
-    const response = await POST(request("POST", { publicCode: "abcdefghijklmnopqrstuvwx" }, "https://attacker.example"));
+    const response = await POST(request("POST", { couponId: "coupon-1" }, "https://attacker.example"));
     expect(response.status).toBe(403);
     expect(mocks.getSessionUser).not.toHaveBeenCalled();
     expect(mocks.startPayout).not.toHaveBeenCalled();
@@ -94,7 +103,7 @@ describe("store expired coupon claims", () => {
 
   it("does not start a payout for a coupon not released to this store", async () => {
     mocks.findCoupon.mockResolvedValueOnce(null);
-    const response = await POST(request("POST", { publicCode: "abcdefghijklmnopqrstuvwx" }));
+    const response = await POST(request("POST", { couponId: "coupon-1" }));
     expect(response.status).toBe(404);
     expect(mocks.startPayout).not.toHaveBeenCalled();
   });
