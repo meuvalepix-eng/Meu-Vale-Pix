@@ -59,3 +59,20 @@ Antes de publicar:
 **Parcial — pipeline automatizado aprovado; homologação jurídica, Sandbox, hardware e infraestrutura de produção pendentes.**
 
 Este documento registra evidências e pendências. Não autoriza deploy, alteração de DNS/secrets, migration em banco real, emissão comercial, sorteio real ou movimentação financeira.
+
+
+## Atualização — fila global contínua (2026-12-06)
+
+A implementação da fila global foi integrada à branch `main` pelo PR #53. O merge não criou migration nova de banco de dados. A validação automatizada registrada para a integração passou, incluindo verificações de qualidade e compilação Android; isso não equivale a homologação de infraestrutura, dispositivo físico ou operação financeira.
+
+### Comportamento documentado
+
+- Uma única fila global reúne cupons de estabelecimentos participantes.
+- O tamanho-alvo global pode ser alterado com o grupo aberto. Aumentar prolonga o grupo; diminuir fecha quando a quantidade real já alcançou ou ultrapassou o novo alvo.
+- Todos os cupons realmente emitidos são preservados e considerados. A loja de origem continua associada ao cupom.
+- A contagem persistida dos cupons é a fonte de verdade. Divergências bloqueiam emissão/configuração até reconciliação segura, que ajusta somente o contador.
+- Fechamento, apuração, seleção dos ganhadores e criação do próximo grupo são atômicos e protegidos contra concorrência.
+
+### Limite desta atualização
+
+Esta atualização alinha a documentação de produto e arquitetura com a implementação já integrada. Não altera código de execução, schema ou migrations e não realiza deploy. Permanecem válidos todos os bloqueadores jurídicos, financeiros, de Sandbox, hardware e infraestrutura listados nesta auditoria. Não autoriza sorteios reais, cobranças comerciais, transferências Pix, migration em banco real ou publicação.
