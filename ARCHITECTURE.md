@@ -6,9 +6,9 @@ A aplicação é uma plataforma de cupons promocionais com QR Code. A estrutura 
 
 | Área | Perfil | Responsabilidade |
 |---|---|---|
-| Administrador Geral | ADMIN | Gestão global das lojas, modalidades, comissões, regras de lotes e indicadores |
+| Administrador Geral | ADMIN | Gestão global das lojas, comissões, parâmetros da fila global e indicadores |
 | Administrador da Loja | STORE_ADMIN | Gestão isolada da própria loja |
-| Maquininha | CASHIER | Emissão, impressão, leitura de QR Code e resgate autorizado |
+| Maquininha | CASHIER | Emissão e impressão de cupons |
 | Consumidor | Público | Consulta pública do cupom |
 
 ## Estrutura técnica
@@ -17,32 +17,29 @@ A aplicação é uma plataforma de cupons promocionais com QR Code. A estrutura 
 - `src/components/admin`: administração geral.
 - `src/components/store`: administração da loja.
 - `src/components/cashier`: interface operacional.
-- `src/modules/benefits`: emissão, filas, lotes, apuração e regras.
+- `src/modules/benefits`: emissão, fila global, grupos, apuração e regras.
 - `src/modules/payments`: cobranças e transferências Pix.
 - `android-app`: APK Kotlin nativo.
 - `prisma/schema.prisma`: modelo PostgreSQL.
 - `prisma/migrations`: histórico de alterações.
 
-## Regras de domínio
+## Regras da fila global
 
-- Cada loja tem modalidade `INDIVIDUAL` ou `SHARED`, definida pelo Administrador Geral.
-- `INDIVIDUAL`: fila exclusiva por loja; tamanho e ganhadores configurados por loja.
-- `SHARED`: fila única entre todas as lojas participantes; tamanho e ganhadores configurados uma vez em tela global do Administrador Geral.
-- A configuração compartilhada não é definida no cadastro da loja nem por constantes de código. Sem configuração administrativa válida, não se emitem cupons para a fila compartilhada.
-- Cada cupom mantém sua loja de origem, valor de compra, comissão e operador.
-- Cada lote mantém snapshot imutável do tamanho, ganhadores e versão da regra.
-- A plataforma paga integralmente o prêmio, em ambos os modelos.
-- Todo o total das comissões congeladas nos cupons do lote compõe o fundo de rateio; a parcela da plataforma nessa regra é zero.
-- O fundo integral é dividido igualmente, em centavos inteiros, entre a banca reservada e a quantidade configurada de ganhadores sorteados. A banca não é um cupom, não concorre e nunca entra na seleção aleatória.
-- Cada ganhador sorteado recebe o mesmo valor. A banca recebe a mesma parcela-base e todo resíduo da divisão inteira.
-- Alterações administrativas valem para novas emissões ou para o próximo lote da fila, preservando lotes abertos.
-- A emissão é idempotente e a concorrência é serializada por fila.
+- Existe uma única fila global e contínua, compartilhada pelos estabelecimentos participantes. Não há filas independentes por loja na regra atual.
+- Cada cupom permanece vinculado à loja que o emitiu. A participação conjunta na fila não transfere a origem nem a titularidade do cupom.
+- O Administrador Geral configura globalmente o tamanho-alvo do grupo e a quantidade de ganhadores.
+- A alteração do tamanho-alvo é aplicada imediatamente ao grupo aberto. Ao aumentar, o grupo permanece aberto até alcançar o novo alvo. Ao diminuir, se a quantidade real já for igual ou superior ao novo alvo, o grupo é fechado considerando todos os cupons existentes.
+- Nenhuma alteração de configuração pode apagar, duplicar, mover ou excluir cupons do sorteio.
+- A quantidade real de cupons persistidos é a fonte de verdade. Se o contador divergir da composição real, a emissão e novas alterações de configuração ficam bloqueadas até reconciliação segura.
+- A reconciliação ajusta somente o contador, sem mover ou excluir cupons, e é recusada quando o sorteio já está devido.
+- O fechamento do grupo, o cálculo do prêmio, a seleção de ganhadores e a criação do próximo grupo ocorrem em uma única transação.
+- A emissão concorrente é serializada e idempotente para preservar a integridade dos cupons.
 
-## Operação e pagamentos
+## Regras financeiras e pagamentos
 
-A loja de origem é o local de atendimento e validação do cupom premiado. A plataforma é a responsável financeira pelo prêmio. Cobranças de comissão das lojas e pagamentos de prêmios são fluxos independentes. Transferências Pix só são baixadas após confirmação confiável do provedor.
+As regras financeiras devem ser mantidas separadas da mecânica de formação da fila. A loja de origem de cada cupom permanece registrada para permitir atribuição e auditoria. Cobranças e transferências Pix são fluxos independentes; transferências só devem ser consideradas concluídas após confirmação confiável do provedor.
 
 ## Manutenção e limites
 
-- Rotas e modelos antigos permanecem isolados conforme a estratégia de migração aprovada.
+- Rotas e modelos antigos permanecem isolados conforme a estratégia de migração aprovada; referências históricas a filas individuais ou compartilhadas não substituem a regra global descrita acima.
 - Não executar deploy, alterações de infraestrutura, migrações em produção, transferências Pix reais ou geração de APK sem autorização expressa.
