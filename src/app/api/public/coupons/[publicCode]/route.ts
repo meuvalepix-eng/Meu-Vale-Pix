@@ -18,14 +18,9 @@ export async function GET(_request: NextRequest, context: RouteContext) {
       where: { publicCode },
       select: {
         publicCode: true,
-        purchaseAmountCents: true,
         status: true,
-        issuedAt: true,
-        drawnAt: true,
         customerRedemptionDeadline: true,
-        redeemedAt: true,
-        store: { select: { name: true } },
-        batch: { select: { sequenceNumber: true, status: true, completedAt: true, storeId: true, prizePerWinnerCents: true } },
+        batch: { select: { status: true, prizePerWinnerCents: true } },
       },
     });
     if (!coupon) return NextResponse.json({ error: "Cupom não encontrado." }, { status: 404, headers });
@@ -33,18 +28,10 @@ export async function GET(_request: NextRequest, context: RouteContext) {
     return NextResponse.json({
       coupon: {
         code: coupon.publicCode,
-        purchaseAmountCents: coupon.purchaseAmountCents,
-        prizeAmountCents: coupon.batch.prizePerWinnerCents
-          ?? (coupon.batch.storeId === null && coupon.batch.status === "DRAWN" ? coupon.purchaseAmountCents : null),
+        prizeAmountCents: coupon.batch.prizePerWinnerCents,
         status: coupon.status,
-        issuedAt: coupon.issuedAt.toISOString(),
-        drawnAt: coupon.drawnAt?.toISOString() ?? null,
         redemptionDeadline: coupon.customerRedemptionDeadline?.toISOString() ?? null,
-        redeemedAt: coupon.redeemedAt?.toISOString() ?? null,
-        storeName: coupon.store.name,
-        batchNumber: coupon.batch.sequenceNumber,
         batchStatus: coupon.batch.status,
-        batchCompletedAt: coupon.batch.completedAt?.toISOString() ?? null,
       },
     }, { headers });
   } catch {
