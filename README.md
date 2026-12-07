@@ -8,21 +8,21 @@ O sistema atual é a **Plataforma de Benefícios**. Não há apostas numéricas,
 
 ### Áreas e perfis
 
-- **Administrador Geral (ADMIN)**: cadastra e configura lojas, modalidade de sorteio, comissão e lotes individuais; configura separadamente o tamanho e os ganhadores da fila compartilhada; consulta cupons e indicadores globais.
+- **Administrador Geral (ADMIN)**: cadastra e configura lojas, modalidade de sorteio, comissão e parâmetros da fila global; consulta cupons e indicadores globais.
 - **Administrador da Loja (STORE_ADMIN)**: administra somente sua loja, acessos operacionais, maquininhas, chave Pix, cobranças e histórico.
-- **Maquininha (CASHIER)**: interface operacional em tela cheia. Registra valor com teclado numérico grande, emite/imprime cupom, lê QR Code e apresenta duas opções de saque para prêmios: para a loja ou para o cliente.
+- **Maquininha (CASHIER)**: interface operacional em tela cheia para registrar vendas e emitir/imprimir cupons.
 - **Consumidor**: consulta o cupom e o resultado pelo QR Code, sem cadastro ou coleta de contato.
 
 ## Regras fundamentais
 
-- Cada loja escolhe entre fila individual exclusiva ou fila geral compartilhada com outras lojas que escolheram a mesma modalidade.
-- Lotes individuais têm tamanho e quantidade de ganhadores configurados por loja; lotes compartilhados usam uma única configuração global, em tela própria do Administrador Geral.
-- Em ambos os modelos, cada ganhador recebe a média integral dos valores de compra do lote. O número de ganhadores não divide o prêmio.
-- A comissão é calculada separadamente por cupom e nunca participa do cálculo do prêmio.
-- Cada loja possui um único percentual de comissão, configurado pelo Administrador Geral entre 0,01% e 100%, com até duas casas decimais.
-- A taxa da loja vale para todas as compras a partir de R$ 1,00, sem limite máximo e sem faixas. Cada cupom preserva a taxa e o valor calculados na emissão.
-- Alterações de lote e ganhadores valem para o próximo lote; lotes abertos preservam seu snapshot.
-- Cobrança da loja e pagamento de prêmio são fluxos financeiros separados.
+- Existe uma única fila global e contínua de cupons, compartilhada entre os estabelecimentos participantes. A formação do grupo não depende de uma única loja.
+- Cada cupom preserva sua loja de origem, valor, operador e demais dados da emissão. Participar da fila global não altera a titularidade nem a origem do cupom.
+- O tamanho-alvo do grupo e a quantidade de ganhadores são parâmetros globais administrados pelo Administrador Geral.
+- Alterar o tamanho-alvo afeta imediatamente o grupo que está aberto: aumentar mantém o grupo aberto até atingir o novo alvo; diminuir fecha o grupo quando a quantidade real de cupons já atingir ou superar o novo alvo.
+- Nenhum cupom emitido pode ser apagado, duplicado, transferido para outro grupo ou omitido do sorteio por causa de uma alteração de configuração.
+- A quantidade real de cupons persistidos no banco é a fonte de verdade. Divergências no contador bloqueiam novas emissões e alterações até uma reconciliação segura.
+- A reconciliação corrige somente o contador; não move nem exclui cupons e não pode ser executada quando o sorteio já estiver devido.
+- O fechamento do grupo, a apuração do prêmio, a seleção dos ganhadores e a abertura do próximo grupo são tratados atomicamente.
 - A emissão e os pagamentos devem manter idempotência, isolamento transacional e conciliação com o provedor.
 
 ## Documentação de referência
@@ -30,6 +30,7 @@ O sistema atual é a **Plataforma de Benefícios**. Não há apostas numéricas,
 - [Caderno funcional da Plataforma de Benefícios](docs/IDEIAS_PLATAFORMA_BENEFICIOS.md) — decisões atuais e histórico de evolução.
 - [Arquitetura atual](ARCHITECTURE.md) — áreas, serviços e limites do legado.
 - [Auditoria de adaptação do sistema legado](docs/AUDIT_LEGACY_REVIEW.md) — achados, correções e pendências.
+- [Auditoria de prontidão para operação](docs/PLATFORM_GO_LIVE_AUDIT.md) — bloqueios e validações antes de operação real.
 
 Documentos do produto numérico anterior foram mantidos para rastreabilidade histórica. Eles não são especificações operacionais e não autorizam reativar o sistema numérico.
 
