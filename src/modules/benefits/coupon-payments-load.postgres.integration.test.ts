@@ -53,7 +53,7 @@ suite("PostgreSQL coupon payout and store billing concurrency", () => {
     process.env.STORE_PIX_KEY_ENCRYPTION_KEY = "11".repeat(32);
     await authPrisma.$connect();
     const batch = await authPrisma.couponBatch.create({
-      data: { sequenceNumber: 900_000 + Math.floor(Math.random() * 50_000), batchSize: 100_000, winnersPerBatch: 1, ruleVersion: 1 },
+      data: { sequenceNumber: 900_000 + Math.floor(Math.random() * 50_000), batchSize: 100_000, winnersPerBatch: 1, ruleVersion: 3 },
       select: { id: true },
     });
     batchId = batch.id;
