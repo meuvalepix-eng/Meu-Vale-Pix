@@ -126,3 +126,78 @@ O prazo de resgate é de 30 dias corridos após a conclusão do lote. O cliente 
 - Snapshots de lote, valor de compra e comissão são imutáveis após emissão/abertura.
 - Não executar deploy, migrações em produção, transferências reais ou geração de APK sem autorização expressa.
 - Documentos do produto numérico anterior são históricos e não orientam funcionalidades atuais.
+
+
+---
+
+# Aditivo de decisões — fusão da plataforma APC (11/12/2026)
+
+> **Este aditivo registra as decisões mais recentes e específicas para a plataforma unificada APC, que reunirá Meu Vale Pix e Meu Vale Compras.** Em caso de conflito entre este aditivo e regras anteriores deste documento, prevalecem as decisões deste aditivo para a arquitetura e o funcionamento da plataforma unificada. Os pontos numéricos ainda não decididos permanecem em aberto e não podem ser presumidos pela implementação.
+
+## 11. Direção da fusão e arquitetura unificada
+
+1. A APC será a plataforma central, com um único domínio, um único repositório/monorepo, uma aplicação principal de servidor e uma base de dados central.
+2. Meu Vale Pix e Meu Vale Compras serão produtos/módulos da mesma plataforma. A unificação da infraestrutura não elimina as diferenças funcionais entre os produtos.
+3. A formação de grupos, a fila de participação e o mecanismo de sorteio serão centralizados e compartilhados pela plataforma, conforme as regras globais definidas neste aditivo.
+4. Os fluxos de premiação e resgate continuam separados por produto. O servidor deve identificar o produto associado ao cupom/QR Code e aplicar exclusivamente o fluxo autorizado para aquele produto.
+5. A integração financeira com a Asaas será centralizada, reaproveitando a conta, a API, as credenciais, as variáveis de ambiente e os webhooks já utilizados pelo Meu Vale Pix. O Meu Vale Compras será adaptado para utilizar essa integração compartilhada. Não criar uma segunda configuração independente nem alterar as variáveis existentes do servidor sem necessidade e autorização.
+6. A plataforma utilizará um único APK/maquininha, com identificação do produto pelo QR Code e validação obrigatória no servidor. A identificação visual ou o conteúdo do QR Code não substituem a autorização do servidor.
+
+## 12. Fila global, cupons e formação dos grupos
+
+1. Haverá uma sequência global e contínua de cupons/participações, sem filas independentes por estabelecimento e sem reinício ou saltos de sequência entre lojas.
+2. Os cupons válidos emitidos pelas lojas participantes serão encaminhados à fila global para formação dos grupos e participação no sorteio, respeitando a identificação e a rastreabilidade da loja de origem.
+3. Nenhum cupom emitido poderá ser apagado, duplicado, transferido para outro grupo, ignorado ou excluído do sorteio por conveniência operacional.
+4. A quantidade configurada para o grupo é uma meta de fechamento. Não é um limite que autorize descartar, rejeitar ou deixar de considerar cupons emitidos.
+5. A participação e o fechamento devem considerar a quantidade real de cupons efetivamente vinculados ao grupo no banco de dados, e não apenas um contador de fila, cache ou indicador visual.
+6. O tamanho de um grupo já criado é imutável. Se o Administrador Geral alterar a quantidade configurada, a nova quantidade será aplicada somente ao próximo grupo criado. O grupo em andamento conserva a quantidade e as regras com as quais foi iniciado e será fechado conforme sua própria configuração.
+7. A emissão concorrente deve reservar vagas e vincular cupons de forma segura, sem permitir que duas operações ocupem indevidamente a mesma posição ou provoquem perda/duplicidade de cupom.
+8. O fechamento do grupo, a apuração do valor do prêmio conforme a regra financeira que vier a ser aprovada, a seleção e gravação dos ganhadores e a abertura do grupo seguinte devem ocorrer atomicamente na mesma transação. Se qualquer etapa falhar, a operação inteira deve ser revertida, sem grupo parcialmente fechado ou sequência inconsistente.
+9. A seleção dos ganhadores deve usar os cupons válidos realmente vinculados ao grupo, sem repetição de cupom, com resultado persistido e auditável.
+10. A fila deve suportar alterações futuras na quantidade configurada de cupons por grupo sem exigir congelamento do sistema ou perda de cupons. A mudança de configuração não altera retroativamente grupos já criados.
+
+## 13. Emissão, cobrança e validade dos cupons
+
+1. O cupom é gerado e impresso pela maquininha no momento do registro da operação, e sua validade e participação na fila/sorteio não dependem de a loja já ter quitado a cobrança correspondente.
+2. Todo cupom emitido pela maquininha deve ser considerado válido e encaminhado à fila global para formação de grupo e sorteio, mesmo quando o pagamento da loja à plataforma ainda estiver pendente.
+3. A dívida da loja decorrente dos cupons emitidos deve ser registrada separadamente e permanecer rastreável. O Administrador Geral poderá gerar a cobrança Pix correspondente à loja.
+4. O limite de cupons com cobrança pendente será configurável individualmente por loja na área do Administrador Geral. A configuração poderá ser ajustada conforme a operação. Esse controle financeiro não pode invalidar cupons já emitidos nem retirar sua participação no sorteio.
+5. O sistema deve distinguir claramente: emissão/validade do cupom, participação no grupo/sorteio, dívida ou cobrança da loja, comissão e liquidação financeira. Esses estados não podem ser tratados como se fossem a mesma coisa.
+6. Webhooks e confirmações financeiras devem ser processados com idempotência e proteção contra duplicidade. Uma notificação repetida não pode duplicar cobrança, baixa, crédito ou resgate.
+
+## 14. Identificação do produto e regras de resgate
+
+O QR Code deve permitir ao servidor identificar se o cupom pertence ao Meu Vale Pix ou ao Meu Vale Compras. A autorização e o fluxo de resgate devem ser determinados no servidor, nunca apenas pela interface do APK.
+
+### 14.1 Meu Vale Pix
+
+- O ganhador consulta o resultado e realiza o recebimento do prêmio pelo próprio celular, utilizando sua chave Pix.
+- A maquininha não deve executar o saque do prêmio do Meu Vale Pix.
+- O fluxo deve respeitar as validações e confirmações de segurança do provedor antes de considerar a transferência concluída.
+
+### 14.2 Meu Vale Compras
+
+- O prêmio é um vale-compras, e não um saque Pix livre pelo ganhador.
+- O ganhador apresenta o QR Code na loja participante.
+- A maquininha autorizada da loja lê o QR Code e inicia o resgate do vale-compras, com crédito/transferência para a conta do estabelecimento conforme o fluxo financeiro aprovado.
+- A loja entrega a mercadoria correspondente ao vale-compras. O servidor deve validar o prêmio, o estabelecimento autorizado, o valor e o estado do resgate, impedindo reutilização do mesmo prêmio ou resgate em loja não autorizada.
+- Quando o fluxo envolver transferência Pix para a chave previamente cadastrada da loja, a conclusão deve depender das confirmações e dos comprovantes exigidos pelo processo, incluindo os dois comprovantes definidos para finalizar a entrega.
+
+## 15. Segurança, auditoria e integridade
+
+1. Toda emissão deve ser idempotente e possuir identificador único, vínculo com a loja, maquininha/operador, produto e grupo correspondente.
+2. A API deve validar no servidor a origem, a loja, o produto, a autorização da maquininha, a propriedade do cupom e o estado atual do prêmio antes de permitir qualquer resgate.
+3. Um QR Code não pode autorizar um fluxo de produto diferente daquele registrado para o cupom.
+4. Cupons, grupos, resultados, cobranças, comissões e resgates devem manter trilha de auditoria. Não permitir exclusão ou alteração silenciosa de registros que comprometa a sequência ou a apuração.
+5. Falhas, timeouts ou respostas incertas do provedor não podem gerar repetição cega de transferências. A operação deve ser reconciliada e confirmada antes de nova tentativa.
+
+## 16. Parâmetros ainda não decididos — não presumir
+
+Os seguintes parâmetros comerciais e numéricos **não foram definidos** e deverão ser decididos expressamente antes de serem fixados em regras, telas, cálculos ou código:
+
+- Quantidade de participantes/cupons por grupo.
+- Valor de participação ou valor cobrado por cupom.
+- Percentuais, valores e forma definitiva de comissão/distribuição entre plataforma, loja e premiação.
+- Qualquer valor final de prêmio ou fórmula financeira que dependa dos parâmetros acima.
+
+Até que haja decisão expressa, esses itens devem permanecer configuráveis ou pendentes, sem valores padrão inventados, sem hardcode e sem reutilizar automaticamente percentuais, quantidades ou preços de regras antigas. As regras operacionais de fila, integridade, validade, agrupamento, identificação de produto e resgate deste aditivo já são decisões vigentes e não dependem da definição desses números.
