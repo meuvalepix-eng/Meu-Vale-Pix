@@ -1,4 +1,4 @@
-# Auditoria inicial — Plataforma única com perfis Pix e Mercadorias
+# Auditoria inicial — Plataforma única com Vale Pix e Vale Compras
 
 **Branch:** `reformulacao/plataforma-unica-2026-12`  
 **Base:** `main` do repositório Meu Vale Pix  
@@ -7,22 +7,28 @@
 
 ## 1. Objetivo
 
-Unificar em uma única aplicação as modalidades de prêmio em Pix e prêmio em mercadoria. Uma mesma loja poderá habilitar uma ou ambas as modalidades, mantendo um único cadastro, um único financeiro e uma única carteira.
+Unificar em uma única aplicação as modalidades Vale Pix e Vale Compras. Uma mesma loja terá um único cadastro, um único login operacional e uma única carteira financeira. A diferença entre as modalidades será escolhida dentro da maquininha, por meio de operações/botões distintos, e também identificada automaticamente na leitura do QR Code.
 
-O acesso operacional será feito por usuários vinculados à loja. Cada usuário terá uma modalidade/perfil autorizado (Pix ou Mercadorias), e poderá entrar em qualquer maquininha compatível. **Não haverá cadastro, identificação, vínculo ou configuração individual de maquininhas no sistema.** O aparelho é apenas o meio de acesso; não define a loja, a modalidade nem a carteira.
+Não haverá cadastro, identificação, vínculo, pareamento ou configuração individual de maquininhas no sistema. Qualquer aparelho com o APK poderá ser usado para entrar com as credenciais da loja.
 
 ## 2. Requisitos operacionais definidos
 
 1. O Administrador Geral cadastra a loja uma única vez.
-2. A loja possui uma única carteira/conta financeira consolidada.
-3. O Administrador Geral cria os usuários operacionais da loja e fornece login e senha.
-4. Uma loja que opere somente Pix terá usuário(s) com perfil Pix; uma loja que opere somente Mercadorias terá usuário(s) com perfil Mercadorias.
-5. Se a mesma loja operar as duas modalidades, serão criados usuários/perfis separados para cada modalidade, mas todos vinculados ao mesmo cadastro de loja. Exemplo: usuário Pix e usuário Mercadorias.
-6. O usuário não fica vinculado a uma maquininha. Pode autenticar-se em qualquer aparelho e, ao sair, outro usuário pode entrar no mesmo aparelho.
-7. O login determina a interface e as operações permitidas. O backend deve validar o perfil em todas as operações; ocultar botões não é controle de segurança.
-8. Todas as maquininhas e todos os usuários da loja movimentam a mesma carteira. Emissões de qualquer usuário/modalidade são consolidadas no financeiro da loja.
-9. O responsável pode consultar o total devido e realizar o pagamento integral da loja a partir de qualquer maquininha, independentemente de qual usuário ou aparelho originou as emissões. Não há pagamento fracionado por maquininha.
-10. Cada transação deve preservar sua origem (usuário, modalidade, data e demais dados de auditoria), sem criar carteiras ou dívidas separadas por usuário ou aparelho.
+2. A loja terá um único usuário/login operacional e senha para acessar a maquininha, mesmo que utilize vários aparelhos.
+3. Não serão criados usuários separados para Vale Pix e Vale Compras. O mesmo login terá acesso às modalidades habilitadas para aquela loja.
+4. Na tela inicial autenticada haverá operações distintas, por exemplo:
+   - **Emitir Vale Pix**
+   - **Emitir Vale Compras**
+   - **Consultar/Ler QR Code**
+   - **Consultar financeiro e pagar o total devido da loja**
+5. A modalidade escolhida na emissão ficará registrada no cupom/prêmio. O QR Code, ao ser consultado/lido, permitirá ao sistema identificar se é Vale Pix ou Vale Compras e apresentar a tela e as ações correspondentes.
+6. **Vale Pix:** o ganhador poderá consultar o prêmio e solicitar o saque por Pix para sua própria chave, conforme as regras de resgate da modalidade.
+7. **Vale Compras:** o ganhador poderá consultar o prêmio, mas o resgate ocorrerá exclusivamente na loja, pela maquininha. A operação deverá transferir o valor correspondente por Pix para a conta/chave Pix cadastrada do estabelecimento, e a loja entregará a mercadoria ao ganhador. A maquininha deverá apresentar a identificação Vale Compras e a função de resgate correspondente.
+8. O backend deverá validar a modalidade gravada no cupom/prêmio. Não será suficiente diferenciar as operações apenas pelo texto ou botão da interface.
+9. A loja terá uma única carteira/ledger. Todas as emissões e obrigações serão consolidadas por loja, independentemente da modalidade ou do aparelho que realizou a emissão.
+10. O responsável poderá consultar o total devido e realizar o pagamento integral da loja em qualquer maquininha, usando o mesmo login. O pagamento não será separado por aparelho, botão ou modalidade.
+11. Cada transação continuará registrando sua origem e modalidade para auditoria e relatórios, sem criar carteiras ou dívidas independentes.
+12. A loja poderá ter uma ou ambas as modalidades habilitadas no cadastro. Os botões correspondentes serão apresentados conforme essa configuração.
 
 ## 3. Constatações verificadas na base limpa
 
@@ -32,77 +38,84 @@ O acesso operacional será feito por usuários vinculados à loja. Cada usuário
 - O APK utiliza uma `MainActivity` com WebView.
 - A Activity direciona o aplicativo para `/cashier-app-login`.
 - A impressão Bluetooth é exposta à aplicação web por uma ponte Android.
-- Portanto, não há necessidade inicial de duplicar o APK: após autenticação, o backend pode retornar o perfil do usuário e o WebView carregar a área operacional correspondente.
+- Portanto, não há necessidade inicial de duplicar o APK: o mesmo aplicativo pode apresentar as duas operações após o login único.
 
-### Autenticação e usuários operacionais
+### Autenticação e acesso operacional
 
 - O enum `UserRole` contém `CASHIER`, `STORE_ADMIN`, `ADMIN` e `PLAYER`.
 - O login específico da maquininha aceita atualmente somente usuários com papel `CASHIER`.
 - O endpoint atual em `/api/store/terminals` trata de gestão de acesso operacional pela loja e não corresponde ao modelo desejado.
-- A arquitetura atual/proposta anterior de cadastrar ou vincular cada maquininha deve ser descartada para este requisito.
-- O modelo correto é cadastrar usuários operacionais vinculados à loja, com perfil Pix ou Mercadorias. Nenhum registro de terminal/dispositivo será necessário para autorizar o uso normal.
+- A arquitetura de usuários separados por modalidade ou de cadastro/vínculo de cada maquininha deve ser descartada para este requisito.
+- O modelo desejado é um único acesso operacional por loja, com permissões para as modalidades habilitadas no cadastro da loja. O acesso pode ser usado em qualquer aparelho.
 
 ### Interface operacional
 
 - `CashierWorkspace` atualmente alterna entre emissão/venda e consulta/resgate.
 - A tela de emissão chama `POST /api/cashier/coupons` e imprime o cupom por meio da ponte Android.
-- O workspace atual não recebe um perfil de modalidade para compor sua interface.
-- Após login, a interface deverá ser determinada pelo perfil do usuário autenticado, independentemente do aparelho usado.
+- O workspace atual ainda precisa ser adaptado para oferecer ações de emissão separadas por modalidade e consulta de QR Code que identifique o tipo de prêmio.
+- A escolha da modalidade deve ser enviada e validada no backend na emissão; não pode existir apenas como rótulo visual.
 
 ### Resgate de prêmios
 
 - A rota pública `POST /api/public/coupons/[publicCode]/payout` permite ao consumidor informar chave Pix e solicitar o pagamento do prêmio.
 - A rota autenticada de caixa `POST /api/cashier/coupons/[publicCode]/payout` atualmente responde HTTP 410 e informa que o resgate não ocorre na maquininha.
-- A modalidade Mercadorias exige um fluxo novo de resgate pela maquininha e uma regra central no backend que impeça o saque público Pix para cupons dessa modalidade. Não basta alterar a interface.
+- Vale Compras exige um fluxo novo de resgate pela maquininha e uma regra central no backend que impeça o saque público Pix para cupons dessa modalidade.
+- Ao ler o QR Code, o sistema deve buscar o cupom/prêmio e identificar sua modalidade a partir do registro persistido, nunca confiar em uma modalidade informada livremente pelo aparelho.
+- No Vale Compras, o destino do Pix é a conta/chave da loja cadastrada e validada. O resgate deve ser transacional, idempotente e auditável, com confirmação do provedor antes de marcar a operação como concluída.
 
 ### Banco de dados
 
-- O modelo `User` já se relaciona com `Store`, mas não possui um campo explícito para o perfil operacional Pix/Mercadorias.
-- O modelo `Store` possui configurações financeiras e de cupons, mas não expressa claramente a habilitação de modalidades por loja nem o conceito de carteira única compartilhada entre os usuários operacionais.
-- O schema contém modelos e enums de pagamentos, carteira, cupons e repasses que devem ser mapeados antes de alterações. Não adicionar campos ou migrations redundantes sem fechar o desenho de domínio.
+- O modelo `User` já se relaciona com `Store`.
+- O modelo `Store` possui configurações financeiras e de cupons, mas precisa ser inspecionado para verificar como representar modalidades habilitadas e credenciais operacionais únicas.
+- O schema contém modelos e enums de pagamentos, carteira, cupons, sorteios e repasses que devem ser mapeados antes de alterações. Não adicionar campos ou migrations redundantes sem fechar o desenho de domínio.
 
 ## 4. Direção de arquitetura para implementação
 
 1. Manter uma única entidade/cadastro de loja e uma única carteira/ledger financeiro da loja.
-2. Permitir que a loja habilite uma ou ambas as modalidades: `PIX` e `GOODS`.
-3. Criar usuários operacionais vinculados à loja, com perfil de modalidade definido no cadastro do usuário. Se a loja operar as duas modalidades, terá usuários separados por perfil, mas não cadastros ou carteiras separados.
-4. Não cadastrar, registrar, parear ou vincular maquininhas no banco para fins de autorização operacional. Qualquer aparelho com o APK poderá receber qualquer usuário válido.
-5. O login retorna o perfil autorizado; o APK único carrega a interface correspondente.
-6. Todas as rotas validam no servidor o usuário, a loja, o perfil e a modalidade do cupom/prêmio.
-7. A rota pública de saque Pix valida a modalidade do prêmio e recusa qualquer cupom configurado para mercadoria.
-8. O perfil Mercadorias terá resgate exclusivo pela maquininha, com transferência Pix para a conta do estabelecimento, confirmação canônica do provedor, idempotência e comprovantes.
-9. A carteira é consolidada por loja. O saldo/debito devido deve agregar operações de todos os usuários e modalidades, conforme as regras financeiras aprovadas. A consulta e a quitação integral da dívida da loja podem ser feitas a partir de qualquer aparelho e usuário autorizado para a operação financeira.
-10. A quitação deve ser atômica e idempotente: uma confirmação válida liquida o débito consolidado elegível da loja uma única vez, sem duplicidade ou quitação parcial acidental. A origem de cada lançamento permanece auditável.
-11. Infraestrutura compartilhada (autenticação, cupons, fila, grupos, carteira e fechamento) não deve misturar destinos, estados ou permissões de resgate entre Pix e Mercadorias.
+2. Configurar no cadastro da loja quais modalidades estão habilitadas: `PIX`, `GOODS` (Vale Compras) ou ambas.
+3. Manter um único usuário operacional/login por loja, autorizado a utilizar todas as modalidades habilitadas. Não criar um usuário por modalidade.
+4. Não cadastrar, registrar, parear ou vincular maquininhas no banco para fins de autorização operacional. Qualquer aparelho com o APK poderá receber as credenciais da loja.
+5. Após o login, apresentar os botões de emissão correspondentes às modalidades habilitadas.
+6. A emissão grava a modalidade no cupom/prêmio. A modalidade deve permanecer associada ao prêmio durante todo o ciclo de vida, mesmo se a configuração da loja mudar posteriormente.
+7. A leitura/consulta do QR Code identifica o tipo de cupom no backend e apresenta a operação apropriada:
+   - Vale Pix: consulta e fluxo de saque pelo ganhador em seu próprio dispositivo;
+   - Vale Compras: consulta e resgate exclusivo na maquininha, com transferência para a conta da loja e entrega da mercadoria.
+8. Todas as rotas validam no servidor a loja autenticada, o cupom/prêmio, sua modalidade e o estado atual da operação. Ocultar botões não é controle de segurança.
+9. A rota pública de saque Pix recusa qualquer cupom/prêmio cuja modalidade seja Vale Compras.
+10. A carteira é consolidada por loja. O saldo/débito devido agrega operações de todos os aparelhos e modalidades, conforme as regras financeiras aprovadas. A consulta e a quitação integral podem ser feitas em qualquer aparelho com o login da loja.
+11. A quitação deve ser atômica e idempotente: uma confirmação válida liquida o débito consolidado elegível da loja uma única vez, sem duplicidade ou quitação parcial acidental. A origem de cada lançamento permanece auditável.
+12. Infraestrutura compartilhada (autenticação, cupons, fila, grupos, carteira e fechamento) não deve misturar destinos, estados ou permissões de resgate entre Vale Pix e Vale Compras.
 
 ## 5. Riscos e pontos que exigem inspeção antes da implementação
 
-- Mapear a carteira/ledger existente e confirmar como consolidar débitos de todos os usuários e modalidades sem duplicar lançamentos.
-- Definir com precisão quais usuários podem consultar e quitar o débito total da loja. O requisito atual indica que o acesso operacional autorizado deve permitir a quitação consolidada em qualquer aparelho; a autorização não deve depender do aparelho.
-- Determinar se o vínculo da modalidade pertence à loja, ao usuário, ao cupom/grupo ou a mais de um nível. Direção atual: loja habilita modalidades; usuário operacional possui perfil fixo; cada cupom/prêmio deve preservar a modalidade aplicável no momento da emissão para impedir que uma alteração posterior mude seu destino.
+- Mapear a carteira/ledger existente e confirmar como consolidar débitos de todas as emissões sem duplicar lançamentos.
+- Verificar como o sistema atual limita usuários operacionais por loja e adaptar para um único acesso operacional da loja, sem vínculo com aparelho.
 - Mapear como o valor do prêmio é calculado e reservado, como o destino Pix da loja é armazenado e como as tentativas de transferência são conciliadas.
+- Definir o comportamento quando a loja desabilitar uma modalidade: novos cupons deixam de ser emitidos nessa modalidade, mas prêmios já emitidos mantêm a modalidade e o fluxo de resgate originais.
 - Mapear regras de prêmios vencidos/abandonados e decidir se permanecem iguais entre modalidades.
-- Rever permissões do Administrador Geral para cadastro, bloqueio, redefinição de senha e alteração de perfil dos usuários operacionais.
+- Rever permissões do Administrador Geral para cadastro, bloqueio e redefinição da senha única da loja.
+- Considerar auditoria por usuário/aparelho sem transformar o aparelho em entidade cadastrada obrigatória. Se futuramente for necessário rastrear sessões, isso deve ser apenas metadado de sessão, não vínculo operacional permanente.
 - Rever testes e migrations existentes antes de definir a alteração do schema.
 - Confirmar as regras financeiras ainda pendentes antes de alterar ledger, cobrança ou distribuição. Não presumir percentuais antigos nem regras de elegibilidade que ainda não tenham sido reconfirmadas.
 
 ## 6. Escopo da primeira implementação
 
 A primeira fatia funcional deverá ser restrita a:
-- modelagem das modalidades habilitadas por loja e do perfil por usuário operacional;
-- cadastro e gestão de usuários operacionais pelo Administrador Geral, vinculados à loja;
-- remoção da dependência de cadastro/vínculo de maquininha para autenticação e autorização;
-- retorno do perfil no login e carregamento da interface correta em qualquer aparelho;
-- carteira/financeiro único por loja, com consulta e quitação consolidada disponíveis a partir de qualquer aparelho, conforme permissões;
-- proteção server-side da rota pública de saque Pix.
+- configuração das modalidades habilitadas por loja;
+- acesso operacional único por loja;
+- tela inicial com botões separados para emitir Vale Pix e Vale Compras;
+- emissão persistindo a modalidade correta;
+- consulta/leitura de QR Code identificando a modalidade registrada;
+- carteira/financeiro único por loja, com consulta e quitação consolidada em qualquer aparelho;
+- proteção server-side da rota pública de saque Pix para impedir resgate de Vale Compras fora da loja.
 
-O resgate Mercadorias e sua transferência para a loja serão implementados após a inspeção completa dos serviços financeiros existentes, sem reaproveitamento cego do fluxo de saque do consumidor.
+O fluxo de resgate Vale Compras e sua transferência Pix para a conta da loja serão implementados após a inspeção completa dos serviços financeiros existentes, sem reaproveitamento cego do fluxo de saque do consumidor.
 
 ## 7. Estado de execução
 
 - Branch de trabalho criada a partir de `main`.
 - Árvore de arquivos e principais pontos de entrada inspecionados.
-- Este documento registra a correção do requisito de acesso: usuários vinculados à loja, sem cadastro individual de maquininhas, e carteira única compartilhada.
+- Este documento registra a decisão de acesso simplificado: um login operacional por loja, botões de modalidade dentro da maquininha, sem cadastro de aparelhos, e carteira única compartilhada.
 - Nenhum código funcional alterado.
 - Nenhuma migration criada ou executada.
 - Nenhum deploy, merge ou acesso à produção realizado.
