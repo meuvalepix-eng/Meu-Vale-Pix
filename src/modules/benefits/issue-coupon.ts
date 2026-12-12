@@ -503,7 +503,6 @@ export async function issueCoupon(input: {
           SET "outstandingCouponCount" = "outstandingCouponCount" + 1
           WHERE "id" = ${store.id}
             AND "status" = 'ACTIVE'
-            AND "outstandingCouponCount" < "couponLimit"
           RETURNING "id"
         `;
         if (reserved.length !== 1) throw new Error("COUPON_STORE_BILLING_LIMIT_REACHED");
