@@ -168,3 +168,19 @@ Esta seção registra verificações feitas diretamente nos arquivos da branch e
 Não iniciar a implementação funcional por pequenos guards. A refatoração deve tratar como um único desenho coerente: modalidade imutável no domínio do cupom/prêmio; autorização por contexto e modalidade; acesso operacional único sem dispositivo obrigatório; carteira/obrigações consolidadas por loja; emissão que não depende de quitação; grupo aberto imutável; e reaproveitamento controlado do fluxo Asaas/recibos GOODS após auditoria de compatibilidade. Preservar os mecanismos já corretos de fila global, idempotência, lock transacional, contagem real e trilha de auditoria.
 
 **Estado desta auditoria complementar:** somente leitura de código e documentação. Nenhuma regra funcional foi alterada nesta etapa; nenhuma migration, teste ou deploy foi executado.
+
+
+## 9. Ajustes aplicados na branch de reformulação — 12/12/2026
+
+Foram aplicadas correções focadas nas duas divergências confirmadas, sem alterar a branch principal:
+
+1. **Emissão independente da quitação:** em `src/modules/benefits/issue-coupon.ts`, a reserva do contador `outstandingCouponCount` continua sendo feita para manter o saldo pendente de cobrança correto, mas a condição `outstandingCouponCount < couponLimit` foi removida. O contador deixou de funcionar como limite de emissão. O fluxo ainda valida loja ativa, idempotência, comissão e regras de emissão; somente a trava vinculada à dívida foi removida. A rota `src/app/api/cashier/coupons/route.ts` também deixou de apresentar o erro de limite de cupons não quitados.
+2. **Configuração futura e grupo aberto imutável:** `updateGlobalCouponDrawConfig` agora atualiza somente `CouponDrawConfig`, registra em auditoria `appliesTo: NEXT_BATCH_ONLY` e não lê, redimensiona, fecha ou sorteia o lote aberto. O próximo lote será criado com a versão mais recente da configuração quando a fila precisar dele. O lote atual conserva `batchSize`, `winnersPerBatch` e `ruleVersion` já gravados.
+3. **Interface administrativa:** o componente `AdminSharedCouponDrawConfig` já informava que alterações valem para o próximo lote e que o lote em andamento mantém suas regras; não foi necessária alteração visual.
+
+### Limites do ajuste
+
+- Não foi alterado ainda o modelo de modalidade persistida no cupom, nem os fluxos definitivos separados de resgate Vale Pix/Vale Compras. Isso exige migration e revisão coordenada de emissão, consulta pública, consulta autenticada, payout, webhook e reconciliação; não seria seguro introduzir um campo isolado no schema sem adaptar todos esses pontos.
+- O acesso operacional compartilhado entre dispositivos e a consolidação definitiva de carteira/ledger também permanecem em auditoria; não foi removida nenhuma estrutura histórica de caixa nesta etapa.
+- Nenhum teste automatizado foi executado nesta etapa, pois o acesso disponível foi ao conteúdo do repositório via GitHub e não a um checkout executável com dependências e banco de teste. Nenhuma migration foi criada ou aplicada. Nenhum deploy foi realizado.
+
