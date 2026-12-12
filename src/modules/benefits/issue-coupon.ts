@@ -280,7 +280,7 @@ export async function updateGlobalCouponDrawConfig(input: {
     || input.winnersPerBatch > input.batchSize) throw new Error("COUPON_SHARED_DRAW_CONFIG_INVALID");
 
   return authPrisma.$transaction(async (tx) => {
-    const rows = await tx.$queryRaw`SELECT "batchSize", "winnersPerBatch", "version" FROM "CouponDrawConfig" WHERE "id" = ${GLOBAL_DRAW_CONFIG_ID} FOR UPDATE`;
+    const rows = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number }>>`SELECT "batchSize", "winnersPerBatch", "version" FROM "CouponDrawConfig" WHERE "id" = ${GLOBAL_DRAW_CONFIG_ID} FOR UPDATE`;
     const previous = rows[0];
     const version = (previous?.version ?? 0) + 1;
     const updated = await tx.couponDrawConfig.upsert({
