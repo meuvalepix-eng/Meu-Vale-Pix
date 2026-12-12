@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { authPrisma } from "@/lib/auth/session";
+import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
 import { startCouponPixPayout } from "@/modules/benefits/start-coupon-pix-payout";
 
 export const runtime = "nodejs";
@@ -60,6 +60,13 @@ async function allowAttempt(keyHash: string) {
 }
 
 export async function POST(request: NextRequest, context: RouteContext) {
+  // A sessão operacional identifica o ambiente autenticado da maquininha. Mesmo
+  // que alguém chame diretamente a rota pública pelo WebView, ela não pode
+  // iniciar saque Vale Pix usando a sessão da loja.
+  const sessionUser = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
+  if (sessionUser?.role === "CASHIER") {
+    return NextResponse.json({ error: "O saque do Vale Pix deve ser realizado exclusivamente pelo celular do ganhador, fora da sessão da maquininha." }, { status: 403, headers });
+  }
   if (!validOrigin(request)) return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
   const { publicCode } = await context.params;
   if (!/^[A-Za-z0-9_-]{24}$/.test(publicCode)) {
