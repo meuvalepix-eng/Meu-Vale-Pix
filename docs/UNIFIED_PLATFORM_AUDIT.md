@@ -60,7 +60,7 @@ Não haverá cadastro, identificação, vínculo, pareamento ou configuração i
 - A rota pública `POST /api/public/coupons/[publicCode]/payout` permite ao consumidor informar chave Pix e solicitar o pagamento do prêmio.
 - A rota autenticada de caixa `POST /api/cashier/coupons/[publicCode]/payout` atualmente responde HTTP 410 e informa que o resgate não ocorre na maquininha.
 - A branch `desenvolvimento-meu-vale-compras` já contém um fluxo de resgate de Vale Compras pela maquininha: consulta do cupom, solicitação de resgate, transferência Pix para a chave validada da loja, acompanhamento/reconciliação Asaas e recibo de pagamento. Portanto, não devemos reconstruir esse mecanismo do zero; devemos portar/adaptar os serviços e garantias após comparar dependências e regras com a base limpa do Meu Vale Pix.
-- A rota pública de saque Pix ainda precisa de uma regra central no backend que impeça o saque público de cupons da modalidade Vale Compras.
+- A rota pública de saque Pix ainda precisa de uma regra central no backend que impeça o saque público de cupons da modalidade Vale Compras. A proteção inicial de sessão operacional já foi aplicada, mas não substitui a validação da modalidade persistida.
 - Ao ler o QR Code, o sistema deve buscar o cupom/prêmio e identificar sua modalidade a partir do registro persistido, nunca confiar em uma modalidade informada livremente pelo aparelho.
 - No Vale Compras, o destino do Pix é a conta/chave da loja cadastrada e validada. O resgate deve ser transacional, idempotente e auditável, com confirmação do provedor antes de marcar a operação como concluída.
 
@@ -117,6 +117,7 @@ O fluxo de resgate Vale Compras deverá reaproveitar/adaptar o mecanismo já exi
 - Branch de trabalho criada a partir de `main`.
 - Árvore de arquivos e principais pontos de entrada inspecionados.
 - Este documento registra a decisão de acesso simplificado: um login operacional por loja, botões de modalidade dentro da maquininha, sem cadastro de aparelhos, e carteira única compartilhada.\n- Auditoria cruzada inicial da branch `desenvolvimento-meu-vale-compras` identificou o mecanismo existente de resgate GOODS/transferência Asaas/recibos a ser adaptado.\n- Regra adicional registrada: a maquininha pode consultar Vale Pix, mas não pode sacar; saque Vale Pix é exclusivo do celular do ganhador.
-- Nenhum código funcional alterado.
+- **Primeira proteção funcional aplicada:** `POST /api/public/coupons/[publicCode]/payout` agora identifica a sessão operacional autenticada (`CASHIER`) e recusa a solicitação com HTTP 403. Isso impede que a sessão normal da maquininha use diretamente a rota pública para iniciar saque Vale Pix. Commit: `31e8c315565ed95966ed502b402144d076e891b6`.
+- Essa proteção é uma primeira barreira baseada na sessão, não uma prova física de que a requisição veio de um celular. A etapa definitiva ainda depende de separar os fluxos e persistir a modalidade imutável no cupom/prêmio, com validação server-side em todos os endpoints.
 - Nenhuma migration criada ou executada.
 - Nenhum deploy, merge ou acesso à produção realizado.
