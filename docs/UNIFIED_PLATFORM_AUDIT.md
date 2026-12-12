@@ -121,3 +121,50 @@ O fluxo de resgate Vale Compras deverá reaproveitar/adaptar o mecanismo já exi
 - Essa proteção é uma primeira barreira baseada na sessão, não uma prova física de que a requisição veio de um celular. A etapa definitiva ainda depende de separar os fluxos e persistir a modalidade imutável no cupom/prêmio, com validação server-side em todos os endpoints.
 - Nenhuma migration criada ou executada.
 - Nenhum deploy, merge ou acesso à produção realizado.
+
+
+## 8. Auditoria complementar — incompatibilidades confirmadas no código
+
+Esta seção registra verificações feitas diretamente nos arquivos da branch em 12/12/2026. Ela complementa os itens anteriores e prevalece sobre qualquer descrição anterior que tenha tratado esses pontos como ainda não inspecionados.
+
+### 8.1 Emissão e validade não condicionada ao pagamento
+
+- `src/app/api/cashier/coupons/route.ts` exige sessão CASHIER e chama `issueCoupon`.
+- A função `issueCoupon` em `src/modules/benefits/issue-coupon.ts` reserva `Store.outstandingCouponCount` e rejeita a emissão quando o contador alcança `Store.couponLimit`, lançando `COUPON_STORE_BILLING_LIMIT_REACHED`.
+- A rota transforma esse erro em HTTP 409 e orienta pagar uma cobrança para liberar novas emissões.
+- Essa trava conflita com a regra definida pelo usuário: a emissão do cupom não depende de a loja ter pago; todo cupom emitido deve entrar na fila e continuar válido. O limite de inadimplência não pode invalidar, reter ou excluir cupom já emitido. A política de cobrança/bloqueio de novas emissões precisa ser redesenhada sem alterar a validade dos cupons existentes.
+- A emissão atual também exige compra mínima de R$ 1,00 e comissão configurada. Essas regras devem ser conferidas contra a regra comercial final antes de reaproveitar o serviço; não devem ser assumidas como universais para as duas modalidades.
+
+### 8.2 Grupo aberto atualmente é alterado pela configuração
+
+- `updateGlobalCouponDrawConfig` em `src/modules/benefits/issue-coupon.ts` atualiza o tamanho e a quantidade de ganhadores do lote que já está aberto.
+- Se a quantidade atual de cupons atingir o novo tamanho informado, a própria alteração de configuração pode sortear/fechar o grupo naquele momento.
+- Isso conflita diretamente com a decisão final: o grupo aberto mantém imutavelmente o tamanho e as regras com que começou; uma alteração do Administrador Geral vale somente para o próximo grupo criado.
+- A implementação correta deverá atualizar apenas a configuração de próximo grupo. O lote aberto deve conservar seu snapshot de tamanho, quantidade de ganhadores e versão de regras até completar a meta original.
+
+### 8.3 Fila global e fechamento transacional: parte já alinhada
+
+- `issueSharedCoupon` usa um único `CouponQueueState` identificado por `global`, com `storeId = null`, e trava a linha da fila com `FOR UPDATE`.
+- Antes de reservar a próxima posição, compara a quantidade real de cupons ligados ao lote com o contador; em divergência, registra auditoria e interrompe a operação.
+- Quando o lote atinge a meta, seleciona ganhadores, atualiza o lote e cria o próximo lote dentro da mesma transação.
+- Esses mecanismos estão alinhados em parte com fila global, contagem real no banco e atomicidade. Devem ser preservados e cobertos por testes ao corrigir a imutabilidade do lote aberto e remover o limite de emissão condicionado à cobrança.
+
+### 8.4 Acesso operacional e conceitos de caixa
+
+- `POST /api/auth/login` aceita CASHIER e valida o vínculo com loja ativa; o usuário autenticado é uma identidade de usuário, não uma identidade física de aparelho.
+- `src/app/api/store/terminals/route.ts` cria um único usuário CASHIER por loja e impede um segundo usuário operacional. A rota é chamada de terminals, mas na prática administra credenciais de acesso, não dispositivos registrados.
+- O schema ainda contém `Purchase.cashierId`, `CashierCommission`, `CashierSettlement`, `NumericPrizePayout.cashierId` e `PrintJob.deviceName`. Esses elementos precisam ser classificados: histórico/auditoria pode permanecer; comissões/saldos/fechamentos por caixa não podem continuar como subcontabilidade se a regra final é uma carteira única da loja.
+- O login compartilhado em vários aparelhos não exige cadastro de cada aparelho. Metadados técnicos de impressão ou sessão não podem se transformar em vínculo obrigatório nem em carteira separada.
+
+### 8.5 Resgate e proteção de modalidade
+
+- A rota pública de payout consulta o cupom por `publicCode` e chama `startCouponPixPayout` com método PIX e tipo CUSTOMER_REDEMPTION; no arquivo consultado, a rota não verifica uma modalidade persistida, pois o modelo `Coupon` não possui campo de modalidade.
+- A recusa de sessão CASHIER adicionada no commit `31e8c315565ed95966ed502b402144d076e891b6` é apenas uma barreira temporária. Ela não prova que a chamada veio fisicamente de um celular e não substitui autorização por modalidade e contexto de resgate. Deve ser revista e substituída pela arquitetura definitiva, sem empilhar novas verificações locais.
+- A consulta autenticada do caixa devolve `redemption.available: false` fixo, e a rota de payout do caixa responde HTTP 410. Portanto, o fluxo de Vale Compras ainda não está integrado nesta branch.
+- O modelo `Coupon` guarda loja, emissor, grupo, valor, comissão e status, mas não guarda modalidade. Essa identidade precisa ser persistida de forma imutável no cupom/prêmio, e lida pelo backend em todas as rotas de consulta e resgate.
+
+### 8.6 Conclusão técnica desta etapa
+
+Não iniciar a implementação funcional por pequenos guards. A refatoração deve tratar como um único desenho coerente: modalidade imutável no domínio do cupom/prêmio; autorização por contexto e modalidade; acesso operacional único sem dispositivo obrigatório; carteira/obrigações consolidadas por loja; emissão que não depende de quitação; grupo aberto imutável; e reaproveitamento controlado do fluxo Asaas/recibos GOODS após auditoria de compatibilidade. Preservar os mecanismos já corretos de fila global, idempotência, lock transacional, contagem real e trilha de auditoria.
+
+**Estado desta auditoria complementar:** somente leitura de código e documentação. Nenhuma regra funcional foi alterada nesta etapa; nenhuma migration, teste ou deploy foi executado.
