@@ -377,7 +377,6 @@ export async function issueCoupon(input: {
           status: true,
           couponDrawMode: true,
           commissionRateBasisPoints: true,
-          couponLimit: true,
           couponBatchSize: true,
           couponWinnersPerBatch: true,
           couponDrawRuleVersion: true,
@@ -411,7 +410,7 @@ export async function issueCoupon(input: {
             AND "status" = 'ACTIVE'
           RETURNING "id"
         `;
-        if (reserved.length !== 1) throw new Error("COUPON_STORE_BILLING_LIMIT_REACHED");
+        if (reserved.length !== 1) throw new Error("COUPON_STORE_INACTIVE");
       }
 
       const raced = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
