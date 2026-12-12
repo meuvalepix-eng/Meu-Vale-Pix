@@ -22,7 +22,7 @@ Não haverá cadastro, identificação, vínculo, pareamento ou configuração i
    - **Consultar/Ler QR Code**
    - **Consultar financeiro e pagar o total devido da loja**
 5. A modalidade escolhida na emissão ficará registrada no cupom/prêmio. O QR Code, ao ser consultado/lido, permitirá ao sistema identificar se é Vale Pix ou Vale Compras e apresentar a tela e as ações correspondentes.
-6. **Vale Pix:** o ganhador poderá consultar o prêmio e solicitar o saque por Pix para sua própria chave, conforme as regras de resgate da modalidade.
+6. **Vale Pix:** o ganhador poderá consultar o prêmio e solicitar o saque por Pix para sua própria chave exclusivamente pelo celular/dispositivo do cliente. A maquininha poderá identificar e consultar um QR Code Vale Pix, mas nunca poderá executar o saque.
 7. **Vale Compras:** o ganhador poderá consultar o prêmio, mas o resgate ocorrerá exclusivamente na loja, pela maquininha. A operação deverá transferir o valor correspondente por Pix para a conta/chave Pix cadastrada do estabelecimento, e a loja entregará a mercadoria ao ganhador. A maquininha deverá apresentar a identificação Vale Compras e a função de resgate correspondente.
 8. O backend deverá validar a modalidade gravada no cupom/prêmio. Não será suficiente diferenciar as operações apenas pelo texto ou botão da interface.
 9. A loja terá uma única carteira/ledger. Todas as emissões e obrigações serão consolidadas por loja, independentemente da modalidade ou do aparelho que realizou a emissão.
@@ -79,10 +79,10 @@ Não haverá cadastro, identificação, vínculo, pareamento ou configuração i
 5. Após o login, apresentar os botões de emissão correspondentes às modalidades habilitadas.
 6. A emissão grava a modalidade no cupom/prêmio. A modalidade deve permanecer associada ao prêmio durante todo o ciclo de vida, mesmo se a configuração da loja mudar posteriormente.
 7. A leitura/consulta do QR Code identifica o tipo de cupom no backend e apresenta a operação apropriada:
-   - Vale Pix: consulta e fluxo de saque pelo ganhador em seu próprio dispositivo;
+   - Vale Pix: a maquininha apenas consulta/identifica; saque permitido exclusivamente pelo fluxo público do celular do ganhador. Toda tentativa de saque originada na maquininha deve ser recusada no backend;
    - Vale Compras: consulta e resgate exclusivo na maquininha, com transferência para a conta da loja e entrega da mercadoria.
 8. Todas as rotas validam no servidor a loja autenticada, o cupom/prêmio, sua modalidade e o estado atual da operação. Ocultar botões não é controle de segurança.
-9. A rota pública de saque Pix recusa qualquer cupom/prêmio cuja modalidade seja Vale Compras.
+9. A rota pública de saque Pix recusa qualquer cupom/prêmio cuja modalidade seja Vale Compras. Em sentido inverso, toda rota autenticada da maquininha deve recusar saque de prêmios Vale Pix, mesmo que uma chamada seja feita diretamente à API. O saque Vale Pix permanece disponível exclusivamente no fluxo do celular do ganhador.
 10. A carteira é consolidada por loja. O saldo/débito devido agrega operações de todos os aparelhos e modalidades, conforme as regras financeiras aprovadas. A consulta e a quitação integral podem ser feitas em qualquer aparelho com o login da loja.
 11. A quitação deve ser atômica e idempotente: uma confirmação válida liquida o débito consolidado elegível da loja uma única vez, sem duplicidade ou quitação parcial acidental. A origem de cada lançamento permanece auditável.
 12. Infraestrutura compartilhada (autenticação, cupons, fila, grupos, carteira e fechamento) não deve misturar destinos, estados ou permissões de resgate entre Vale Pix e Vale Compras.
@@ -108,7 +108,7 @@ A primeira fatia funcional deverá ser restrita a:
 - emissão persistindo a modalidade correta;
 - consulta/leitura de QR Code identificando a modalidade registrada;
 - carteira/financeiro único por loja, com consulta e quitação consolidada em qualquer aparelho;
-- proteção server-side da rota pública de saque Pix para impedir resgate de Vale Compras fora da loja.
+- proteção server-side da rota pública de saque Pix para impedir resgate de Vale Compras fora da loja;\n- bloqueio server-side de qualquer saque Vale Pix iniciado pela maquininha, mantendo o saque exclusivamente no celular do ganhador.
 
 O fluxo de resgate Vale Compras deverá reaproveitar/adaptar o mecanismo já existente na branch Meu Vale Compras após a comparação integral de schema, migrations, serviços e testes; não será refeito do zero nem copiado cegamente.
 
@@ -116,7 +116,7 @@ O fluxo de resgate Vale Compras deverá reaproveitar/adaptar o mecanismo já exi
 
 - Branch de trabalho criada a partir de `main`.
 - Árvore de arquivos e principais pontos de entrada inspecionados.
-- Este documento registra a decisão de acesso simplificado: um login operacional por loja, botões de modalidade dentro da maquininha, sem cadastro de aparelhos, e carteira única compartilhada.\n- Auditoria cruzada inicial da branch `desenvolvimento-meu-vale-compras` identificou o mecanismo existente de resgate GOODS/transferência Asaas/recibos a ser adaptado.
+- Este documento registra a decisão de acesso simplificado: um login operacional por loja, botões de modalidade dentro da maquininha, sem cadastro de aparelhos, e carteira única compartilhada.\n- Auditoria cruzada inicial da branch `desenvolvimento-meu-vale-compras` identificou o mecanismo existente de resgate GOODS/transferência Asaas/recibos a ser adaptado.\n- Regra adicional registrada: a maquininha pode consultar Vale Pix, mas não pode sacar; saque Vale Pix é exclusivo do celular do ganhador.
 - Nenhum código funcional alterado.
 - Nenhuma migration criada ou executada.
 - Nenhum deploy, merge ou acesso à produção realizado.
