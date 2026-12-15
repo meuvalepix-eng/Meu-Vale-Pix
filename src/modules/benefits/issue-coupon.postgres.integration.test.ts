@@ -171,19 +171,27 @@ suite("PostgreSQL global coupon draw queue", () => {
     expect(drawn.batch?.winnersPerBatch).toBe(2);
     const members = await authPrisma.coupon.findMany({
       where: { batchId: drawn.batch!.id },
-      select: { storeId: true, status: true, commissionRateBasisPoints: true, platformFeeCents: true },
+      select: { storeId: true, status: true, luckyNumber: true, storeShareCents: true, prizeShareCents: true, platformFeeCents: true },
     });
     expect(members).toHaveLength(4);
     expect(members.map((member) => member.luckyNumber).sort((a, b) => a - b)).toEqual([1, 2, 3, 4]);
     expect(new Set(members.map((member) => member.luckyNumber)).size).toBe(4);
     expect(new Set(members.map((member) => member.storeId))).toEqual(new Set([first.store.id, second.store.id]));
     expect(members.filter((member) => member.status === "WINNER")).toHaveLength(2);
-    const commissionTotal = members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n);
+    const grossTotal = amounts.reduce((sum, amount) => sum + BigInt(amount), 0n);
+    const storeTotal = members.reduce((sum, member) => sum + BigInt(member.storeShareCents), 0n);
+    const platformTotal = members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n);
+    const prizeTotal = members.reduce((sum, member) => sum + BigInt(member.prizeShareCents), 0n);
     const snapshot = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: drawn.batch!.id } });
-    expect(snapshot.totalCommissionCents).toBe(commissionTotal);
-    expect(snapshot.prizePoolCents).toBe(commissionTotal);
-    expect(snapshot.platformShareCents).toBe(0n);
-    expect(snapshot.bankReservedCents! + BigInt(snapshot.prizePerWinnerCents!) * 2n).toBe(commissionTotal);
+    expect(snapshot.totalCommissionCents).toBe(grossTotal);
+    expect(snapshot.storeShareCents).toBe(storeTotal);
+    expect(snapshot.prizePoolCents).toBe(prizeTotal);
+    expect(snapshot.platformShareCents).toBe(platformTotal);
+    expect(storeTotal).toBe(4500n);
+    expect(platformTotal).toBe(4500n);
+    expect(prizeTotal).toBe(9000n);
+    expect(snapshot.bankReservedCents! + BigInt(snapshot.prizePerWinnerCents!) * 2n).toBe(prizeTotal);
+    expect(snapshot.allocationRuleVersion).toBe(1);
     expect(snapshot.prizeRuleVersion).toBe(2);
 
     const { queue, batch: next } = await currentGlobalBatch();
@@ -331,15 +339,19 @@ suite("PostgreSQL global coupon draw queue", () => {
     expect(nextBatch.id).not.toBe(completedBatchId);
   });
 
-  it("preserves the zero-cent fee billing-counter behavior", async () => {
-    const store = await createStore("zero-fee", 1);
+  it("applies the fixed 25/25/50 split regardless of the legacy store rate setting", async () => {
+    const store = await createStore("fixed-allocation", 1);
     await prepareBatch(store.adminId, 100, 1);
-    const zeroFee = await issue(store.cashierId, "zero-fee-first", 100);
-    expect(zeroFee.coupon.platformFeeCents).toBe(0);
-    expect((await authPrisma.store.findUniqueOrThrow({ where: { id: store.store.id } })).outstandingCouponCount).toBe(0);
-
-    const billable = await issue(store.cashierId, "zero-fee-second", 10_000);
-    expect(billable.coupon.platformFeeCents).toBe(1);
+    const small = await issue(store.cashierId, "fixed-allocation-small", 100);
+    expect(small.coupon.storeShareCents).toBe(25);
+    expect(small.coupon.platformFeeCents).toBe(25);
+    expect(small.coupon.prizeShareCents).toBe(50);
+    expect(small.coupon.allocationRuleVersion).toBe(1);
     expect((await authPrisma.store.findUniqueOrThrow({ where: { id: store.store.id } })).outstandingCouponCount).toBe(1);
+
+    const larger = await issue(store.cashierId, "fixed-allocation-larger", 10_000);
+    expect(larger.coupon.storeShareCents).toBe(2500);
+    expect(larger.coupon.platformFeeCents).toBe(2500);
+    expect(larger.coupon.prizeShareCents).toBe(5000);
   });
 });
