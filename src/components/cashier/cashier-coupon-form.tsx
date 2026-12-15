@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import qrcode from "qrcode-generator";
 
+type ProductOption = { productKey: "PRODUCT_A" | "PRODUCT_B"; priceCents: number; batchSize: number; winnersPerBatch: number };
+
 type IssuedCoupon = {
   code: string;
   storeName: string;
@@ -43,6 +45,8 @@ function toCents(value: string) {
 
 export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boolean; onScan?: () => void }) {
   const [amount, setAmount] = useState("0,00");
+  const [products, setProducts] = useState<ProductOption[]>([]);
+  const [productKey, setProductKey] = useState<"PRODUCT_A" | "PRODUCT_B" | "">("");
   const [idempotencyKey, setIdempotencyKey] = useState(() => makeIdempotencyKey());
   const [coupon, setCoupon] = useState<IssuedCoupon | null>(null);
   const [error, setError] = useState("");
@@ -64,10 +68,25 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
 
   const newSale = useCallback(() => {
     setCoupon(null);
-    setAmount("0,00");
+    const selected = products.find((item) => item.productKey === productKey);
+    setAmount(selected ? (selected.priceCents / 100).toFixed(2).replace(".", ",") : "0,00");
     setError("");
     setPrintMessage("");
     setIdempotencyKey(makeIdempotencyKey());
+  }, [products, productKey]);
+
+  useEffect(() => {
+    let mounted = true;
+    fetch("/api/cashier/coupons", { cache: "no-store" }).then((response) => response.json()).then((body) => {
+      if (!mounted || !Array.isArray(body.products)) return;
+      const active = body.products as ProductOption[];
+      setProducts(active);
+      if (active.length) {
+        setProductKey(active[0]!.productKey);
+        setAmount((active[0]!.priceCents / 100).toFixed(2).replace(".", ","));
+      }
+    }).catch(() => { if (mounted) setError("Não foi possível carregar as modalidades disponíveis."); });
+    return () => { mounted = false; };
   }, []);
 
   useEffect(() => {
@@ -112,26 +131,10 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
     window.print();
   }
 
-  function formatTerminalAmount(digits: string) {
-    const normalized = digits.replace(/\D/g, "").slice(0, 11).replace(/^0+(?=\d)/, "").padStart(3, "0");
-    const whole = (normalized.slice(0, -2) || "0").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-    return `${whole},${normalized.slice(-2)}`;
-  }
-
-  function appendKey(key: string) {
-    setAmount((current) => {
-      const digits = current.replace(/\D/g, "");
-      if (key === "clear") return "0,00";
-      if (key === "back") return formatTerminalAmount(digits.slice(0, -1));
-      if (!/^\d$/.test(key) || digits.length >= 11) return current;
-      return formatTerminalAmount(digits + key);
-    });
-    setError("");
-  }
 
   async function issue() {
     const purchaseAmountCents = toCents(amount);
-    if (!purchaseAmountCents) {
+    if (!purchaseAmountCents || !productKey) {
       setError(appMode ? "Valor mínimo: R$ 1,00." : "Informe uma compra de pelo menos R$ 1,00, com até duas casas decimais.");
       return;
     }
@@ -142,7 +145,7 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
       const response = await fetch("/api/cashier/coupons", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idempotencyKey, purchaseAmountCents }),
+        body: JSON.stringify({ idempotencyKey, purchaseAmountCents, productKey }),
       });
       const body = await response.json() as IssueResponse;
       if (!response.ok || !body.coupon) throw new Error(body.error ?? "Não foi possível emitir o cupom.");
@@ -162,18 +165,16 @@ export function CashierCouponForm({ appMode = false, onScan }: { appMode?: boole
         {!coupon && <h1 id="cashier-coupon-heading">Nova compra</h1>}
       {!coupon ? (
         <>
-          <div className="cashier-terminal-amount-group">
-            <label className="cashier-terminal-amount-label" htmlFor="purchase-amount">Valor da compra (R$)</label>
-            <input id="purchase-amount" className="cashier-terminal-amount" type="text" inputMode="none" placeholder="0,00" value={amount} readOnly disabled={submitting} required aria-label="Valor da compra" />
-          </div>
-          <div className="cashier-terminal-keypad" aria-label="Teclado numérico">
-            {["1","2","3","4","5","6","7","8","9","back","0","clear"].map((key) => (
-              <button key={key} type="button" className={key === "back" ? "is-utility" : key === "clear" ? "is-utility is-clear" : ""} onClick={() => appendKey(key)} disabled={submitting} aria-label={key === "back" ? "Apagar último dígito" : key === "clear" ? "Limpar valor" : undefined}>
-                {key === "back" ? "⌫" : key === "clear" ? "LIMPAR" : key}
+          <p>Selecione a modalidade do cupom:</p>
+          <div className="cashier-terminal-keypad" aria-label="Modalidades de cupom">
+            {products.map((product) => (
+              <button key={product.productKey} type="button" className={productKey === product.productKey ? "is-selected" : ""} onClick={() => { setProductKey(product.productKey); setAmount((product.priceCents / 100).toFixed(2).replace(".", ",")); setIdempotencyKey(makeIdempotencyKey()); }} disabled={submitting}>
+                {product.productKey === "PRODUCT_A" ? "GRUPO A" : "GRUPO B"}<br />{money(product.priceCents)}
               </button>
             ))}
           </div>
-          <button className="cashier-terminal-primary" type="button" onClick={() => void issue()} disabled={submitting || (toCents(amount) ?? 0) < 100}>{submitting ? "AGUARDE…" : "EMITIR CUPOM"}</button>
+          {products.length === 0 && <p className="note-inline">Nenhuma modalidade está ativa no momento. Solicite ao Administrador Geral a ativação de um grupo.</p>}
+          <button className="cashier-terminal-primary" type="button" onClick={() => void issue()} disabled={submitting || !productKey || products.length === 0}>{submitting ? "AGUARDE…" : "EMITIR CUPOM"}</button>
           {onScan && <div className="cashier-terminal-scan-area"><button type="button" className="cashier-terminal-scan" onClick={onScan}>LER QR CODE</button></div>}
           {error && <p role="alert" className="note-inline form-feedback-error">{error}</p>}
         </>
