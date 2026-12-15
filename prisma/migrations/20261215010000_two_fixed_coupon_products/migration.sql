@@ -32,7 +32,7 @@ CREATE INDEX "Coupon_productKey_issuedAt_idx"
 -- with the same initial group rules. Product B starts enabled at R$ 10,00;
 -- Product A starts enabled at R$ 5,00. Both can be changed by the administrator.
 UPDATE "CouponDrawConfig"
-SET "id" = 'product-a', "productKey" = 'PRODUCT_A', "priceCents" = 500, "active" = TRUE
+SET "productKey" = 'PRODUCT_A', "priceCents" = 500, "active" = TRUE
 WHERE "id" = 'global';
 
 INSERT INTO "CouponDrawConfig"
@@ -40,12 +40,11 @@ INSERT INTO "CouponDrawConfig"
 SELECT
   'product-b', 'PRODUCT_B', 1000, TRUE, "batchSize", "winnersPerBatch", "version", "updatedById", NOW()
 FROM "CouponDrawConfig"
-WHERE "id" = 'product-a';
+WHERE "id" = 'global';
 
--- Rename the legacy global queue to Product A. Product B is created lazily
--- when its first valid coupon is issued.
+-- Keep the existing global queue ID as Product A for backward compatibility.
 UPDATE "CouponQueueState"
-SET "id" = 'product-a', "productKey" = 'PRODUCT_A', "updatedAt" = NOW()
+SET "productKey" = 'PRODUCT_A', "updatedAt" = NOW()
 WHERE "id" = 'global';
 
 -- Existing batches/coupons, if any, remain assigned to Product A.
