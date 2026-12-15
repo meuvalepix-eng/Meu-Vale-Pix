@@ -226,7 +226,7 @@ async function issueSharedCoupon(
     const latestConfigs = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number }>>`
       SELECT "batchSize", "winnersPerBatch", "version"
       FROM "CouponDrawConfig"
-      WHERE "id" = ${GLOBAL_DRAW_CONFIG_ID}
+      WHERE "id" = ${ids.configId}
       FOR SHARE
     `;
     const nextRule = latestConfigs[0];
@@ -242,7 +242,7 @@ async function issueSharedCoupon(
       },
     });
     await tx.couponQueueState.update({
-      where: { id: GLOBAL_QUEUE_STATE_ID },
+      where: { id: ids.queueId },
       data: {
         currentBatchId: nextBatch.id,
         currentBatchSequence: nextBatch.sequenceNumber,
@@ -348,7 +348,7 @@ export async function updateCouponProductDrawConfig(input: {
         storeId: null, productKey: input.productKey, sequenceNumber: queue.currentBatchSequence,
         batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
       } });
-      await tx.couponQueueState.update({ where: { id: GLOBAL_QUEUE_STATE_ID }, data: {
+      await tx.couponQueueState.update({ where: { id: ids.queueId }, data: {
         currentBatchId: first.id, currentBatchCount: 0, nextBatchSequence: queue.currentBatchSequence + 1,
       } });
     } else if (actualCount >= input.batchSize) {
@@ -380,7 +380,7 @@ export async function updateCouponProductDrawConfig(input: {
         storeId: null, productKey: input.productKey, sequenceNumber: queue.nextBatchSequence,
         batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
       } });
-      await tx.couponQueueState.update({ where: { id: GLOBAL_QUEUE_STATE_ID }, data: {
+      await tx.couponQueueState.update({ where: { id: ids.queueId }, data: {
         currentBatchId: next.id, currentBatchSequence: next.sequenceNumber,
         currentBatchCount: 0, nextBatchSequence: { increment: 1 },
       } });
@@ -419,12 +419,12 @@ export async function updateGlobalCouponDrawConfig(input: { batchSize: number; w
  */
 export async function reconcileGlobalCouponQueueCounter(actorId: string) {
   return authPrisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT "id" FROM "CouponDrawConfig" WHERE "id" = ${GLOBAL_DRAW_CONFIG_ID} FOR SHARE`;
+    await tx.$queryRaw`SELECT "id" FROM "CouponDrawConfig" WHERE "id" = ${ids.configId} FOR SHARE`;
     const queues = await tx.$queryRaw<Array<{
       currentBatchId: string | null; currentBatchCount: number;
     }>>`
       SELECT "currentBatchId", "currentBatchCount"
-      FROM "CouponQueueState" WHERE "id" = ${GLOBAL_QUEUE_STATE_ID} FOR UPDATE
+      FROM "CouponQueueState" WHERE "id" = ${ids.queueId} FOR UPDATE
     `;
     const queue = queues[0];
     if (!queue?.currentBatchId) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
@@ -438,7 +438,7 @@ export async function reconcileGlobalCouponQueueCounter(actorId: string) {
     const actualCount = await tx.coupon.count({ where: { batchId: batch.id } });
     if (actualCount >= batch.batchSize) throw new Error("COUPON_QUEUE_RECONCILIATION_REQUIRES_DRAW");
     await tx.couponQueueState.update({
-      where: { id: GLOBAL_QUEUE_STATE_ID },
+      where: { id: ids.queueId },
       data: { currentBatchCount: actualCount },
     });
     await tx.auditEvent.create({ data: {
