@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
-import { reconcileGlobalCouponQueueCounter, updateGlobalCouponDrawConfig } from "@/modules/benefits/issue-coupon";
+import { reconcileGlobalCouponQueueCounter, updateCouponProductDrawConfig } from "@/modules/benefits/issue-coupon";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store, private" };
-const CONFIG_ID = "global";
 const schema = z.object({
+  productKey: z.enum(["PRODUCT_A", "PRODUCT_B"]),
+  priceCents: z.number().int().min(100).max(2_147_483_647),
+  active: z.boolean(),
   batchSize: z.number().int().min(1).max(100000),
   winnersPerBatch: z.number().int().min(1).max(100000),
 }).strict().refine((value) => value.winnersPerBatch <= value.batchSize, "A quantidade de ganhadores não pode superar o tamanho do lote.");
@@ -32,8 +34,8 @@ function validOrigin(request: NextRequest) {
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
   if (auth.response) return auth.response;
-  const config = await authPrisma.couponDrawConfig.findUnique({ where: { id: CONFIG_ID } });
-  return NextResponse.json({ config }, { headers });
+  const configs = await authPrisma.couponDrawConfig.findMany({ orderBy: { productKey: "asc" } });
+  return NextResponse.json({ configs }, { headers });
 }
 
 export async function PUT(request: NextRequest) {
@@ -47,7 +49,10 @@ export async function PUT(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Informe tamanho de lote e quantidade de ganhadores válidos." }, { status: 400, headers });
 
   try {
-    const config = await updateGlobalCouponDrawConfig({
+    const config = await updateCouponProductDrawConfig({
+      productKey: parsed.data.productKey,
+      priceCents: parsed.data.priceCents,
+      active: parsed.data.active,
       batchSize: parsed.data.batchSize,
       winnersPerBatch: parsed.data.winnersPerBatch,
       actorId: auth.user.id,
@@ -60,6 +65,7 @@ export async function PUT(request: NextRequest) {
         code: "COUPON_QUEUE_COUNTER_DIVERGENCE",
       }, { status: 409, headers });
     }
+    if (error instanceof Error && error.message === "COUPON_PRODUCT_PRICE_INVALID") return NextResponse.json({ error: "O preço do cupom é inválido." }, { status: 400, headers });
     if (error instanceof Error && error.message === "COUPON_SHARED_DRAW_CONFIG_INVALID") {
       return NextResponse.json({ error: "A configuração informada é inválida." }, { status: 400, headers });
     }
