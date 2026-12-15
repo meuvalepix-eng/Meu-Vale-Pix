@@ -35,7 +35,21 @@ export async function GET(request: NextRequest) {
     where: { active: true }, orderBy: { productKey: "asc" },
     select: { productKey: true, priceCents: true, batchSize: true, winnersPerBatch: true },
   });
-  return NextResponse.json({ products: configs }, { headers });
+  const products = await Promise.all(configs.map(async (config) => {
+    const queueId = config.productKey === "PRODUCT_A" ? "global" : "product-b";
+    const queue = await authPrisma.couponQueueState.findUnique({ where: { id: queueId }, select: { currentBatchId: true } });
+    const batch = queue?.currentBatchId
+      ? await authPrisma.couponBatch.findUnique({ where: { id: queue.currentBatchId }, select: { status: true, priceCents: true, batchSize: true, winnersPerBatch: true } })
+      : null;
+    const current = batch?.status === "OPEN" ? batch : null;
+    return {
+      productKey: config.productKey,
+      priceCents: current?.priceCents ?? config.priceCents,
+      batchSize: current?.batchSize ?? config.batchSize,
+      winnersPerBatch: current?.winnersPerBatch ?? config.winnersPerBatch,
+    };
+  }));
+  return NextResponse.json({ products }, { headers });
 }
 
 export async function POST(request: NextRequest) {
