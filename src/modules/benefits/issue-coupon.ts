@@ -408,7 +408,8 @@ export async function issueCoupon(input: {
         },
       });
       if (!store || store.status !== "ACTIVE") throw new Error("COUPON_STORE_INACTIVE");
-      if (store.billingBlockedAt) throw new Error("COUPON_STORE_BILLING_BLOCKED");
+      // An idempotent retry must be able to retrieve an already-issued coupon
+      // even after a later billing close blocks new issuance for this store.
       const existing = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
       if (existing) {
         if (existing.storeId !== store.id || existing.issuedById !== actor.id) {
@@ -417,6 +418,7 @@ export async function issueCoupon(input: {
         const batch = await tx.couponBatch.findUnique({ where: { id: existing.batchId } });
         return { coupon: existing, batch, replayed: true };
       }
+      if (store.billingBlockedAt) throw new Error("COUPON_STORE_BILLING_BLOCKED");
 
       if (input.purchaseAmountCents < 100) throw new Error("COUPON_PURCHASE_BELOW_MINIMUM");
 
