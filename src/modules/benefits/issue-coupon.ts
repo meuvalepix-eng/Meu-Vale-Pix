@@ -114,6 +114,7 @@ async function issueSharedCoupon(
         storeId: null,
         productKey: input.productKey,
         sequenceNumber: currentBatchSequence,
+        priceCents: config.priceCents,
         batchSize: config.batchSize,
         winnersPerBatch: config.winnersPerBatch,
         ruleVersion: config.version,
@@ -135,11 +136,12 @@ async function issueSharedCoupon(
 
   const currentBatch = await tx.couponBatch.findUnique({
     where: { id: currentBatchId },
-    select: { id: true, storeId: true, sequenceNumber: true, batchSize: true, winnersPerBatch: true, ruleVersion: true, status: true },
+    select: { id: true, storeId: true, sequenceNumber: true, priceCents: true, batchSize: true, winnersPerBatch: true, ruleVersion: true, status: true },
   });
   if (!currentBatch || currentBatch.storeId !== null || currentBatch.status !== "OPEN") {
     throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
   }
+  if (currentBatch.priceCents !== input.purchaseAmountCents) throw new Error("COUPON_PRODUCT_CONFIG_CHANGED");
 
   // The database membership count is authoritative; audit and block before any capacity check.
   const actualMemberCount = await tx.coupon.count({ where: { batchId: currentBatch.id } });
@@ -225,8 +227,8 @@ async function issueSharedCoupon(
         prizeRuleVersion: 2,
       },
     });
-    const latestConfigs = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number }>>`
-      SELECT "batchSize", "winnersPerBatch", "version"
+    const latestConfigs = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number; priceCents: number }>>`
+      SELECT "batchSize", "winnersPerBatch", "version", "priceCents"
       FROM "CouponDrawConfig"
       WHERE "id" = ${ids.configId}
       FOR SHARE
@@ -238,6 +240,7 @@ async function issueSharedCoupon(
         storeId: null,
         productKey: input.productKey,
         sequenceNumber: nextBatchSequence,
+        priceCents: nextRule.priceCents,
         batchSize: nextRule.batchSize,
         winnersPerBatch: nextRule.winnersPerBatch,
         ruleVersion: nextRule.version,
@@ -471,7 +474,13 @@ export async function issueCoupon(input: {
       const productConfig = await tx.couponDrawConfig.findUnique({ where: { id: PRODUCT_IDS[selectedProductKey].configId } });
       if (!productConfig) throw new Error("COUPON_SHARED_DRAW_CONFIG_UNAVAILABLE");
       if (!productConfig.active) throw new Error("COUPON_PRODUCT_INACTIVE");
-      const productAmountCents = productConfig.priceCents;
+      const queueSnapshot = await tx.couponQueueState.findUnique({
+        where: { id: PRODUCT_IDS[selectedProductKey].queueId }, select: { currentBatchId: true },
+      });
+      const openBatchSnapshot = queueSnapshot?.currentBatchId
+        ? await tx.couponBatch.findUnique({ where: { id: queueSnapshot.currentBatchId }, select: { priceCents: true, status: true } })
+        : null;
+      const productAmountCents = openBatchSnapshot?.status === "OPEN" ? openBatchSnapshot.priceCents : productConfig.priceCents;
       const commissionRateBasisPoints = resolveStoreCommissionRate(
         productAmountCents,
         store.commissionRateBasisPoints,
