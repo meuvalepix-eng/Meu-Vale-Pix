@@ -135,9 +135,9 @@ async function issueSharedCoupon(
 
   const currentBatch = await tx.couponBatch.findUnique({
     where: { id: currentBatchId },
-    select: { id: true, storeId: true, sequenceNumber: true, priceCents: true, batchSize: true, winnersPerBatch: true, ruleVersion: true, status: true },
+    select: { id: true, productKey: true, storeId: true, sequenceNumber: true, priceCents: true, batchSize: true, winnersPerBatch: true, ruleVersion: true, status: true },
   });
-  if (!currentBatch || currentBatch.storeId !== null || currentBatch.status !== "OPEN") {
+  if (!currentBatch || currentBatch.storeId !== null || currentBatch.productKey !== input.productKey || currentBatch.status !== "OPEN") {
     throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
   }
   if (currentBatch.priceCents !== input.purchaseAmountCents) throw new Error("COUPON_PRODUCT_CONFIG_CHANGED");
@@ -326,9 +326,9 @@ export async function updateCouponProductDrawConfig(input: {
     if (queue.currentBatchId) {
       batch = await tx.couponBatch.findUnique({
         where: { id: queue.currentBatchId },
-        select: { id: true, status: true, storeId: true },
+        select: { id: true, productKey: true, status: true, storeId: true },
       });
-      if (!batch || batch.storeId !== null || batch.status !== "OPEN") throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
+      if (!batch || batch.storeId !== null || batch.productKey !== input.productKey || batch.status !== "OPEN") throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
       actualCount = await tx.coupon.count({ where: { batchId: batch.id } });
       if (actualCount !== queue.currentBatchCount) {
         await tx.auditEvent.create({ data: {
