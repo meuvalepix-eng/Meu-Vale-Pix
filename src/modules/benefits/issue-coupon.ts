@@ -384,7 +384,7 @@ export async function updateGlobalCouponDrawConfig(input: { batchSize: number; w
 }
 
 /**
- * Reconciles only the global queue counter to the actual membership count.
+ * Reconciles only the selected product queue counter to the actual membership count.
  * It never moves or deletes coupons and refuses a full batch so that a draw
  * cannot be bypassed by a counter repair.
  */
@@ -393,20 +393,22 @@ export async function reconcileCouponProductQueueCounter(actorId: string, produc
   return authPrisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "CouponDrawConfig" WHERE "id" = ${ids.configId} FOR SHARE`;
     const queues = await tx.$queryRaw<Array<{
-      currentBatchId: string | null; currentBatchCount: number;
+      productKey: ProductKey; currentBatchId: string | null; currentBatchCount: number;
     }>>`
-      SELECT "currentBatchId", "currentBatchCount"
+      SELECT "productKey", "currentBatchId", "currentBatchCount"
       FROM "CouponQueueState" WHERE "id" = ${ids.queueId} FOR UPDATE
     `;
     const queue = queues[0];
-    if (!queue?.currentBatchId) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
+    if (!queue?.currentBatchId || queue.productKey !== productKey) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
     const batch = await tx.couponBatch.findUnique({
       where: { id: queue.currentBatchId },
-      select: { id: true, storeId: true, status: true, batchSize: true },
+      select: { id: true, productKey: true, storeId: true, status: true, batchSize: true },
     });
-    if (!batch || batch.storeId !== null || batch.status !== "OPEN") {
+    if (!batch || batch.storeId !== null || batch.productKey !== productKey || batch.status !== "OPEN") {
       throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
     }
+    const misplacedCount = await tx.coupon.count({ where: { batchId: batch.id, productKey: { not: productKey } } });
+    if (misplacedCount > 0) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
     const actualCount = await tx.coupon.count({ where: { batchId: batch.id } });
     if (actualCount >= batch.batchSize) throw new Error("COUPON_QUEUE_RECONCILIATION_REQUIRES_DRAW");
     await tx.couponQueueState.update({
