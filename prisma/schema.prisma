@@ -25,6 +25,11 @@ enum CouponDrawMode {
   SHARED
 }
 
+enum CouponProductKey {
+  PRODUCT_A
+  PRODUCT_B
+}
+
 enum CouponStatus {
   ACTIVE
   WINNER
@@ -686,8 +691,9 @@ model PrizePaymentBatchItem {
 
 
 model CouponQueueState {
-  /// "global" is the active shared queue; store IDs identify isolated individual queues.
+  /// Each fixed product has its own global queue state.
   id                    String   @id
+  productKey            CouponProductKey @default(PRODUCT_A) @unique
   storeId               String?  @unique
   currentBatchId        String?
   currentBatchSequence  Int
@@ -699,6 +705,9 @@ model CouponQueueState {
 
 model CouponDrawConfig {
   id              String   @id
+  productKey      CouponProductKey @default(PRODUCT_A) @unique
+  priceCents      Int      @default(500)
+  active          Boolean  @default(true)
   batchSize       Int
   winnersPerBatch Int
   version         Int      @default(1)
@@ -710,6 +719,7 @@ model CouponDrawConfig {
 
 model CouponBatch {
   id                         String            @id @default(cuid())
+  productKey                 CouponProductKey @default(PRODUCT_A)
   /// Null for batches in the shared global queue; individual batches reference their store.
   storeId                    String?
   sequenceNumber             Int
@@ -729,12 +739,14 @@ model CouponBatch {
   coupons                    Coupon[]          @relation("CouponBatchMembers")
 
   @@unique([storeId, sequenceNumber])
+  @@unique([productKey, sequenceNumber])
   @@index([status, sequenceNumber])
   @@index([storeId, status, sequenceNumber])
 }
 
 model Coupon {
   id                         String       @id @default(cuid())
+  productKey                 CouponProductKey @default(PRODUCT_A)
   publicCode                 String       @unique
   idempotencyKey             String       @unique
   storeId                    String
