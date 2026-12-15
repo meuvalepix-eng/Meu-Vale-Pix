@@ -21,7 +21,7 @@ export function AdminSharedCouponDrawConfig({ initialConfigs }: { initialConfigs
   const [notice, setNotice] = useState<Record<ProductKey, string>>({ PRODUCT_A: "", PRODUCT_B: "" });
 
   function update(key: ProductKey, field: "price" | "batchSize" | "winners" | "active", value: string | boolean) {
-    setDrafts((current) => ({ ...current, [key]: { ...current[key], [field]: value } }));
+    setDrafts((current) => ({ ...current, [key]: { ...current[key], [field]: value } as typeof current[ProductKey] }));
   }
 
   async function submit(key: ProductKey) {
