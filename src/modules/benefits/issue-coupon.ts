@@ -73,14 +73,16 @@ async function issueSharedCoupon(
   platformFeeCents: number,
 ) {
   const ids = PRODUCT_IDS[input.productKey];
-  const configs = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number }>>`
-    SELECT "batchSize", "winnersPerBatch", "version"
+  const configs = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number; active: boolean; priceCents: number }>>`
+    SELECT "batchSize", "winnersPerBatch", "version", "active", "priceCents"
     FROM "CouponDrawConfig"
     WHERE "id" = ${ids.configId}
     FOR SHARE
   `;
   const config = configs[0];
   if (!config) throw new Error("COUPON_SHARED_DRAW_CONFIG_UNAVAILABLE");
+  if (!config.active) throw new Error("COUPON_PRODUCT_INACTIVE");
+  if (config.priceCents !== input.purchaseAmountCents) throw new Error("COUPON_PRODUCT_CONFIG_CHANGED");
 
   await tx.$executeRaw`
     INSERT INTO "CouponQueueState"
@@ -343,52 +345,8 @@ export async function updateCouponProductDrawConfig(input: {
       update: { priceCents: input.priceCents, active: input.active, batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, version: nextVersion, updatedById: input.actorId },
     });
 
-    if (!batch) {
-      const first = await tx.couponBatch.create({ data: {
-        storeId: null, productKey: input.productKey, sequenceNumber: queue.currentBatchSequence,
-        batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
-      } });
-      await tx.couponQueueState.update({ where: { id: ids.queueId }, data: {
-        currentBatchId: first.id, currentBatchCount: 0, nextBatchSequence: queue.currentBatchSequence + 1,
-      } });
-    } else if (actualCount >= input.batchSize) {
-      const members = await tx.coupon.findMany({
-        where: { batchId: batch.id },
-        select: { id: true, platformFeeCents: true },
-      });
-      if (members.length !== actualCount) throw new Error("COUPON_BATCH_COMPLETION_INVARIANT");
-      const allocation = calculatePrizeAllocationCents(
-        members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n),
-        input.winnersPerBatch,
-      );
-      const winnerIds = chooseDistinct(members, input.winnersPerBatch).map((member) => member.id);
-      const now = new Date();
-      const deadline = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-      const marked = await tx.coupon.updateMany({
-        where: { id: { in: winnerIds }, batchId: batch.id, status: "ACTIVE" },
-        data: { status: "WINNER", drawnAt: now, customerRedemptionDeadline: deadline },
-      });
-      if (marked.count !== input.winnersPerBatch) throw new Error("COUPON_BATCH_WINNER_INVARIANT");
-      await tx.couponBatch.update({ where: { id: batch.id }, data: {
-        status: "DRAWN", completedAt: now, batchSize: actualCount,
-        winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
-        totalCommissionCents: allocation.totalCommissionCents, prizePoolCents: allocation.prizePoolCents,
-        platformShareCents: allocation.platformShareCents, bankReservedCents: allocation.bankReservedCents,
-        prizePerWinnerCents: allocation.prizePerWinnerCents, prizeRuleVersion: 2,
-      } });
-      const next = await tx.couponBatch.create({ data: {
-        storeId: null, productKey: input.productKey, sequenceNumber: queue.nextBatchSequence,
-        batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
-      } });
-      await tx.couponQueueState.update({ where: { id: ids.queueId }, data: {
-        currentBatchId: next.id, currentBatchSequence: next.sequenceNumber,
-        currentBatchCount: 0, nextBatchSequence: { increment: 1 },
-      } });
-    } else {
-      await tx.couponBatch.update({ where: { id: batch.id }, data: {
-        batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
-      } });
-    }
+    // Configuration changes apply only when the next group is created.
+    // The open batch keeps its original size and winner rules.
 
     await tx.auditEvent.create({ data: {
       actorId: input.actorId, action: "SHARED_COUPON_DRAW_CONFIG_UPDATED",
