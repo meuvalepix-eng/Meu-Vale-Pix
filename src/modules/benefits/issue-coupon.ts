@@ -321,7 +321,7 @@ export async function updateCouponProductDrawConfig(input: {
     const queue = queues[0];
     if (!queue) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
 
-    let batch: { id: string; status: string; storeId: string | null } | null = null;
+    let batch: { id: string; status: string; storeId: string | null; productKey: ProductKey } | null = null;
     let actualCount = 0;
     if (queue.currentBatchId) {
       batch = await tx.couponBatch.findUnique({
