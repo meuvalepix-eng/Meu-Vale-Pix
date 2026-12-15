@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store, private" };
 const SETTING_KEY = "store_billing_daily_close_time";
 const schema = z.object({
-  closeTime: z.string().regex(/^(?:[01]\\d|2[0-3]):[0-5]\\d$/, "Informe o horário no formato HH:mm."),
+  closeTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, "Informe o horário no formato HH:mm."),
 }).strict();
 
 async function requireAdmin(request: NextRequest) {
