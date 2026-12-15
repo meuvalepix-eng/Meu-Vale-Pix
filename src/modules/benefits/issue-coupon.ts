@@ -54,8 +54,8 @@ export function calculatePlatformFeeCents(amountCents: number, rateBasisPoints: 
 }
 
 /**
- * Issues into the single global draw queue. Store commission is snapshotted
- * per coupon, but batch membership and draw sequencing are global.
+ * Issues into one of the two fixed global product queues. Store commission is
+ * snapshotted per coupon; each product owns its batch membership and sequence.
  */
 
 type ProductKey = "PRODUCT_A" | "PRODUCT_B";
@@ -300,7 +300,7 @@ export async function updateCouponProductDrawConfig(input: {
   }
 
   const result = await authPrisma.$transaction(async (tx) => {
-    // All issuers and config changes lock config before the single global queue.
+    // Issuers and config changes lock this product's config before its queue.
     const configs = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number }>>`
       SELECT "batchSize", "winnersPerBatch", "version"
       FROM "CouponDrawConfig" WHERE "id" = ${ids.configId} FOR UPDATE
