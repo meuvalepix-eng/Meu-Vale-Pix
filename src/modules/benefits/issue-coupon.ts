@@ -86,8 +86,8 @@ async function issueSharedCoupon(
 
   await tx.$executeRaw`
     INSERT INTO "CouponQueueState"
-      ("id", "storeId", "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence", "updatedAt")
-    VALUES (${ids.queueId}, NULL, NULL, 1, 0, 1, NOW())
+      ("id", "productKey", "storeId", "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence", "updatedAt")
+    VALUES (${ids.queueId}, ${input.productKey}, NULL, NULL, 1, 0, 1, NOW())
     ON CONFLICT ("id") DO NOTHING
   `;
   const queues = await tx.$queryRaw<Array<{
@@ -525,7 +525,7 @@ export async function issueCoupon(input: {
       where: { idempotencyKey: input.idempotencyKey },
     });
     if (existing) {
-      if (existing.issuedById !== input.issuedById) {
+      if (existing.issuedById !== input.issuedById || existing.productKey !== input.productKey) {
         throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
       }
       const batch = await authPrisma.couponBatch.findUnique({ where: { id: existing.batchId } });
