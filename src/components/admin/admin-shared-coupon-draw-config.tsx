@@ -53,7 +53,7 @@ export function AdminSharedCouponDrawConfig({ initialConfigs }: { initialConfigs
   return <section className="feature-card" aria-labelledby="admin-shared-draw-heading">
     <span className="feature-label">Sorteio geral</span>
     <h2 id="admin-shared-draw-heading">Duas modalidades de cupons</h2>
-    <p>Configure somente os dois grupos disponíveis. Cada modalidade tem fila independente. Desativar uma modalidade impede novas emissões, mas preserva os cupons e conclui normalmente o grupo que já estiver aberto.</p>
+    <p>Configure somente os dois grupos disponíveis. Cada modalidade tem fila independente. Desativar uma modalidade impede novas emissões. Se houver grupo em andamento, ele fica pausado, sem perder cupons nem ser sorteado parcialmente; ao reativar, a fila retoma esse mesmo grupo.</p>
     {(["PRODUCT_A", "PRODUCT_B"] as const).map((key) => {
       const draft = drafts[key];
       const config = configs.find((item) => item.productKey === key);
