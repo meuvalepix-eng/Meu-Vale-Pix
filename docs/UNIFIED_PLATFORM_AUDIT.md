@@ -235,3 +235,19 @@ A implementação deverá comprovar, por testes, no mínimo:
 - consulta/resgate preservando a validação segura do cupom e a separação de modalidade.
 
 **Estado:** regra de negócio aprovada pelo usuário e documentada nesta auditoria. Esta alteração é documental; não implementa ainda a numeração no banco, na emissão, no sorteio, na impressão ou nas telas. Nenhum teste, migration, deploy ou alteração funcional foi executado por causa desta seção.
+
+
+## 11. Implementação inicial da numeração do cupom — 14/12/2026
+
+Foi iniciada a implementação da regra aprovada na seção 10, sem alterar o fluxo global de sorteio:
+
+- O campo `Coupon.luckyNumber` foi incluído no schema como número inteiro persistido.
+- Foi criada a migration `20261214100000_add_coupon_lucky_number`: adiciona a coluna, numera registros já existentes por grupo de forma determinística usando data de emissão e ID como desempate, torna a coluna obrigatória e cria unicidade composta por grupo + número.
+- A emissão atribui `actualMemberCount + 1` dentro da mesma transação que bloqueia a fila global e cria o cupom.
+- A resposta da emissão da maquininha passou a devolver o número formatado com zeros à esquerda conforme o tamanho congelado do grupo.
+- Foi adicionada função de formatação com validação de faixa e testes unitários para grupos de 100, 250, 500 e 1.000.
+- Os testes de integração foram ajustados para exigir que mudanças de configuração afetem somente grupos futuros e para conferir a numeração sequencial e sem duplicidade em grupos compartilhados e em emissão concorrente.
+
+**Limitações desta entrega:** o número já é persistido e devolvido pela API de emissão, mas a tela/arquivo físico de impressão, a consulta pública do cupom e o anúncio do resultado ainda precisam ser conectados a esse campo. A modalidade do cupom também permanece pendente de implementação coordenada com configuração por loja, autorização e resgates separados.
+
+**Validação:** arquivos gravados e relidos na branch. Os testes automatizados, geração do Prisma Client, validação do schema e execução da migration ainda não foram rodados neste ambiente. A migration foi criada no repositório, mas não foi aplicada a nenhum banco. Nenhum deploy ou merge foi realizado.
