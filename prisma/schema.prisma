@@ -693,7 +693,7 @@ model PrizePaymentBatchItem {
 model CouponQueueState {
   /// Each fixed product has its own global queue state.
   id                    String   @id
-  productKey            CouponProductKey @default(PRODUCT_A) @unique
+  productKey            CouponProductKey @default(PRODUCT_A)
   storeId               String?  @unique
   currentBatchId        String?
   currentBatchSequence  Int
@@ -739,7 +739,6 @@ model CouponBatch {
   coupons                    Coupon[]          @relation("CouponBatchMembers")
 
   @@unique([storeId, sequenceNumber])
-  @@unique([productKey, sequenceNumber])
   @@index([status, sequenceNumber])
   @@index([storeId, status, sequenceNumber])
 }
