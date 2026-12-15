@@ -26,6 +26,18 @@ function validOrigin(request: NextRequest) {
   }
 }
 
+
+export async function GET(request: NextRequest) {
+  const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
+  if (!user) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
+  if (user.role !== "CASHIER" || user.mustChangePassword || !user.storeId) return NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers });
+  const configs = await authPrisma.couponDrawConfig.findMany({
+    where: { active: true }, orderBy: { productKey: "asc" },
+    select: { productKey: true, priceCents: true, batchSize: true, winnersPerBatch: true },
+  });
+  return NextResponse.json({ products: configs }, { headers });
+}
+
 export async function POST(request: NextRequest) {
   if (!validOrigin(request)) {
     return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
