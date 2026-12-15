@@ -31,7 +31,7 @@ A alteração será feita exclusivamente na branch `feature/multiplos-grupos-fil
 - O Administrador Geral pode ativar ou desativar Produto A e Produto B separadamente.
 - Produto desativado deixa de aparecer como opção de nova emissão na maquininha e a API recusa novas emissões daquele produto.
 - Desativar não apaga, invalida, move ou altera cupons já emitidos.
-- Se houver grupo aberto, ele continua válido e deve ser concluído normalmente com os cupons já existentes. A fila desativada não recebe novas emissões.
+- Se houver grupo aberto, ele fica preservado e pausado: não recebe novas emissões e não é sorteado parcialmente. Ao reativar a modalidade, a fila retoma o mesmo grupo e mantém todos os cupons e regras originais até completar o tamanho definido.
 - Reativar permite novas emissões na mesma modalidade, respeitando a configuração vigente para o próximo grupo.
 - Se um produto estiver desativado e sem grupo aberto, não deve ser criado grupo vazio automaticamente.
 
