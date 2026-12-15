@@ -18,8 +18,8 @@ ALTER TABLE "Coupon"
 ALTER TABLE "CouponDrawConfig"
   ADD CONSTRAINT "CouponDrawConfig_priceCents_check" CHECK ("priceCents" >= 100);
 
-ALTER TABLE "CouponBatch"
-  ADD CONSTRAINT "CouponBatch_product_sequence_unique" UNIQUE ("productKey", "sequenceNumber") DEFERRABLE INITIALLY IMMEDIATE;
+CREATE UNIQUE INDEX "CouponBatch_global_product_sequence_key"
+  ON "CouponBatch"("productKey", "sequenceNumber") WHERE "storeId" IS NULL;
 
 CREATE UNIQUE INDEX "CouponDrawConfig_productKey_key"
   ON "CouponDrawConfig"("productKey");
