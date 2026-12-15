@@ -348,7 +348,18 @@ export async function updateCouponProductDrawConfig(input: {
     });
 
     // Configuration changes apply only when the next group is created.
-    // The open batch keeps its original size and winner rules.
+    // The open batch keeps its original size, price and winner rules.
+    if (!batch && input.active) {
+      const first = await tx.couponBatch.create({ data: {
+        storeId: null, productKey: input.productKey, sequenceNumber: queue.currentBatchSequence,
+        priceCents: input.priceCents, batchSize: input.batchSize,
+        winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
+      } });
+      await tx.couponQueueState.update({ where: { id: ids.queueId }, data: {
+        currentBatchId: first.id, currentBatchCount: 0,
+        nextBatchSequence: queue.currentBatchSequence + 1,
+      } });
+    }
 
     await tx.auditEvent.create({ data: {
       actorId: input.actorId, action: "SHARED_COUPON_DRAW_CONFIG_UPDATED",
