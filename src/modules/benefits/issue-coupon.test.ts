@@ -1,44 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { calculatePrizeAllocationCents, calculatePlatformFeeCents, chooseDistinct, formatLuckyNumber, resolveStoreCommissionRate } from "./issue-coupon";
+import { calculateCouponAllocationCents, calculatePrizeAllocationCents, chooseDistinct, formatLuckyNumber } from "./issue-coupon";
 
 
-describe("resolveStoreCommissionRate", () => {
-  it("uses the same configured store rate for purchases of any value from R$1 upward", () => {
-    expect(resolveStoreCommissionRate(100, 500)).toBe(500);
-    expect(resolveStoreCommissionRate(2000, 500)).toBe(500);
-    expect(resolveStoreCommissionRate(5000, 500)).toBe(500);
-    expect(resolveStoreCommissionRate(100001, 500)).toBe(500);
-    expect(resolveStoreCommissionRate(2_147_483_647, 500)).toBe(500);
+describe("calculateCouponAllocationCents", () => {
+  it("splits each coupon 25% to store, 25% to platform and 50% to prize", () => {
+    expect(calculateCouponAllocationCents(300)).toEqual({
+      grossCents: 300n, storeShareCents: 75n, platformShareCents: 75n,
+      prizeShareCents: 150n, ruleVersion: 1,
+    });
+    expect(calculateCouponAllocationCents(10000)).toEqual({
+      grossCents: 10000n, storeShareCents: 2500n, platformShareCents: 2500n,
+      prizeShareCents: 5000n, ruleVersion: 1,
+    });
   });
-
-  it("rejects purchases below R$1 and missing or invalid store rates", () => {
-    expect(() => resolveStoreCommissionRate(99, 500)).toThrow("COUPON_STORE_COMMISSION_NOT_CONFIGURED");
-    expect(() => resolveStoreCommissionRate(100, 0)).toThrow("COUPON_STORE_COMMISSION_NOT_CONFIGURED");
-    expect(() => resolveStoreCommissionRate(100, 10001)).toThrow("COUPON_STORE_COMMISSION_NOT_CONFIGURED");
+  it("preserves every cent for fractional percentage results", () => {
+    const allocation = calculateCouponAllocationCents(101);
+    expect(allocation.storeShareCents + allocation.platformShareCents + allocation.prizeShareCents).toBe(allocation.grossCents);
   });
-});
-
-describe("calculatePlatformFeeCents", () => {
-  it("calculates the configured percentage in cents", () => {
-    expect(calculatePlatformFeeCents(10000, 500)).toBe(500);
-    expect(calculatePlatformFeeCents(12345, 250)).toBe(309);
-  });
-
-  it("rounds half up to the nearest cent", () => {
-    expect(calculatePlatformFeeCents(1, 5000)).toBe(1);
-    expect(calculatePlatformFeeCents(1, 4999)).toBe(0);
-  });
-
-  it("supports percentages above 100 percent when the configured fee fits the database integer", () => {
-    expect(calculatePlatformFeeCents(10000, 15000)).toBe(15000);
-  });
-
-  it("rejects a fee that exceeds the database integer range", () => {
-    expect(() => calculatePlatformFeeCents(2_147_483_647, 2_147_483_647))
-      .toThrow("COUPON_PLATFORM_FEE_OUT_OF_RANGE");
+  it("rejects invalid amounts", () => {
+    expect(() => calculateCouponAllocationCents(0)).toThrow("COUPON_ALLOCATION_INPUT_INVALID");
+    expect(() => calculateCouponAllocationCents(-1)).toThrow("COUPON_ALLOCATION_INPUT_INVALID");
   });
 });
-
 
 describe("chooseDistinct coupon winners", () => {
   it("selects the requested number of distinct coupons without replacement", () => {
@@ -56,7 +39,7 @@ describe("chooseDistinct coupon winners", () => {
 });
 
 describe("calculatePrizeAllocationCents", () => {
-  it("divides all commissions equally between the bank and drawn winners", () => {
+  it("distributes the prize pool among winners and preserves the existing reserve", () => {
     expect(calculatePrizeAllocationCents(20_000n, 1)).toEqual({
       totalCommissionCents: 20_000n, prizePoolCents: 20_000n, platformShareCents: 0n,
       bankReservedCents: 10_000n, prizePerWinnerCents: 10_000,
