@@ -10,7 +10,8 @@ ALTER TABLE "CouponQueueState"
   ADD COLUMN "productKey" "CouponProductKey" NOT NULL DEFAULT 'PRODUCT_A';
 
 ALTER TABLE "CouponBatch"
-  ADD COLUMN "productKey" "CouponProductKey" NOT NULL DEFAULT 'PRODUCT_A';
+  ADD COLUMN "productKey" "CouponProductKey" NOT NULL DEFAULT 'PRODUCT_A',
+  ADD COLUMN "priceCents" INTEGER NOT NULL DEFAULT 500;
 
 ALTER TABLE "Coupon"
   ADD COLUMN "productKey" "CouponProductKey" NOT NULL DEFAULT 'PRODUCT_A';
