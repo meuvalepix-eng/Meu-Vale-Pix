@@ -404,9 +404,11 @@ export async function issueCoupon(input: {
           couponBatchSize: true,
           couponWinnersPerBatch: true,
           couponDrawRuleVersion: true,
+          billingBlockedAt: true,
         },
       });
       if (!store || store.status !== "ACTIVE") throw new Error("COUPON_STORE_INACTIVE");
+      if (store.billingBlockedAt) throw new Error("COUPON_STORE_BILLING_BLOCKED");
       const existing = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
       if (existing) {
         if (existing.storeId !== store.id || existing.issuedById !== actor.id) {
