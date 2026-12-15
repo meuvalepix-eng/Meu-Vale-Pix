@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculatePrizeAllocationCents, calculatePlatformFeeCents, chooseDistinct, resolveStoreCommissionRate } from "./issue-coupon";
+import { calculatePrizeAllocationCents, calculatePlatformFeeCents, chooseDistinct, formatLuckyNumber, resolveStoreCommissionRate } from "./issue-coupon";
 
 
 describe("resolveStoreCommissionRate", () => {
@@ -78,5 +78,21 @@ describe("calculatePrizeAllocationCents", () => {
     expect(() => calculatePrizeAllocationCents(1n, 1)).toThrow("COUPON_BATCH_PRIZE_POOL_INSUFFICIENT");
     expect(() => calculatePrizeAllocationCents(-1n, 1)).toThrow("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
     expect(() => calculatePrizeAllocationCents(100n, 0)).toThrow("COUPON_PRIZE_ALLOCATION_INPUT_INVALID");
+  });
+});
+
+describe("formatLuckyNumber", () => {
+  it("pads from one according to the configured batch size", () => {
+    expect(formatLuckyNumber(1, 100)).toBe("001");
+    expect(formatLuckyNumber(2, 250)).toBe("002");
+    expect(formatLuckyNumber(500, 500)).toBe("500");
+    expect(formatLuckyNumber(1, 1000)).toBe("0001");
+    expect(formatLuckyNumber(1000, 1000)).toBe("1000");
+  });
+
+  it("rejects numbers outside the immutable batch range", () => {
+    expect(() => formatLuckyNumber(0, 100)).toThrow("COUPON_LUCKY_NUMBER_INVALID");
+    expect(() => formatLuckyNumber(101, 100)).toThrow("COUPON_LUCKY_NUMBER_INVALID");
+    expect(() => formatLuckyNumber(1, 0)).toThrow("COUPON_LUCKY_NUMBER_INVALID");
   });
 });
