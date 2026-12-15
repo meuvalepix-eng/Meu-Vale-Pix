@@ -8,6 +8,7 @@ on:
       - main
       - work/nova-plataforma-beneficios
       - work/benefits-platform-cleanup
+      - feature/multiplos-grupos-filas-independentes-2026-12
   pull_request:
     branches:
       - main
