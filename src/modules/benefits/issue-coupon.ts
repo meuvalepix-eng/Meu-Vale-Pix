@@ -388,8 +388,8 @@ export async function updateGlobalCouponDrawConfig(input: { batchSize: number; w
  * It never moves or deletes coupons and refuses a full batch so that a draw
  * cannot be bypassed by a counter repair.
  */
-export async function reconcileGlobalCouponQueueCounter(actorId: string) {
-  const ids = PRODUCT_IDS.PRODUCT_A;
+export async function reconcileCouponProductQueueCounter(actorId: string, productKey: ProductKey) {
+  const ids = PRODUCT_IDS[productKey];
   return authPrisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "CouponDrawConfig" WHERE "id" = ${ids.configId} FOR SHARE`;
     const queues = await tx.$queryRaw<Array<{
@@ -427,6 +427,10 @@ export async function reconcileGlobalCouponQueueCounter(actorId: string) {
     } });
     return { batchId: batch.id, previousCount: queue.currentBatchCount, reconciledCount: actualCount };
   }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
+}
+
+export async function reconcileGlobalCouponQueueCounter(actorId: string) {
+  return reconcileCouponProductQueueCounter(actorId, "PRODUCT_A");
 }
 
 export async function issueCoupon(input: {
