@@ -418,6 +418,7 @@ export async function updateGlobalCouponDrawConfig(input: { batchSize: number; w
  * cannot be bypassed by a counter repair.
  */
 export async function reconcileGlobalCouponQueueCounter(actorId: string) {
+  const ids = PRODUCT_IDS.PRODUCT_A;
   return authPrisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "CouponDrawConfig" WHERE "id" = ${ids.configId} FOR SHARE`;
     const queues = await tx.$queryRaw<Array<{
