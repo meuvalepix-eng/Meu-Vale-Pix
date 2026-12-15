@@ -55,10 +55,28 @@ suite("PostgreSQL global coupon draw queue", () => {
   }
 
   async function prepareBatch(actorId: string, batchSize: number, winnersPerBatch: number) {
-    const queue = await authPrisma.couponQueueState.findUnique({ where: { id: "global" } });
+    let queue = await authPrisma.couponQueueState.findUnique({ where: { id: "global" } });
     if (queue?.currentBatchId) {
-      const actualCount = await authPrisma.coupon.count({ where: { batchId: queue.currentBatchId } });
-      if (actualCount > 0) await setConfig(actorId, actualCount, 1);
+      const current = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: queue.currentBatchId } });
+      const actualCount = await authPrisma.coupon.count({ where: { batchId: current.id } });
+      if (actualCount > 0) {
+        const store = await authPrisma.store.findUniqueOrThrow({ where: { adminUserId: actorId } });
+        const cashier = await authPrisma.user.findFirstOrThrow({ where: { storeId: store.id, role: "CASHIER" } });
+        for (let index = actualCount; index < current.batchSize; index += 1) {
+          await issue(cashier.id, `prepare-finish-${current.id}-${index}`);
+        }
+        queue = await authPrisma.couponQueueState.findUniqueOrThrow({ where: { id: "global" } });
+      }
+      if (queue.currentBatchId) {
+        const emptyBatch = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: queue.currentBatchId } });
+        const emptyCount = await authPrisma.coupon.count({ where: { batchId: emptyBatch.id } });
+        if (emptyCount !== 0) throw new Error("Test preparation expected an empty next batch");
+        await authPrisma.couponBatch.delete({ where: { id: emptyBatch.id } });
+        await authPrisma.couponQueueState.update({ where: { id: "global" }, data: {
+          currentBatchId: null, currentBatchCount: 0,
+          nextBatchSequence: queue.currentBatchSequence,
+        } });
+      }
     }
     await setConfig(actorId, batchSize, winnersPerBatch);
     return currentGlobalBatch();
