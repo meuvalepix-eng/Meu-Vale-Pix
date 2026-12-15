@@ -190,7 +190,7 @@ suite("PostgreSQL global coupon draw queue", () => {
     expect(next.batchSize).toBe(4);
   });
 
-  it("applies an increase immediately to the currently open global batch", async () => {
+  it("applies an increased group size only after the current group closes", async () => {
     const store = await createStore("increase");
     await prepareBatch(store.adminId, 5, 2);
     const first = await issue(store.cashierId, "increase-1");
@@ -200,17 +200,16 @@ suite("PostgreSQL global coupon draw queue", () => {
     await setConfig(store.adminId, 7, 2);
     const { batch } = await currentGlobalBatch();
     expect(batch.id).toBe(openId);
-    expect(batch.batchSize).toBe(7);
+    expect(batch.batchSize).toBe(5);
 
-    for (let index = 0; index < 4; index += 1) await issue(store.cashierId, `increase-more-${index}`);
-    expect((await currentGlobalBatch()).batch.status).toBe("OPEN");
-    await issue(store.cashierId, "increase-last");
+    for (let index = 0; index < 3; index += 1) await issue(store.cashierId, `increase-more-${index}`);
     const closed = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: openId } });
     expect(closed.status).toBe("DRAWN");
-    expect(await authPrisma.coupon.count({ where: { batchId: openId } })).toBe(7);
+    expect(await authPrisma.coupon.count({ where: { batchId: openId } })).toBe(5);
+    expect((await currentGlobalBatch()).batch.batchSize).toBe(7);
   });
 
-  it("decreases below the current member count and draws every existing coupon", async () => {
+  it("applies a decreased group size only to the next group without drawing early", async () => {
     const store = await createStore("decrease");
     await prepareBatch(store.adminId, 8, 2);
     const issued = [];
@@ -218,33 +217,41 @@ suite("PostgreSQL global coupon draw queue", () => {
     const activeBatchId = issued[0]!.batch!.id;
 
     await setConfig(store.adminId, 4, 2);
+    const stillOpen = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: activeBatchId } });
+    expect(stillOpen.status).toBe("OPEN");
+    expect(stillOpen.batchSize).toBe(8);
+    for (let index = 0; index < 3; index += 1) await issue(store.cashierId, `decrease-finish-${index}`);
     const closed = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: activeBatchId } });
     expect(closed.status).toBe("DRAWN");
-    expect(closed.batchSize).toBe(5);
-    expect(await authPrisma.coupon.count({ where: { batchId: activeBatchId } })).toBe(5);
+    expect(closed.batchSize).toBe(8);
+    expect(await authPrisma.coupon.count({ where: { batchId: activeBatchId } })).toBe(8);
     expect(await authPrisma.coupon.count({ where: { batchId: activeBatchId, status: "WINNER" } })).toBe(2);
     const { queue, batch: next } = await currentGlobalBatch();
     expect(queue.currentBatchCount).toBe(0);
     expect(next.batchSize).toBe(4);
   });
 
-  it("handles repeated size changes without losing coupons or leaving an eligible batch open", async () => {
+  it("keeps an open group immutable through repeated configuration changes", async () => {
     const store = await createStore("repeated");
     await prepareBatch(store.adminId, 10, 2);
     for (let index = 0; index < 3; index += 1) await issue(store.cashierId, `repeated-${index}`);
     const { batch: original } = await currentGlobalBatch();
 
     await setConfig(store.adminId, 8, 2);
-    expect((await currentGlobalBatch()).batch.id).toBe(original.id);
     await setConfig(store.adminId, 6, 2);
-    expect((await currentGlobalBatch()).batch.id).toBe(original.id);
     await setConfig(store.adminId, 2, 1);
+    const unchanged = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: original.id } });
+    expect(unchanged.status).toBe("OPEN");
+    expect(unchanged.batchSize).toBe(10);
+    expect(unchanged.winnersPerBatch).toBe(2);
 
+    for (let index = 0; index < 7; index += 1) await issue(store.cashierId, `repeated-finish-${index}`);
     const closed = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: original.id } });
     expect(closed.status).toBe("DRAWN");
-    expect(closed.batchSize).toBe(3);
-    expect(await authPrisma.coupon.count({ where: { batchId: original.id } })).toBe(3);
-    expect(await authPrisma.coupon.count({ where: { batchId: original.id, status: "WINNER" } })).toBe(1);
+    expect(closed.batchSize).toBe(10);
+    expect(await authPrisma.coupon.count({ where: { batchId: original.id } })).toBe(10);
+    expect(await authPrisma.coupon.count({ where: { batchId: original.id, status: "WINNER" } })).toBe(2);
+    expect((await currentGlobalBatch()).batch.batchSize).toBe(2);
   });
 
   it("audits and blocks counter divergence, then reconciles only the counter", async () => {
