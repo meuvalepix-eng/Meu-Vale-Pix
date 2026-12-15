@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
-import { reconcileGlobalCouponQueueCounter, updateCouponProductDrawConfig } from "@/modules/benefits/issue-coupon";
+import { reconcileCouponProductQueueCounter, updateCouponProductDrawConfig } from "@/modules/benefits/issue-coupon";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -61,7 +61,7 @@ export async function PUT(request: NextRequest) {
   } catch (error) {
     if (error instanceof Error && error.message === "COUPON_QUEUE_COUNTER_DIVERGENCE") {
       return NextResponse.json({
-        error: "A fila global foi bloqueada por divergência entre o contador e os cupons registrados. É necessária uma reconciliação segura.",
+        error: "A fila da modalidade foi bloqueada por divergência entre o contador e os cupons registrados. É necessária uma reconciliação segura.",
         code: "COUPON_QUEUE_COUNTER_DIVERGENCE",
       }, { status: 409, headers });
     }
@@ -80,11 +80,11 @@ export async function POST(request: NextRequest) {
   let body: unknown;
   try { body = await request.json(); }
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
-  const actionSchema = z.object({ action: z.literal("reconcile-counter") }).strict();
+  const actionSchema = z.object({ action: z.literal("reconcile-counter"), productKey: z.enum(["PRODUCT_A", "PRODUCT_B"]).default("PRODUCT_A") }).strict();
   const parsed = actionSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Ação de reconciliação inválida." }, { status: 400, headers });
   try {
-    const result = await reconcileGlobalCouponQueueCounter(auth.user.id);
+    const result = await reconcileCouponProductQueueCounter(auth.user.id, parsed.data.productKey);
     return NextResponse.json({ result }, { headers });
   } catch (error) {
     if (error instanceof Error && error.message === "COUPON_QUEUE_RECONCILIATION_REQUIRES_DRAW") {
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
       }, { status: 409, headers });
     }
     if (error instanceof Error && error.message === "COUPON_QUEUE_STATE_UNAVAILABLE") {
-      return NextResponse.json({ error: "A fila global não está em estado válido para reconciliação." }, { status: 409, headers });
+      return NextResponse.json({ error: "A fila da modalidade não está em estado válido para reconciliação." }, { status: 409, headers });
     }
     return NextResponse.json({ error: "Não foi possível reconciliar a fila global." }, { status: 500, headers });
   }
