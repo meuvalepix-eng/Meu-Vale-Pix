@@ -9,6 +9,14 @@ function makePublicCode() {
   return randomBytes(18).toString("base64url");
 }
 
+export function formatLuckyNumber(luckyNumber: number, batchSize: number): string {
+  if (!Number.isSafeInteger(batchSize) || batchSize < 1 || batchSize > 100000
+    || !Number.isSafeInteger(luckyNumber) || luckyNumber < 1 || luckyNumber > batchSize) {
+    throw new Error("COUPON_LUCKY_NUMBER_INVALID");
+  }
+  return String(luckyNumber).padStart(String(batchSize).length, "0");
+}
+
 export function chooseDistinct<T>(items: T[], count: number): T[] {
   if (!Number.isSafeInteger(count) || count < 1 || count > items.length) {
     throw new Error("COUPON_DRAW_WINNER_COUNT_INVALID");
@@ -166,6 +174,7 @@ async function issueSharedCoupon(
       storeId: store.id,
       issuedById: actor.id,
       batchId: currentBatch.id,
+      luckyNumber: slotCount,
       purchaseAmountCents: input.purchaseAmountCents,
       commissionRateBasisPoints,
       platformFeeCents,
