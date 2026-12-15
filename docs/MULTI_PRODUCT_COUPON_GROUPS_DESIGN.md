@@ -9,6 +9,8 @@ Implementar somente duas modalidades fixas de emissão de cupons no Meu Vale Pix
 - **Produto A**: preço do cupom e tamanho do grupo configuráveis.
 - **Produto B**: preço do cupom e tamanho do grupo configuráveis.
 
+Configuração inicial prevista: Produto A por R$ 5,00 e Produto B por R$ 10,00, com grupos de 250 cupons e um ganhador cada. O Administrador Geral pode alterar esses parâmetros.
+
 Não haverá cadastro de terceiro produto, catálogo dinâmico ou possibilidade de criar mais modalidades. O limite é exatamente dois produtos.
 
 A alteração será feita exclusivamente na branch `feature/multiplos-grupos-filas-independentes-2026-12`. A branch `main` permanece intacta. O projeto é novo e será implantado em banco novo; não há migração de histórico operacional de produção anterior.
@@ -52,7 +54,9 @@ A alteração será feita exclusivamente na branch `feature/multiplos-grupos-fil
 5. Atualizar a API de emissão e a interface da maquininha para exibir os botões das modalidades ativas.
 6. Disponibilizar ao Administrador Geral apenas os controles necessários para configurar preço, tamanho do grupo, ganhadores e ativação/desativação dos dois produtos.
 7. Preservar o fluxo existente de emissão, fechamento e sorteio; não implementar melhorias paralelas.
-8. Criar testes para isolamento das filas, compartilhamento entre maquininhas do mesmo produto, desativação com grupo em andamento, reativação, idempotência e concorrência.
+8. O preço do cupom também fica congelado no grupo. Se o Administrador alterar o preço enquanto há grupo aberto, a mudança vale apenas para o grupo seguinte.
+9. A desativação pausa a fila, sem concluir antecipadamente um grupo incompleto; a reativação retoma o grupo preservado.
+10. Criar testes para isolamento das filas, compartilhamento entre maquininhas do mesmo produto, desativação com grupo em andamento, reativação, idempotência e concorrência.
 
 ## Fora do escopo
 
