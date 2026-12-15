@@ -82,7 +82,6 @@ async function issueSharedCoupon(
   const config = configs[0];
   if (!config) throw new Error("COUPON_SHARED_DRAW_CONFIG_UNAVAILABLE");
   if (!config.active) throw new Error("COUPON_PRODUCT_INACTIVE");
-  if (config.priceCents !== input.purchaseAmountCents) throw new Error("COUPON_PRODUCT_CONFIG_CHANGED");
 
   await tx.$executeRaw`
     INSERT INTO "CouponQueueState"
