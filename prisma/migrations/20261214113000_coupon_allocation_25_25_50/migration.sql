@@ -13,3 +13,14 @@ ALTER TABLE "CouponBatch"
 -- New issuances explicitly snapshot version 1 in application code.
 -- Version 0 intentionally identifies historical rows whose allocation
 -- cannot safely be reconstructed from the current schema alone.
+
+
+-- Empty open batches have no issued coupons whose financial rule could be
+-- affected, so they can safely adopt the new rule. Non-empty and drawn batches
+-- remain version 0 and are never silently rewritten.
+UPDATE "CouponBatch" AS batch
+SET "allocationRuleVersion" = 1
+WHERE batch."status" = 'OPEN'
+  AND NOT EXISTS (
+    SELECT 1 FROM "Coupon" AS coupon WHERE coupon."batchId" = batch."id"
+  );
