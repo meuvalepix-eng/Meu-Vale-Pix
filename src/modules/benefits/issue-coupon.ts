@@ -467,13 +467,15 @@ export async function issueCoupon(input: {
         return { coupon: existing, batch, replayed: true };
       }
 
-      if (input.purchaseAmountCents < 100) throw new Error("COUPON_PURCHASE_BELOW_MINIMUM");
-
+      const productConfig = await tx.couponDrawConfig.findUnique({ where: { id: PRODUCT_IDS[input.productKey].configId } });
+      if (!productConfig) throw new Error("COUPON_SHARED_DRAW_CONFIG_UNAVAILABLE");
+      if (!productConfig.active) throw new Error("COUPON_PRODUCT_INACTIVE");
+      const productAmountCents = productConfig.priceCents;
       const commissionRateBasisPoints = resolveStoreCommissionRate(
-        input.purchaseAmountCents,
+        productAmountCents,
         store.commissionRateBasisPoints,
       );
-      const platformFeeCents = calculatePlatformFeeCents(input.purchaseAmountCents, commissionRateBasisPoints);
+      const platformFeeCents = calculatePlatformFeeCents(productAmountCents, commissionRateBasisPoints);
       if (platformFeeCents > 0) {
         // Enforce the cap in the database statement itself. Comparing the two
         // columns avoids relying on a previously-read limit/counter snapshot and
@@ -505,11 +507,7 @@ export async function issueCoupon(input: {
         return { coupon: raced, batch, replayed: true };
       }
 
-      const productConfig = await tx.couponDrawConfig.findUnique({ where: { id: PRODUCT_IDS[input.productKey].configId } });
-      if (!productConfig || !productConfig.active) throw new Error("COUPON_PRODUCT_INACTIVE");
-      const productAmountCents = productConfig.priceCents;
-      const productFeeCents = calculatePlatformFeeCents(productAmountCents, commissionRateBasisPoints);
-      return await issueSharedCoupon(tx, { ...input, purchaseAmountCents: productAmountCents }, actor, store, commissionRateBasisPoints, productFeeCents);
+      return await issueSharedCoupon(tx, { ...input, purchaseAmountCents: productAmountCents }, actor, store, commissionRateBasisPoints, platformFeeCents);
 
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
   } catch (error) {
