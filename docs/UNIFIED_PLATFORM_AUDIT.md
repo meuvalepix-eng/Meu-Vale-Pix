@@ -279,3 +279,14 @@ Limitações de validação: migration ainda não executada; testes, validação
 - Se a cobrança vencer sem pagamento, o bloqueio permanece. Não existe liberação automática por decurso de 24 horas.
 
 **Escopo desta etapa:** foi implementado o estado persistente de bloqueio, sua verificação no serviço de emissão, o acionamento durante a reserva de cobrança e a liberação após confirmação/reconciliação. Ainda não foi implementado o fechamento financeiro global agendado, a configuração do horário pelo Administrador Geral, a interface de QR Code/aviso para a maquininha nem os testes automatizados específicos de concorrência e reprocessamento. A migration foi criada, mas não foi aplicada a nenhum banco.
+
+## 14. Configuração do horário de fechamento financeiro — etapa inicial
+
+- Foi criada a rota administrativa `/api/admin/store-billing-config`, protegida por sessão e perfil `ADMIN`.
+- O Administrador Geral pode consultar e salvar o horário diário no formato `HH:mm`.
+- O horário fica armazenado na tabela `Setting`, na chave `store_billing_daily_close_time`, sem exigir nova coluna ou migration.
+- Cada alteração efetiva registra o valor anterior, o novo valor, o administrador responsável e o horário da alteração em `SettingChange` e `AuditEvent`.
+- O fuso horário definido para a configuração é `America/Sao_Paulo`.
+- Não foi escolhido um horário padrão silenciosamente: enquanto a configuração não existir, a API informa `configured: false` e `closeTime: null`.
+
+**Limitação desta etapa:** a configuração administrativa já pode ser gravada e consultada, mas ainda não dispara o fechamento global. A rotina agendada, a idempotência por dia, a criação/reconciliação de cobranças para todas as lojas e a exibição do QR Code na maquininha continuam pendentes. Nenhum teste, build, migration, deploy ou merge foi executado nesta etapa.
