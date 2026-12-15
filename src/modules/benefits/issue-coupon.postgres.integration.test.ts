@@ -388,6 +388,42 @@ suite("PostgreSQL global coupon draw queue", () => {
     expect(await authPrisma.coupon.count({ where: { batchId: a1.batch!.id, productKey: "PRODUCT_A" } })).toBe(3);
   });
 
+  it("closes both product queues independently under concurrent issuance", async () => {
+    const productAStore = await createStore("parallel-product-a");
+    const productBStore = await createStore("parallel-product-b");
+    await prepareBatch(productAStore.adminId, 2, 1);
+    await setProductConfig(productBStore.adminId, "PRODUCT_B", 2, 1, 1000, true);
+
+    const firstWave = await Promise.all([
+      issue(productAStore.cashierId, "parallel-a-1", 3000, "PRODUCT_A"),
+      issue(productBStore.cashierId, "parallel-b-1", 3000, "PRODUCT_B"),
+    ]);
+    expect(firstWave[0]!.batch?.status).toBe("OPEN");
+    expect(firstWave[1]!.batch?.status).toBe("OPEN");
+
+    const secondWave = await Promise.all([
+      issue(productBStore.cashierId, "parallel-b-2", 3000, "PRODUCT_B"),
+      issue(productAStore.cashierId, "parallel-a-2", 3000, "PRODUCT_A"),
+    ]);
+    expect(secondWave[0]!.batch?.status).toBe("DRAWN");
+    expect(secondWave[1]!.batch?.status).toBe("DRAWN");
+    expect(secondWave[0]!.coupon.productKey).toBe("PRODUCT_B");
+    expect(secondWave[1]!.coupon.productKey).toBe("PRODUCT_A");
+
+    const productAQueue = await authPrisma.couponQueueState.findUniqueOrThrow({ where: { id: "global" } });
+    const productBQueue = await authPrisma.couponQueueState.findUniqueOrThrow({ where: { id: "product-b" } });
+    expect(productAQueue.currentBatchCount).toBe(0);
+    expect(productBQueue.currentBatchCount).toBe(0);
+    const [productABatch, productBBatch] = await Promise.all([
+      authPrisma.couponBatch.findUniqueOrThrow({ where: { id: productAQueue.currentBatchId! } }),
+      authPrisma.couponBatch.findUniqueOrThrow({ where: { id: productBQueue.currentBatchId! } }),
+    ]);
+    expect(productABatch.productKey).toBe("PRODUCT_A");
+    expect(productBBatch.productKey).toBe("PRODUCT_B");
+    expect(productABatch.sequenceNumber).toBe(2);
+    expect(productBBatch.sequenceNumber).toBe(2);
+  });
+
   it("preserves the zero-cent fee billing-counter behavior", async () => {
     const store = await createStore("zero-fee", 1);
     const billableStore = await createStore("billable-fee", 20);
