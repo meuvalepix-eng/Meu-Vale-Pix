@@ -26,16 +26,16 @@ suite("PostgreSQL global coupon draw queue", () => {
   const storeIds: string[] = [];
   const userIds: string[] = [];
   let previousConfig: {
-    productKey: "PRODUCT_A"; priceCents: number; active: boolean;
+    productKey: "PRODUCT_A" | "PRODUCT_B"; priceCents: number; active: boolean;
     batchSize: number; winnersPerBatch: number; version: number; updatedById: string | null;
   } | null | undefined;
   let previousQueue: {
-    id: string; productKey: "PRODUCT_A"; storeId: string | null; currentBatchId: string | null;
+    id: string; productKey: "PRODUCT_A" | "PRODUCT_B"; storeId: string | null; currentBatchId: string | null;
     currentBatchSequence: number; currentBatchCount: number; nextBatchSequence: number;
   } | null | undefined;
   let previousGlobalBatchIds: string[] = [];
-  let previousProductBConfig: { id: string; productKey: "PRODUCT_B"; priceCents: number; active: boolean; batchSize: number; winnersPerBatch: number; version: number; updatedById: string | null } | null | undefined;
-  let previousProductBQueue: { id: string; productKey: "PRODUCT_B"; storeId: string | null; currentBatchId: string | null; currentBatchSequence: number; currentBatchCount: number; nextBatchSequence: number } | null | undefined;
+  let previousProductBConfig: { id: string; productKey: "PRODUCT_A" | "PRODUCT_B"; priceCents: number; active: boolean; batchSize: number; winnersPerBatch: number; version: number; updatedById: string | null } | null | undefined;
+  let previousProductBQueue: { id: string; productKey: "PRODUCT_A" | "PRODUCT_B"; storeId: string | null; currentBatchId: string | null; currentBatchSequence: number; currentBatchCount: number; nextBatchSequence: number } | null | undefined;
 
   async function createStore(label: string, rate = 1000) {
     const adminId = `it-global-admin-${suffix}-${label}`;
