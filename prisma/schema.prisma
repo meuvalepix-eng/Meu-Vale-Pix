@@ -740,6 +740,8 @@ model Coupon {
   storeId                    String
   issuedById                 String
   batchId                    String
+  /// Immutable participant number assigned in the batch's issuance transaction.
+  luckyNumber                Int
   purchaseAmountCents        Int
   /// Flat commission rate from the issuing store, snapshotted when this coupon is created.
   commissionRateBasisPoints  Int
@@ -760,6 +762,7 @@ model Coupon {
 
   @@index([storeId, issuedAt])
   @@index([issuedById, issuedAt])
+  @@unique([batchId, luckyNumber])
   @@index([batchId, issuedAt])
   @@index([status, issuedAt])
   @@index([status, customerRedemptionDeadline])
