@@ -508,7 +508,7 @@ export async function issueCoupon(input: {
         return { coupon: raced, batch, replayed: true };
       }
 
-      return await issueSharedCoupon(tx, { ...input, purchaseAmountCents: productAmountCents }, actor, store, commissionRateBasisPoints, platformFeeCents);
+      return await issueSharedCoupon(tx, { ...input, productKey: selectedProductKey, purchaseAmountCents: productAmountCents }, actor, store, commissionRateBasisPoints, platformFeeCents);
 
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
   } catch (error) {
