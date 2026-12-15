@@ -90,18 +90,19 @@ async function issueSharedCoupon(
     ON CONFLICT ("id") DO NOTHING
   `;
   const queues = await tx.$queryRaw<Array<{
+    productKey: ProductKey;
     currentBatchId: string | null;
     currentBatchSequence: number;
     currentBatchCount: number;
     nextBatchSequence: number;
   }>>`
-    SELECT "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence"
+    SELECT "productKey", "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence"
     FROM "CouponQueueState"
     WHERE "id" = ${ids.queueId}
     FOR UPDATE
   `;
   const queue = queues[0];
-  if (!queue) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
+  if (!queue || queue.productKey !== input.productKey) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
 
   let currentBatchId = queue.currentBatchId;
   const currentBatchSequence = queue.currentBatchSequence;
