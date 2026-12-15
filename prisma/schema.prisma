@@ -723,6 +723,7 @@ model CouponBatch {
   /// Null for batches in the shared global queue; individual batches reference their store.
   storeId                    String?
   sequenceNumber             Int
+  priceCents                 Int               @default(500)
   status                     CouponBatchStatus @default(OPEN)
   batchSize                  Int
   winnersPerBatch            Int
