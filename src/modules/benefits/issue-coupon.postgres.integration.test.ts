@@ -360,6 +360,10 @@ suite("PostgreSQL global coupon draw queue", () => {
 
     const a1 = await issue(first.cashierId, "two-products-a1", 3000, "PRODUCT_A");
     const b1 = await issue(second.cashierId, "two-products-b1", 3000, "PRODUCT_B");
+    await setProductConfig(first.adminId, "PRODUCT_B", 4, 1, 1200, false);
+    await expect(issue(first.cashierId, "two-products-b2", 3000, "PRODUCT_B")).rejects.toThrow("COUPON_PRODUCT_INACTIVE");
+    expect((await authPrisma.couponQueueState.findUniqueOrThrow({ where: { id: "product-b" } })).currentBatchCount).toBe(1);
+    await setProductConfig(first.adminId, "PRODUCT_B", 4, 1, 1200, true);
     const a2 = await issue(second.cashierId, "two-products-a2", 3000, "PRODUCT_A");
     const b2 = await issue(first.cashierId, "two-products-b2", 3000, "PRODUCT_B");
 
@@ -367,6 +371,10 @@ suite("PostgreSQL global coupon draw queue", () => {
     expect(b1.coupon.productKey).toBe("PRODUCT_B");
     expect(b2.coupon.productKey).toBe("PRODUCT_B");
     expect(await authPrisma.coupon.count({ where: { batchId: b1.batch!.id, productKey: "PRODUCT_B" } })).toBe(2);
+    const bQueue = await authPrisma.couponQueueState.findUniqueOrThrow({ where: { id: "product-b" } });
+    const bNext = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: bQueue.currentBatchId! } });
+    expect(bNext.batchSize).toBe(4);
+    expect(bNext.priceCents).toBe(1200);
 
     const aQueue = await authPrisma.couponQueueState.findUniqueOrThrow({ where: { id: "global" } });
     expect(aQueue.currentBatchCount).toBe(2);
