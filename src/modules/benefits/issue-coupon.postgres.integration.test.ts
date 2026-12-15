@@ -388,13 +388,14 @@ suite("PostgreSQL global coupon draw queue", () => {
 
   it("preserves the zero-cent fee billing-counter behavior", async () => {
     const store = await createStore("zero-fee", 1);
+    const billableStore = await createStore("billable-fee", 20);
     await prepareBatch(store.adminId, 100, 1);
     const zeroFee = await issue(store.cashierId, "zero-fee-first", 100);
     expect(zeroFee.coupon.platformFeeCents).toBe(0);
     expect((await authPrisma.store.findUniqueOrThrow({ where: { id: store.store.id } })).outstandingCouponCount).toBe(0);
 
-    const billable = await issue(store.cashierId, "zero-fee-second", 10_000);
+    const billable = await issue(billableStore.cashierId, "zero-fee-second", 10_000);
     expect(billable.coupon.platformFeeCents).toBe(1);
-    expect((await authPrisma.store.findUniqueOrThrow({ where: { id: store.store.id } })).outstandingCouponCount).toBe(1);
+    expect((await authPrisma.store.findUniqueOrThrow({ where: { id: billableStore.store.id } })).outstandingCouponCount).toBe(1);
   });
 });
