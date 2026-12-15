@@ -184,3 +184,54 @@ Foram aplicadas correções focadas nas duas divergências confirmadas, sem alte
 - O acesso operacional compartilhado entre dispositivos e a consolidação definitiva de carteira/ledger também permanecem em auditoria; não foi removida nenhuma estrutura histórica de caixa nesta etapa.
 - Nenhum teste automatizado foi executado nesta etapa, pois o acesso disponível foi ao conteúdo do repositório via GitHub e não a um checkout executável com dependências e banco de teste. Nenhuma migration foi criada ou aplicada. Nenhum deploy foi realizado.
 
+
+
+## 10. Identificação impressa do grupo e número da sorte — regra aprovada
+
+A identificação pública de cada cupom deverá apresentar, de forma legível e junto ao QR Code, dois números distintos:
+
+1. **Número do grupo:** identificador do grupo/lote ao qual o cupom pertence. Deve ser impresso no cupom e permanecer visível mesmo quando sua sequência crescer. Não remover esse identificador por conveniência de layout. Se futuramente o número ficar longo demais para o papel ou para a impressora, deverá ser redesenhada a apresentação física, preservando a identificação integral e inequívoca do grupo.
+2. **Número da sorte:** número oficial do participante dentro daquele grupo. Deve ser impresso em destaque, com tamanho e contraste suficientes para leitura presencial, próximo ou abaixo do QR Code. Não é um código auxiliar nem um apelido visual: é o número pelo qual o participante e o resultado do sorteio serão anunciados.
+
+### 10.1 Formatação conforme o tamanho do grupo
+
+O número da sorte será sequencial dentro de cada grupo, começando em zero e usando preenchimento à esquerda com zeros para manter a largura correspondente à quantidade de posições necessária:
+
+- Grupo de 100 cupons: 00 a 99;
+- Grupo de 250 cupons: 000 a 249;
+- Grupo de 500 cupons: 000 a 499;
+- Grupo de 1.000 cupons: 0000 a 0999.
+
+A largura deve ser calculada a partir da quantidade configurada para o grupo específico. Como o tamanho do grupo é congelado quando o grupo é criado, a formatação dos números da sorte também deve respeitar esse snapshot; alterações de configuração só afetam grupos futuros.
+
+### 10.2 Unicidade, vínculo e imutabilidade
+
+- Cada número da sorte deve ser atribuído a um cupom real persistido no banco de dados e vinculado ao grupo correspondente.
+- O número da sorte deve ser único dentro do respectivo grupo e não pode ser duplicado, reutilizado, transferido para outro cupom ou alterado depois da emissão.
+- O par **número do grupo + número da sorte** identifica publicamente um cupom sem confundir números iguais que existam em grupos diferentes.
+- O QR Code continua existindo e deve carregar/permitir resolver a referência segura do cupom. A numeração impressa não substitui os controles internos, a referência segura nem as validações de resgate.
+- O sorteio deve selecionar um cupom efetivamente registrado e elegível no grupo, e o resultado deve manter o vínculo com esse registro. Não sortear um número solto que não corresponda a um cupom existente.
+
+### 10.3 Divulgação presencial do resultado
+
+O resultado deverá poder ser comunicado de forma clara usando os dois identificadores, por exemplo: **“Foi sorteado o grupo 0000124587. O número da sorte 025 é o ganhador!”**. Isso evita confusão quando vários grupos forem encerrados e sorteados em sequência, especialmente em eventos presenciais nos quais participantes podem não perceber a abertura de um novo grupo.
+
+A identificação pelo grupo e número da sorte permite anunciar o ganhador sem exigir que o público faça a leitura do QR Code ou utilize um celular para reconhecer o resultado. O cupom físico apresentado pelo participante e os procedimentos seguros de conferência/resgate continuam necessários; conhecer ou informar os números em voz alta, isoladamente, não autoriza pagamento nem dispensa a validação do cupom e do titular conforme o fluxo da modalidade.
+
+### 10.4 Aplicação às modalidades
+
+A numeração pertence ao fluxo unificado de grupos e sorteio compartilhado da plataforma. Vale Pix e Vale Compra utilizam a mesma fila/grupos e a mesma identificação pública do resultado. A modalidade gravada no cupom continua determinando exclusivamente o fluxo de resgate: Vale Pix pelo celular do ganhador; Vale Compra pela maquininha da loja. A numeração pública não altera nem mistura essas permissões.
+
+### 10.5 Critérios mínimos de validação
+
+A implementação deverá comprovar, por testes, no mínimo:
+
+- formatação correta com zeros à esquerda para os tamanhos de grupo suportados;
+- atribuição de número da sorte a cada cupom real e persistido;
+- unicidade por grupo e possibilidade de repetição do mesmo número em grupos diferentes;
+- imutabilidade do número após a emissão;
+- impressão legível do número do grupo e do número da sorte junto ao QR Code;
+- resultado do sorteio apontando para o cupom persistido correto e divulgando grupo + número da sorte;
+- consulta/resgate preservando a validação segura do cupom e a separação de modalidade.
+
+**Estado:** regra de negócio aprovada pelo usuário e documentada nesta auditoria. Esta alteração é documental; não implementa ainda a numeração no banco, na emissão, no sorteio, na impressão ou nas telas. Nenhum teste, migration, deploy ou alteração funcional foi executado por causa desta seção.
