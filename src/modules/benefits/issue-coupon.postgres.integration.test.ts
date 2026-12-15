@@ -26,10 +26,11 @@ suite("PostgreSQL global coupon draw queue", () => {
   const storeIds: string[] = [];
   const userIds: string[] = [];
   let previousConfig: {
+    productKey: "PRODUCT_A"; priceCents: number; active: boolean;
     batchSize: number; winnersPerBatch: number; version: number; updatedById: string | null;
   } | null | undefined;
   let previousQueue: {
-    id: string; storeId: string | null; currentBatchId: string | null;
+    id: string; productKey: "PRODUCT_A"; storeId: string | null; currentBatchId: string | null;
     currentBatchSequence: number; currentBatchCount: number; nextBatchSequence: number;
   } | null | undefined;
   let previousGlobalBatchIds: string[] = [];
@@ -108,13 +109,13 @@ suite("PostgreSQL global coupon draw queue", () => {
   beforeAll(async () => {
     await authPrisma.$connect();
     previousConfig = await authPrisma.couponDrawConfig.findUnique({ where: { id: "global" } }).then((value) => value
-      ? { batchSize: value.batchSize, winnersPerBatch: value.winnersPerBatch, version: value.version, updatedById: value.updatedById }
+      ? { productKey: value.productKey, priceCents: value.priceCents, active: value.active, batchSize: value.batchSize, winnersPerBatch: value.winnersPerBatch, version: value.version, updatedById: value.updatedById }
       : null);
     previousProductBConfig = await authPrisma.couponDrawConfig.findUnique({ where: { id: "product-b" } }).then((value) => value ? { id: value.id, productKey: value.productKey, priceCents: value.priceCents, active: value.active, batchSize: value.batchSize, winnersPerBatch: value.winnersPerBatch, version: value.version, updatedById: value.updatedById } : null);
     previousProductBQueue = await authPrisma.couponQueueState.findUnique({ where: { id: "product-b" } }).then((value) => value ? { id: value.id, productKey: value.productKey, storeId: value.storeId, currentBatchId: value.currentBatchId, currentBatchSequence: value.currentBatchSequence, currentBatchCount: value.currentBatchCount, nextBatchSequence: value.nextBatchSequence } : null);
     previousQueue = await authPrisma.couponQueueState.findUnique({ where: { id: "global" } }).then((value) => value
       ? {
-        id: value.id, storeId: value.storeId, currentBatchId: value.currentBatchId,
+        id: value.id, productKey: value.productKey, storeId: value.storeId, currentBatchId: value.currentBatchId,
         currentBatchSequence: value.currentBatchSequence, currentBatchCount: value.currentBatchCount,
         nextBatchSequence: value.nextBatchSequence,
       }
@@ -154,6 +155,7 @@ suite("PostgreSQL global coupon draw queue", () => {
         where: { id: "global" },
         create: previousQueue,
         update: {
+          productKey: previousQueue.productKey,
           storeId: previousQueue.storeId,
           currentBatchId: previousQueue.currentBatchId,
           currentBatchSequence: previousQueue.currentBatchSequence,
