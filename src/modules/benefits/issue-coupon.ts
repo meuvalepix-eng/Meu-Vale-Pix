@@ -420,15 +420,16 @@ export async function issueCoupon(input: {
   issuedById: string;
   idempotencyKey: string;
   purchaseAmountCents: number;
-  productKey: ProductKey;
+  productKey?: ProductKey;
 }) {
+  const selectedProductKey = input.productKey ?? "PRODUCT_A";
   if (!input.issuedById.trim()
     || input.idempotencyKey.length < 16
     || input.idempotencyKey.length > 200
     || !Number.isSafeInteger(input.purchaseAmountCents)
     || input.purchaseAmountCents < 1
     || input.purchaseAmountCents > MAX_INT
-    || !["PRODUCT_A", "PRODUCT_B"].includes(input.productKey)) {
+    || !["PRODUCT_A", "PRODUCT_B"].includes(selectedProductKey)) {
     throw new Error("COUPON_ISSUE_INPUT_INVALID");
   }
 
@@ -460,14 +461,14 @@ export async function issueCoupon(input: {
       if (!store || store.status !== "ACTIVE") throw new Error("COUPON_STORE_INACTIVE");
       const existing = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
       if (existing) {
-        if (existing.storeId !== store.id || existing.issuedById !== actor.id || existing.productKey !== input.productKey) {
+        if (existing.storeId !== store.id || existing.issuedById !== actor.id || existing.productKey !== selectedProductKey) {
           throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
         }
         const batch = await tx.couponBatch.findUnique({ where: { id: existing.batchId } });
         return { coupon: existing, batch, replayed: true };
       }
 
-      const productConfig = await tx.couponDrawConfig.findUnique({ where: { id: PRODUCT_IDS[input.productKey].configId } });
+      const productConfig = await tx.couponDrawConfig.findUnique({ where: { id: PRODUCT_IDS[selectedProductKey].configId } });
       if (!productConfig) throw new Error("COUPON_SHARED_DRAW_CONFIG_UNAVAILABLE");
       if (!productConfig.active) throw new Error("COUPON_PRODUCT_INACTIVE");
       const productAmountCents = productConfig.priceCents;
@@ -493,7 +494,7 @@ export async function issueCoupon(input: {
 
       const raced = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
       if (raced) {
-        if (raced.storeId !== store.id || raced.issuedById !== actor.id || raced.productKey !== input.productKey) {
+        if (raced.storeId !== store.id || raced.issuedById !== actor.id || raced.productKey !== selectedProductKey) {
           throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
         }
         if (platformFeeCents > 0) {
@@ -523,7 +524,7 @@ export async function issueCoupon(input: {
       where: { idempotencyKey: input.idempotencyKey },
     });
     if (existing) {
-      if (existing.issuedById !== input.issuedById || existing.productKey !== input.productKey) {
+      if (existing.issuedById !== input.issuedById || existing.productKey !== selectedProductKey) {
         throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
       }
       const batch = await authPrisma.couponBatch.findUnique({ where: { id: existing.batchId } });
