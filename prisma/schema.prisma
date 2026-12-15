@@ -208,6 +208,8 @@ model Store {
   couponWinnersPerBatch    Int?          @default(1)
   couponDrawRuleVersion    Int           @default(1)
   outstandingCouponCount   Int           @default(0)
+  /// Set when a platform billing is reserved; blocks new coupon issuance across all store terminals until confirmed payment.
+  billingBlockedAt         DateTime?
   adminUserId              String        @unique
   createdAt                DateTime      @default(now())
   updatedAt                DateTime      @updatedAt
