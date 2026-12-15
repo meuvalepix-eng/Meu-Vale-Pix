@@ -717,7 +717,10 @@ model CouponBatch {
   batchSize                  Int
   winnersPerBatch            Int
   ruleVersion                Int               @default(1)
+  /// Immutable financial allocation rule: 1 = 25% store, 25% platform, 50% prize.
+  allocationRuleVersion      Int               @default(0)
   totalCommissionCents       BigInt?
+  storeShareCents             BigInt?
   prizePoolCents              BigInt?
   platformShareCents          BigInt?
   bankReservedCents           BigInt?
@@ -743,8 +746,12 @@ model Coupon {
   /// Immutable participant number assigned in the batch's issuance transaction.
   luckyNumber                Int
   purchaseAmountCents        Int
-  /// Flat commission rate from the issuing store, snapshotted when this coupon is created.
+  /// Legacy field retained for compatibility; 2500 means the fixed 25% store share.
   commissionRateBasisPoints  Int
+  /// Immutable allocation snapshot: version 1 = 25% store, 25% platform, 50% prize.
+  allocationRuleVersion      Int          @default(0)
+  storeShareCents            Int          @default(0)
+  prizeShareCents            Int          @default(0)
   platformFeeCents           Int
   status                     CouponStatus @default(ACTIVE)
   issuedAt                   DateTime     @default(now())
