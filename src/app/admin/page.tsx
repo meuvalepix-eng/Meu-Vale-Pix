@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
   const user = await requireRole("ADMIN");
-  const sharedConfig = await authPrisma.couponDrawConfig.findUnique({ where: { id: "global" } });
+  const sharedConfigs = await authPrisma.couponDrawConfig.findMany({ orderBy: { productKey: "asc" } });
 
   return (
     <AreaShell title="Administrador Geral" username={user.username} description="Gestão da plataforma Meu Vale Pix.">
@@ -39,10 +39,10 @@ export default async function AdminPage() {
           <details className="admin-accordion">
             <summary>
               <span>Configuração dos lotes compartilhados</span>
-              <span className="admin-accordion-description">Definir a quantidade de cupons e ganhadores dos lotes compartilhados.</span>
+              <span className="admin-accordion-description">Configurar os dois grupos, preços e ativação independente.</span>
             </summary>
             <div className="admin-accordion-content">
-              <AdminSharedCouponDrawConfig initialConfig={sharedConfig ? { batchSize: sharedConfig.batchSize, winnersPerBatch: sharedConfig.winnersPerBatch, version: sharedConfig.version, updatedAt: sharedConfig.updatedAt.toISOString() } : null} />
+              <AdminSharedCouponDrawConfig initialConfigs={sharedConfigs.map((config) => ({ id: config.id, productKey: config.productKey, priceCents: config.priceCents, active: config.active, batchSize: config.batchSize, winnersPerBatch: config.winnersPerBatch, version: config.version, updatedAt: config.updatedAt.toISOString() }))} />
             </div>
           </details>
 
