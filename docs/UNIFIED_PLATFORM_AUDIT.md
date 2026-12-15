@@ -266,3 +266,16 @@ Imutabilidade: cada cupom grava sua versão e os valores das três parcelas. O g
 Implementação nesta branch: adicionados snapshots por cupom (storeShareCents, platformFeeCents, prizeShareCents, allocationRuleVersion) e consolidação por grupo (storeShareCents, platformShareCents, prizePoolCents, allocationRuleVersion). A cobrança da loja continua somando exclusivamente platformFeeCents, agora correspondente aos 25% da plataforma. A reserva interna do prêmio existente permanece separada da divisão externa: os 50% formam o fundo de prêmios; a política preexistente de divisão entre ganhadores e reserva não foi alterada nesta etapa.
 
 Limitações de validação: migration ainda não executada; testes, validação do Prisma e build ainda precisam ser rodados. Nenhum deploy, merge para main ou alteração de produção foi realizado.
+
+
+## 13. Bloqueio financeiro da emissão — implementação inicial
+
+- A entidade `Store` possui `billingBlockedAt`, preenchido quando uma cobrança consolidada da loja é reservada no banco.
+- A reserva e a emissão usam lock da mesma linha de `Store`. Assim, a emissão concorrente aguarda a reserva e, ao prosseguir, verifica o bloqueio persistido antes de criar outro cupom.
+- O bloqueio é por loja, não por aparelho. Portanto, alcança todas as maquininhas que utilizem as credenciais operacionais daquela loja.
+- Uma repetição idempotente de cupom já emitido continua podendo recuperar o mesmo cupom; o bloqueio impede somente uma nova emissão.
+- O bloqueio não altera, cancela, apaga nem retira cupons já emitidos da fila ou do sorteio.
+- O webhook e a rotina de reconciliação só limpam o bloqueio depois de confirmar no Asaas o pagamento correspondente e somente quando não existir outra cobrança da loja em estado `PENDING` ou `PROCESSING`.
+- Se a cobrança vencer sem pagamento, o bloqueio permanece. Não existe liberação automática por decurso de 24 horas.
+
+**Escopo desta etapa:** foi implementado o estado persistente de bloqueio, sua verificação no serviço de emissão, o acionamento durante a reserva de cobrança e a liberação após confirmação/reconciliação. Ainda não foi implementado o fechamento financeiro global agendado, a configuração do horário pelo Administrador Geral, a interface de QR Code/aviso para a maquininha nem os testes automatizados específicos de concorrência e reprocessamento. A migration foi criada, mas não foi aplicada a nenhum banco.
