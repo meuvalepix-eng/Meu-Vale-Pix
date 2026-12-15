@@ -174,6 +174,8 @@ suite("PostgreSQL global coupon draw queue", () => {
       select: { storeId: true, status: true, commissionRateBasisPoints: true, platformFeeCents: true },
     });
     expect(members).toHaveLength(4);
+    expect(members.map((member) => member.luckyNumber).sort((a, b) => a - b)).toEqual([1, 2, 3, 4]);
+    expect(new Set(members.map((member) => member.luckyNumber)).size).toBe(4);
     expect(new Set(members.map((member) => member.storeId))).toEqual(new Set([first.store.id, second.store.id]));
     expect(members.filter((member) => member.status === "WINNER")).toHaveLength(2);
     const commissionTotal = members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n);
@@ -305,6 +307,9 @@ suite("PostgreSQL global coupon draw queue", () => {
     const coupons = results.map((result) => result.coupon);
     expect(new Set(coupons.map((coupon) => coupon.id)).size).toBe(25);
     expect(new Set(coupons.map((coupon) => coupon.publicCode)).size).toBe(25);
+    expect(new Set(coupons.map((coupon) => coupon.luckyNumber)).size).toBe(25);
+    expect(coupons.map((coupon) => coupon.luckyNumber).sort((a, b) => a - b))
+      .toEqual(Array.from({ length: 25 }, (_, index) => index + 1));
 
     const all = await authPrisma.coupon.findMany({
       where: { storeId: { in: stores.map((item) => item.store.id) } },
