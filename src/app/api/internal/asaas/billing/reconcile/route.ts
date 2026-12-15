@@ -67,6 +67,16 @@ export async function POST(request: NextRequest) {
         });
         if (updated.count === 1) {
           await releasePaidStoreBillingCounter(tx, billing.id);
+          await tx.$executeRaw`
+            UPDATE "Store" s
+            SET "billingBlockedAt" = NULL
+            WHERE s."id" = (SELECT b."storeId" FROM "StoreBilling" b WHERE b."id" = ${billing.id})
+              AND NOT EXISTS (
+                SELECT 1 FROM "StoreBilling" pending
+                WHERE pending."storeId" = s."id"
+                  AND pending."status" IN ('PENDING', 'PROCESSING')
+              )
+          `;
         }
         return updated.count;
       });
