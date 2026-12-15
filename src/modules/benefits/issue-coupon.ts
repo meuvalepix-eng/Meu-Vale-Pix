@@ -126,6 +126,7 @@ async function issueSharedCoupon(
         batchSize: config.batchSize,
         winnersPerBatch: config.winnersPerBatch,
         ruleVersion: config.version,
+        allocationRuleVersion: COUPON_ALLOCATION_RULE_VERSION,
       },
     });
     currentBatchId = firstBatch.id;
@@ -146,7 +147,8 @@ async function issueSharedCoupon(
     where: { id: currentBatchId },
     select: { id: true, storeId: true, sequenceNumber: true, batchSize: true, winnersPerBatch: true, ruleVersion: true, allocationRuleVersion: true, status: true },
   });
-  if (!currentBatch || currentBatch.storeId !== null || currentBatch.status !== "OPEN") {
+  if (!currentBatch || currentBatch.storeId !== null || currentBatch.status !== "OPEN"
+    || currentBatch.allocationRuleVersion !== COUPON_ALLOCATION_RULE_VERSION) {
     throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
   }
 
@@ -254,6 +256,7 @@ async function issueSharedCoupon(
         batchSize: nextRule.batchSize,
         winnersPerBatch: nextRule.winnersPerBatch,
         ruleVersion: nextRule.version,
+        allocationRuleVersion: COUPON_ALLOCATION_RULE_VERSION,
       },
     });
     await tx.couponQueueState.update({
@@ -398,7 +401,6 @@ export async function issueCoupon(input: {
           id: true,
           status: true,
           couponDrawMode: true,
-          commissionRateBasisPoints: true,
           couponBatchSize: true,
           couponWinnersPerBatch: true,
           couponDrawRuleVersion: true,
