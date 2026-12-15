@@ -36,6 +36,7 @@ export async function createStoreBillingPixCharge(input: { storeId: string; dueA
     });
 
     if (open) {
+      await tx.store.updateMany({ where: { id: store.id, billingBlockedAt: null }, data: { billingBlockedAt: new Date() } });
       if (open.providerQrCodeId && open.pixCopyPaste && open.pixQrCodeBase64) {
         return { billing: open, shouldCreateQr: false };
       }
@@ -90,6 +91,7 @@ export async function createStoreBillingPixCharge(input: { storeId: string; dueA
         couponLinks: { create: coupons.map((coupon) => ({ couponId: coupon.id })) },
       },
     });
+    await tx.store.updateMany({ where: { id: store.id, billingBlockedAt: null }, data: { billingBlockedAt: new Date() } });
     return { billing, shouldCreateQr: true };
   }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
 
