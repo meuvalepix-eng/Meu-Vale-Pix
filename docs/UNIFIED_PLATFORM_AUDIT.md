@@ -251,3 +251,18 @@ Foi iniciada a implementação da regra aprovada na seção 10, sem alterar o fl
 **Limitações desta entrega:** o número já é persistido e devolvido pela API de emissão, mas a tela/arquivo físico de impressão, a consulta pública do cupom e o anúncio do resultado ainda precisam ser conectados a esse campo. A modalidade do cupom também permanece pendente de implementação coordenada com configuração por loja, autorização e resgates separados.
 
 **Validação:** arquivos gravados e relidos na branch. Os testes automatizados, geração do Prisma Client, validação do schema e execução da migration ainda não foram rodados neste ambiente. A migration foi criada no repositório, mas não foi aplicada a nenhum banco. Nenhum deploy ou merge foi realizado.
+
+
+## 12. Regra financeira oficial — distribuição por cupom (14/12/2026)
+
+Decisão confirmada pelo usuário: cada valor efetivamente arrecadado por cupom será distribuído integralmente: 25% para a loja, 25% para a plataforma e 50% para o fundo de prêmios.
+
+Esta regra substitui, para novas emissões e novos grupos, as distribuições históricas de 30%/30%/40% e 30%/40%/30%. A parcela da loja não integra a cobrança da plataforma. A cobrança consolidada da loja considera exclusivamente os 25% pertencentes à plataforma.
+
+Arredondamento: as parcelas da loja e da plataforma são calculadas em centavos e arredondadas para baixo; o prêmio recebe o saldo restante. Assim, a soma das três parcelas é exatamente igual ao valor arrecadado, sem criar ou perder centavos. Para valores divisíveis por quatro centavos, a divisão é exatamente 25/25/50.
+
+Imutabilidade: cada cupom grava sua versão e os valores das três parcelas. O grupo consolida os valores gravados nos cupons que efetivamente o compõem. Alterações futuras deverão criar nova versão e nunca recalcular cupons já emitidos nem grupos já abertos.
+
+Implementação nesta branch: adicionados snapshots por cupom (storeShareCents, platformFeeCents, prizeShareCents, allocationRuleVersion) e consolidação por grupo (storeShareCents, platformShareCents, prizePoolCents, allocationRuleVersion). A cobrança da loja continua somando exclusivamente platformFeeCents, agora correspondente aos 25% da plataforma. A reserva interna do prêmio existente permanece separada da divisão externa: os 50% formam o fundo de prêmios; a política preexistente de divisão entre ganhadores e reserva não foi alterada nesta etapa.
+
+Limitações de validação: migration ainda não executada; testes, validação do Prisma e build ainda precisam ser rodados. Nenhum deploy, merge para main ou alteração de produção foi realizado.
