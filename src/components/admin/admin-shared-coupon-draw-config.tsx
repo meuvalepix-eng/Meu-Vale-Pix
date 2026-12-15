@@ -4,6 +4,7 @@ import { useState } from "react";
 
 type ProductKey = "PRODUCT_A" | "PRODUCT_B";
 type Config = { id: string; productKey: ProductKey; priceCents: number; active: boolean; batchSize: number; winnersPerBatch: number; version: number; updatedAt: string };
+type Draft = { price: string; batchSize: string; winners: string; active: boolean };
 
 const money = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 
@@ -21,7 +22,7 @@ export function AdminSharedCouponDrawConfig({ initialConfigs }: { initialConfigs
   const [notice, setNotice] = useState<Record<ProductKey, string>>({ PRODUCT_A: "", PRODUCT_B: "" });
 
   function update(key: ProductKey, field: "price" | "batchSize" | "winners" | "active", value: string | boolean) {
-    setDrafts((current) => ({ ...current, [key]: { ...current[key], [field]: value } as typeof current[ProductKey] }));
+    setDrafts((current) => ({ ...current, [key]: { ...current[key], [field]: value } as Draft }));
   }
 
   async function submit(key: ProductKey) {
