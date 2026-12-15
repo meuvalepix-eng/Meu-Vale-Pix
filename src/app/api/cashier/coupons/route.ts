@@ -57,6 +57,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       coupon: {
         code: result.coupon.publicCode,
+        luckyNumber: String(result.coupon.luckyNumber).padStart(String(result.batch?.batchSize ?? 1).length, "0"),
         storeName: store?.name ?? "Loja participante",
         purchaseAmountCents: result.coupon.purchaseAmountCents,
         prizeAmountCents: result.batch?.prizePerWinnerCents ?? null,
