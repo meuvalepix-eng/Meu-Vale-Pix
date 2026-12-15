@@ -195,14 +195,14 @@ A identificação pública de cada cupom deverá apresentar, de forma legível e
 
 ### 10.1 Formatação conforme o tamanho do grupo
 
-O número da sorte será sequencial dentro de cada grupo, começando em zero e usando preenchimento à esquerda com zeros para manter a largura correspondente à quantidade de posições necessária:
+O número da sorte será sequencial dentro de cada grupo, começando em **1** (não em zero). A quantidade de dígitos será determinada pelo total de cupons configurado para aquele grupo, e todos os números deverão ser preenchidos à esquerda com zeros até atingir essa largura. Assim, em um grupo de 100 cupons, o número 1 será impresso como 001, o número 2 como 002 e assim sucessivamente até 100:
 
-- Grupo de 100 cupons: 00 a 99;
-- Grupo de 250 cupons: 000 a 249;
-- Grupo de 500 cupons: 000 a 499;
-- Grupo de 1.000 cupons: 0000 a 0999.
+- Grupo de 100 cupons: 001 a 100;
+- Grupo de 250 cupons: 001 a 250;
+- Grupo de 500 cupons: 001 a 500;
+- Grupo de 1.000 cupons: 0001 a 1000.
 
-A largura deve ser calculada a partir da quantidade configurada para o grupo específico. Como o tamanho do grupo é congelado quando o grupo é criado, a formatação dos números da sorte também deve respeitar esse snapshot; alterações de configuração só afetam grupos futuros.
+A largura deve ser calculada a partir da quantidade configurada para o grupo específico (por exemplo, três dígitos para grupos de até 999 cupons e quatro dígitos para grupos de 1.000 cupons). Como o tamanho do grupo é congelado quando o grupo é criado, a formatação dos números da sorte também deve respeitar esse snapshot; alterações de configuração só afetam grupos futuros.
 
 ### 10.2 Unicidade, vínculo e imutabilidade
 
