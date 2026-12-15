@@ -27,19 +27,19 @@ CREATE UNIQUE INDEX "CouponDrawConfig_productKey_key"
 CREATE INDEX "Coupon_productKey_issuedAt_idx"
   ON "Coupon"("productKey", "issuedAt");
 
--- Preserve the existing shared configuration as Product A and create Product B
--- with the same initial group rules. Product B starts enabled at R$ 10,00;
--- Product A starts enabled at R$ 5,00. Both can be changed by the administrator.
-UPDATE "CouponDrawConfig"
-SET "productKey" = 'PRODUCT_A', "priceCents" = 500, "active" = TRUE
-WHERE "id" = 'global';
-
+-- Seed exactly two active modalities with the current 250-coupon group baseline.
+-- The Administrator can change these values; changes apply to the next group only.
 INSERT INTO "CouponDrawConfig"
-  ("id", "productKey", "priceCents", "active", "batchSize", "winnersPerBatch", "version", "updatedById", "updatedAt")
-SELECT
-  'product-b', 'PRODUCT_B', 1000, TRUE, "batchSize", "winnersPerBatch", "version", "updatedById", NOW()
-FROM "CouponDrawConfig"
-WHERE "id" = 'global';
+  ("id", "productKey", "priceCents", "active", "batchSize", "winnersPerBatch", "version", "updatedAt")
+VALUES
+  ('global', 'PRODUCT_A', 500, TRUE, 250, 1, 1, NOW()),
+  ('product-b', 'PRODUCT_B', 1000, TRUE, 250, 1, 1, NOW())
+ON CONFLICT ("id") DO UPDATE SET
+  "productKey" = EXCLUDED."productKey",
+  "priceCents" = EXCLUDED."priceCents",
+  "active" = EXCLUDED."active",
+  "batchSize" = EXCLUDED."batchSize",
+  "winnersPerBatch" = EXCLUDED."winnersPerBatch";
 
 -- Keep the existing global queue ID as Product A for backward compatibility.
 UPDATE "CouponQueueState"
