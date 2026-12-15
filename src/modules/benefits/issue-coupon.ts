@@ -306,8 +306,8 @@ export async function updateCouponProductDrawConfig(input: {
 
     await tx.$executeRaw`
       INSERT INTO "CouponQueueState"
-        ("id", "storeId", "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence", "updatedAt")
-      VALUES (${ids.queueId}, NULL, NULL, 1, 0, 1, NOW())
+        ("id", "productKey", "storeId", "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence", "updatedAt")
+      VALUES (${ids.queueId}, ${input.productKey}, NULL, NULL, 1, 0, 1, NOW())
       ON CONFLICT ("id") DO NOTHING
     `;
     const queues = await tx.$queryRaw<Array<{
