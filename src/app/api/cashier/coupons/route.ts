@@ -77,6 +77,7 @@ export async function POST(request: NextRequest) {
     if (code === "COUPON_ISSUE_INPUT_INVALID") return NextResponse.json({ error: "Informe uma compra de pelo menos R$ 1,00." }, { status: 400, headers });
     if (code === "COUPON_ISSUER_FORBIDDEN") return NextResponse.json({ error: "Acesso operacional não autorizado." }, { status: 403, headers });
     if (code === "COUPON_STORE_INACTIVE") return NextResponse.json({ error: "A loja está inativa." }, { status: 403, headers });
+    if (code === "COUPON_STORE_BILLING_BLOCKED") return NextResponse.json({ error: "Emissão temporariamente bloqueada: existe uma cobrança da loja aguardando confirmação de pagamento. Consulte o QR Code de pagamento na maquininha." }, { status: 409, headers });
     if (code === "COUPON_PURCHASE_BELOW_MINIMUM") return NextResponse.json({ error: "O valor mínimo para participar é R$ 1,00." }, { status: 422, headers });
     if (code === "COUPON_STORE_COMMISSION_NOT_CONFIGURED") return NextResponse.json({ error: "A comissão desta loja ainda não foi configurada pelo Administrador Geral." }, { status: 503, headers });
     if (code === "COUPON_SHARED_DRAW_CONFIG_UNAVAILABLE") return NextResponse.json({ error: "A fila compartilhada ainda não foi configurada pelo Administrador Geral. Solicite a definição do tamanho do lote e da quantidade de ganhadores." }, { status: 503, headers });
