@@ -771,6 +771,7 @@ model Coupon {
   billingLinks                StoreBillingCoupon[]
 
   @@index([storeId, issuedAt])
+  @@index([productKey, issuedAt])
   @@index([issuedById, issuedAt])
   @@index([batchId, issuedAt])
   @@index([status, issuedAt])
