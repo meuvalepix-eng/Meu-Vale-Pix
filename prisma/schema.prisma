@@ -971,6 +971,8 @@ model Event {
   createdBy   User        @relation("EventCreator", fields: [createdById], references: [id], onDelete: Restrict)
   operator    EventOperator?
   prizes      EventPrize[]
+  queues      EventQueue[]
+  coupons     EventCoupon[]
 
   @@index([status, startsAt, endsAt])
   @@index([createdById, createdAt])
@@ -1028,7 +1030,8 @@ model EventQueue {
   currentGroupId    String?
   createdAt         DateTime               @default(now())
   updatedAt         DateTime               @updatedAt
-  prize             EventPrize             @relation(fields: [prizeId, eventId], references: [id, eventId], onDelete: Restrict)
+  event             Event                  @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  prize             EventPrize             @relation(fields: [prizeId], references: [id], onDelete: Restrict)
   groups            EventGroup[]
   coupons           EventCoupon[]
 
@@ -1074,9 +1077,10 @@ model EventCoupon {
   paymentReference String?          @unique
   createdAt       DateTime          @default(now())
   eligibleAt      DateTime?
-  prize           EventPrize        @relation(fields: [prizeId, eventId], references: [id, eventId], onDelete: Restrict)
-  queue           EventQueue        @relation(fields: [queueId, eventId, prizeId], references: [id, eventId, prizeId], onDelete: Restrict)
-  group           EventGroup        @relation(fields: [groupId, queueId], references: [id, queueId], onDelete: Restrict)
+  event           Event             @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  prize           EventPrize        @relation(fields: [prizeId], references: [id], onDelete: Restrict)
+  queue           EventQueue        @relation(fields: [queueId], references: [id], onDelete: Restrict)
+  group           EventGroup        @relation(fields: [groupId], references: [id], onDelete: Restrict)
   issuedBy        User              @relation("EventCouponIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
 
   @@index([eventId, createdAt])
