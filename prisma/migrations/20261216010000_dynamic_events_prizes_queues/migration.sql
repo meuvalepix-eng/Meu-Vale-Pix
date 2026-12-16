@@ -77,7 +77,6 @@ CREATE TABLE "EventQueue" (
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "EventQueue_pkey" PRIMARY KEY ("id"),
-  CONSTRAINT "EventQueue_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "Event"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "EventQueue_prizeId_eventId_fkey" FOREIGN KEY ("prizeId", "eventId") REFERENCES "EventPrize"("id", "eventId") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "EventQueue_id_eventId_prizeId_key" UNIQUE ("id", "eventId", "prizeId"),
   CONSTRAINT "EventQueue_values_check" CHECK (
@@ -130,7 +129,6 @@ CREATE TABLE "EventCoupon" (
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "eligibleAt" TIMESTAMP(3),
   CONSTRAINT "EventCoupon_pkey" PRIMARY KEY ("id"),
-  CONSTRAINT "EventCoupon_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "Event"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "EventCoupon_prizeId_eventId_fkey" FOREIGN KEY ("prizeId", "eventId") REFERENCES "EventPrize"("id", "eventId") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "EventCoupon_queueId_eventId_prizeId_fkey" FOREIGN KEY ("queueId", "eventId", "prizeId") REFERENCES "EventQueue"("id", "eventId", "prizeId") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "EventCoupon_groupId_queueId_fkey" FOREIGN KEY ("groupId", "queueId") REFERENCES "EventGroup"("id", "queueId") ON DELETE RESTRICT ON UPDATE CASCADE,
