@@ -16,15 +16,18 @@ Um evento pode conter qualquer quantidade de prêmios. Cada prêmio possui uma �
 
 A fila geral existente continua sendo um contexto separado e não será convertida em filas por estabelecimento. O módulo de eventos será adicional e isolado.
 
-## 2. Maquininhas e operadores
+## 2. Usuário do evento e uso em várias maquininhas
 
-- Uma maquininha pode ser vinculada a um ou mais eventos, conforme autorização administrativa.
-- Todas as maquininhas vinculadas ao mesmo evento recebem a lista atualizada de todos os prêmios ativos desse evento.
+- Cada evento terá um único usuário operador próprio, cadastrado/vinculado pelo Administrador Geral.
+- Esse mesmo usuário fará login em todas as maquininhas que forem necessárias para operar o evento.
+- Não haverá cadastro, identificação, ID, inventário ou vínculo individual de maquininhas físicas. O sistema não precisará saber qual aparelho físico está sendo usado.
+- O acesso aos eventos e prêmios será autorizado pelo usuário autenticado e pelo vínculo desse usuário ao evento, não por identidade de terminal.
+- Todas as maquininhas nas quais esse usuário estiver logado poderão consultar o mesmo catálogo atualizado de prêmios ativos do evento e emitir participações para qualquer prêmio autorizado.
 - Não há fila por maquininha. A escolha do prêmio seleciona a fila compartilhada daquele prêmio.
-- Uma maquininha não pode emitir para evento ao qual não esteja vinculada e ativo.
-- O servidor valida sessão, situação da maquininha, vínculo ao evento, estado do evento/prêmio/fila e configuração vigente em toda operação.
+- O servidor valida a sessão do usuário, o vínculo/permissão do usuário ao evento, o estado do evento/prêmio/fila e a configuração vigente em toda operação.
 - A lista de prêmios é consultada no servidor e atualizada por sincronização/polling com cache privado de curta duração ou mecanismo de atualização já suportado pela aplicação. O APK não é fonte de verdade.
-- A associação de operador/equipe será explícita e auditável. O vínculo da maquininha não substitui autorização de operador quando houver perfis individuais.
+- Auditoria identifica o usuário operador e o evento, sem exigir identificação do aparelho físico.
+- A autenticação existente deve permitir que o mesmo usuário mantenha sessões em várias maquininhas, conforme a política de sessão adotada pelo projeto; não implementar bloqueio de sessão única por aparelho.
 
 ## 3. Prêmios e modalidades
 
@@ -61,11 +64,10 @@ Identificadores persistentes separados:
 - `event_id`
 - `prize_id`
 - `queue_id`
-- `terminal_id`
 - `group_id`
 - `coupon_id`
 
-Cada cupom deve carregar referências imutáveis a evento, prêmio, fila, grupo e maquininha emissora, além de modalidade de participação, estado de elegibilidade e referência financeira quando aplicável.
+Cada cupom deve carregar referências imutáveis a evento, prêmio, fila e grupo, além do usuário operador responsável pela emissão, modalidade de participação, estado de elegibilidade e referência financeira quando aplicável. Não deve existir dependência de identificador de maquininha física.
 
 A identificação global de cupom permanece única e contínua na plataforma. Não criar uma sequência global por evento ou por maquininha. Sequência de grupos é própria da fila.
 
@@ -80,14 +82,10 @@ A modelagem final deverá ser validada contra o schema Prisma completo e as migr
 - `status`: `ACTIVE | PAUSED | CLOSED | ARCHIVED`
 - timestamps, criador e auditoria.
 
-### EventTerminal
-- `eventId`, `terminalId`, status, timestamps.
-- Unique composto `(eventId, terminalId)`; índice de consulta por terminal e status.
-- Deve referenciar a identidade real da maquininha/conta autenticada. Não presumir que `User.storeId` seja um terminal.
-
 ### EventOperator
-- `eventId`, `userId`, papel operacional, estado e timestamps.
-- Unique composto por evento/usuário; escopo de permissões validado no servidor.
+- `eventId`, `userId`, estado e timestamps.
+- Deve garantir um único usuário operador por evento (unique em `eventId`), com vínculo e permissões validados no servidor.
+- O mesmo usuário pode manter sessões simultâneas em várias maquininhas. Não criar entidade de terminal físico nem exigir identificação do aparelho.
 
 ### EventPrize
 - `eventId`, nome, descrição, tipo, valor/descrição do prêmio, instruções de resgate e status.
@@ -104,9 +102,9 @@ A modelagem final deverá ser validada contra o schema Prisma completo e as migr
 - Dados de apuração/fechamento manual e ator registrados.
 
 ### EventCoupon
-- `eventId`, `prizeId`, `queueId`, `groupId`, `terminalId`, operador emissor, código público, chave idempotente global, modalidade paga/gratuita, estado e timestamps.
+- `eventId`, `prizeId`, `queueId`, `groupId`, `operatorUserId`, código público, chave idempotente global, modalidade paga/gratuita, estado e timestamps.
 - Valores financeiros e identificadores do pagamento vinculados somente para modalidade paga.
-- Unique global de código e idempotência; índices por grupo/estado, fila/data, evento/data e terminal/data.
+- Unique global de código e idempotência; índices por grupo/estado, fila/data, evento/data e usuário operador/data.
 - FKs restritivas e validação de consistência entre evento/prêmio/fila/grupo.
 
 ### EventDrawResult
@@ -130,17 +128,17 @@ Os nomes e cardinalidades finais podem ser ajustados ao padrão do projeto, mant
 
 Rotas previstas (nomes indicativos; seguir padrões existentes após auditoria):
 - Administração: CRUD de eventos, prêmios, filas/configurações, vínculos de maquininhas/equipe, status, histórico e reutilização por cópia de configuração.
-- Maquininha: listar eventos autorizados, listar prêmios ativos de evento, criar intenção/participação e emitir/consultar cupom.
+- Maquininha: o usuário autenticado lista os eventos aos quais está vinculado, consulta os prêmios ativos, cria intenção/participação e emite/consulta cupom.
 - Administração: finalizar grupo manualmente com confirmação e chave idempotente.
 - Consulta pública: consultar cupom e resultado, sem expor dados internos/financeiros indevidos.
 
-A maquininha mostra primeiro os eventos autorizados; ao entrar em um evento, exibe todos os prêmios ativos. Ao selecionar prêmio, o servidor determina a fila e retorna o procedimento de participação. Um cupom é uma participação em um único prêmio/fila.
+Após o login do usuário do evento, qualquer maquininha em que ele estiver autenticado mostra os eventos autorizados; ao entrar em um evento, exibe todos os prêmios ativos. Ao selecionar prêmio, o servidor determina a fila e retorna o procedimento de participação. Um cupom é uma participação em um único prêmio/fila.
 
 ## 9. APK e impressão
 
 Manter um único APK Kotlin existente. A seleção de evento/prêmio e sincronização de catálogo devem ocorrer pela aplicação web servida na WebView, com validação de autorização no servidor. Não criar APK por evento ou prêmio.
 
-O DTO de impressão oficial deverá incluir nome do evento, nome do prêmio, código do cupom, grupo, URL/QR de consulta e informações necessárias de validação. Atualizar o gerador Kotlin de cupom para renderizar os campos sem confiar em valores locais fornecidos pelo operador. Preservar o mecanismo de impressão existente e evitar impressão duplicada.
+O DTO de impressão oficial deverá incluir nome do evento, nome do prêmio, código do cupom, grupo, URL/QR de consulta e informações necessárias de validação. Atualizar o gerador Kotlin de cupom para renderizar os campos sem confiar em valores locais fornecidos pelo operador. Preservar o mecanismo de impressão existente e evitar impressão duplicada. A impressão não depende de identificar o aparelho físico.
 
 ## 10. Pagamentos e resgate
 
@@ -198,9 +196,10 @@ Mesmo assim:
 ## 14. Matriz mínima de testes
 
 - Evento com um e vários prêmios.
-- Várias maquininhas vinculadas ao mesmo evento e compartilhando as filas de cada prêmio.
-- Uma maquininha operando vários prêmios.
-- Operador/maquininha não autorizados recusados no servidor.
+- Um único usuário do evento autenticado simultaneamente em várias maquininhas, compartilhando as filas de cada prêmio.
+- O mesmo usuário operando todos os prêmios do evento em qualquer uma dessas maquininhas.
+- Usuário sem vínculo/permissão para o evento recusado no servidor.
+- Ausência de cadastro ou identificação individual de maquininhas físicas.
 - Participação paga só elegível após confirmação financeira autêntica.
 - Participação gratuita sem pagamento, receita ou comissão fictícia.
 - Modalidade mista e registro correto da origem de cada cupom.
@@ -222,7 +221,7 @@ Mesmo assim:
 
 1. **Pagamentos de participação:** o atual `issueCoupon` emite diretamente e calcula cobrança/taxa devida pela loja. Não é prova de pagamento individual do participante. A modalidade paga exige integração financeira específica, após mapear serviços e webhooks reais.
 2. **Prêmios não monetários:** fogão, geladeira e televisão exigem regra explícita de entrega/resgate. O fluxo Pix atual cobre prêmios monetários e não deve ser presumido como suficiente para bens físicos.
-3. **Identidade da maquininha:** confirmar como a sessão CASHIER identifica a maquininha física. Hoje o modelo de autenticação consultado identifica usuário/loja; não foi encontrado ainda um modelo de terminal físico independente.
+3. **Sessões simultâneas do usuário do evento:** confirmar que a autenticação CASHIER permite o mesmo usuário operar simultaneamente em várias maquininhas, sem impor sessão única por aparelho. A autorização deve ser pelo usuário e seu vínculo ao evento; não será criada identidade de maquininha física.
 4. **Sequência global:** definir e impor no banco a geração global única/contínua dos códigos públicos, mantendo a numeração de grupos por fila.
 5. **Concorrência:** o lock atual da fila de produto é um ponto de partida, mas deverá ser substituído/estendido para locks por queueId, sem lock global.
 6. **Fila geral:** o serviço atual e os modelos atuais estão acoplados aos dois produtos fixos. A transição deve preservar comportamento, regras financeiras e histórico da fila geral.
