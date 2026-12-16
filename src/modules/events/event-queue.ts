@@ -161,7 +161,8 @@ async function issueEligibleCoupon(input: {
     throw new Error("EVENT_COUPON_INPUT_INVALID");
   }
 
-  return authPrisma.$transaction(async (tx) => {
+  try {
+    return await authPrisma.$transaction(async (tx) => {
     const assignment = await tx.eventOperator.findFirst({
       where: { userId: input.issuedByUserId, active: true, eventId: input.eventId },
       select: { eventId: true },
@@ -269,7 +270,20 @@ async function issueEligibleCoupon(input: {
       draw,
       replayed: false,
     };
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
+  } catch (error) {
+    if (error instanceof Error && error.message === "EVENT_GROUP_COUNTER_DIVERGENCE") {
+      await authPrisma.auditEvent.create({
+        data: {
+          actorId: input.issuedByUserId,
+          action: "EVENT_GROUP_COUNTER_DIVERGENCE",
+          entityType: "EventGroup",
+          metadata: { eventId: input.eventId, prizeId: input.prizeId, source: "event-coupon-issuance" },
+        },
+      });
+    }
+    throw error;
+  }
 }
 
 export function issueFreeEventCoupon(input: {
@@ -298,7 +312,8 @@ export async function closeEventQueueGroupManually(input: {
   prizeId: string;
   actorId: string;
 }) {
-  return authPrisma.$transaction(async (tx) => {
+  try {
+    return await authPrisma.$transaction(async (tx) => {
     const queue = await tx.eventQueue.findFirst({
       where: { eventId: input.eventId, prizeId: input.prizeId },
       select: { id: true },
@@ -326,5 +341,18 @@ export async function closeEventQueueGroupManually(input: {
       },
     });
     return draw;
-  }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
+  } catch (error) {
+    if (error instanceof Error && error.message === "EVENT_GROUP_COUNTER_DIVERGENCE") {
+      await authPrisma.auditEvent.create({
+        data: {
+          actorId: input.actorId,
+          action: "EVENT_GROUP_COUNTER_DIVERGENCE",
+          entityType: "EventGroup",
+          metadata: { eventId: input.eventId, prizeId: input.prizeId, source: "event-manual-draw" },
+        },
+      });
+    }
+    throw error;
+  }
 }
