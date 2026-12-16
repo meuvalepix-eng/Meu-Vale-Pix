@@ -127,7 +127,7 @@ Os nomes e cardinalidades finais podem ser ajustados ao padrão do projeto, mant
 ## 8. APIs e experiência
 
 Rotas previstas (nomes indicativos; seguir padrões existentes após auditoria):
-- Administração: CRUD de eventos, prêmios, filas/configurações, vínculos de maquininhas/equipe, status, histórico e reutilização por cópia de configuração.
+- Administração: CRUD de eventos, prêmios e filas/configurações, cadastro/vínculo do único usuário operador de cada evento, status, histórico e reutilização por cópia de configuração.
 - Maquininha: o usuário autenticado lista os eventos aos quais está vinculado, consulta os prêmios ativos, cria intenção/participação e emite/consulta cupom.
 - Administração: finalizar grupo manualmente com confirmação e chave idempotente.
 - Consulta pública: consultar cupom e resultado, sem expor dados internos/financeiros indevidos.
