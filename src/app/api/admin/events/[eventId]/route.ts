@@ -84,6 +84,9 @@ export async function PATCH(request: NextRequest, context: Context) {
             ...(operatorPasswordHash ? { passwordHash: operatorPasswordHash, mustChangePassword: true } : {}),
           },
         });
+        if (operatorPasswordHash) {
+          await tx.session.updateMany({ where: { userId: previous.operator.userId, revokedAt: null }, data: { revokedAt: new Date() } });
+        }
       }
       if (parsed.data.status) {
         const queueStatus = parsed.data.status === "PAUSED" ? "PAUSED"
