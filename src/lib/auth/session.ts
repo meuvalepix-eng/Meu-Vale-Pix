@@ -43,13 +43,13 @@ export async function getSessionUser(token: string | undefined) {
         id: true, username: true, role: true, status: true, mustChangePassword: true, storeId: true,
         store: { select: { status: true } },
         administeredStore: { select: { status: true } },
-        eventOperator: { select: { active: true } },
+        operatedEvents: { select: { active: true } },
       } } },
   });
   // PLAYER belongs to the retired numeric-game product. Keep historical rows,
   // but do not issue or honor interactive sessions for that legacy role.
   if (!session || session.user.status !== "ACTIVE" || session.user.role === "PLAYER") return null;
-  if (session.user.role === "CASHIER" && session.user.store?.status !== "ACTIVE" && !session.user.eventOperator?.active) return null;
+  if (session.user.role === "CASHIER" && session.user.store?.status !== "ACTIVE" && !session.user.operatedEvents.some((operator) => operator.active)) return null;
   if (session.user.role === "STORE_ADMIN" && session.user.administeredStore?.status !== "ACTIVE") return null;
   return {
     id: session.user.id,
