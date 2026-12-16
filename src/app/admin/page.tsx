@@ -29,6 +29,16 @@ export default async function AdminPage() {
 
           <details className="admin-accordion">
             <summary>
+              <span>Eventos, prêmios e sorteios independentes</span>
+              <span className="admin-accordion-description">Criar eventos, cadastrar um operador por evento, administrar prêmios, valores e regras dos grupos.</span>
+            </summary>
+            <div className="admin-accordion-content">
+              <AdminEventManager />
+            </div>
+          </details>
+
+          <details className="admin-accordion">
+            <summary>
               <span>Cupons e premiações</span>
               <span className="admin-accordion-description">Consultar cupons, acompanhar resultados e premiações.</span>
             </summary>
