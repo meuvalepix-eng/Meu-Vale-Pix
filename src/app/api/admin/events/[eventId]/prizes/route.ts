@@ -54,7 +54,7 @@ export async function GET(request: NextRequest, context: Context) {
   const { eventId } = await context.params;
   const event = await authPrisma.event.findUnique({
     where: { id: eventId },
-    include: { prizes: { include: { queue: { include: { groups: { orderBy: { sequence: "desc" }, take: 10 } } } }, orderBy: { createdAt: "asc" } },
+    include: { prizes: { orderBy: { createdAt: "asc" }, include: { queue: { include: { groups: { orderBy: { sequence: "desc" }, take: 10 } } } } } },
   });
   if (!event) return NextResponse.json({ error: "Evento não encontrado." }, { status: 404, headers });
   return NextResponse.json({ prizes: event.prizes }, { headers });
