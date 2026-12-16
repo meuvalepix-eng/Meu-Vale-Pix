@@ -276,3 +276,20 @@ Mesmo assim:
 - Não misturar com Meu Vale Compras.
 - Não executar migration em produção, deploy, merge, pagamento real ou publicação de APK sem autorização expressa.
 - A cada etapa, registrar arquivos alterados, migrations, testes executados, resultados e pendências.
+
+
+## 18. Andamento da implementação na branch
+
+Implementado nesta etapa, ainda sujeito à validação integral do CI:
+
+- Modelos Prisma e migration aditiva para eventos, operador único por evento, prêmios, filas independentes, grupos com snapshot de regras, cupons e resultados.
+- Restrições relacionais e índices para impedir que um cupom seja associado a uma cadeia incompatível de evento/prêmio/fila/grupo; código público e chave de idempotência são únicos.
+- Conta de operador criada pelo Administrador Geral para cada evento, sem vínculo a uma loja e sem identidade de maquininha física.
+- Login do operador usa o fluxo de acesso da maquininha; o mesmo usuário pode abrir sessões independentes em vários aparelhos. Redefinir a senha pelo Administrador Geral revoga as sessões anteriores.
+- Área do Administrador Geral com criação/edição de eventos, credenciais do operador, cadastro/edição de prêmios, modalidade, preço, valor declarado, tamanho-alvo, quantidade de ganhadores e estados operacionais.
+- APIs administrativas com validação no servidor e auditoria das alterações. Alterações de regras são copiadas para a configuração vigente da fila e não reescrevem o snapshot de grupos existentes.
+- Catálogo de eventos/prêmios autorizado ao operador e tela inicial própria para contas de operador sem loja.
+
+**Ainda não habilitado nesta etapa:** emissão de cupons de eventos, confirmação de participação paga, elegibilidade gratuita, motor transacional de fechamento/sorteio, finalização manual, abertura automática de grupos seguintes, impressão dos dados do evento/prêmio no APK e respectivos testes de integração. A tela do operador informa que a emissão será ligada somente depois da implementação desses fluxos. Não considerar o módulo pronto para operação até concluir e validar essas etapas.
+
+A migration é apenas código versionado. Não foi aplicada em produção, não houve deploy, merge para `main` nem publicação de APK.
