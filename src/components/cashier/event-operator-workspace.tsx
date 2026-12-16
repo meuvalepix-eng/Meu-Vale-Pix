@@ -63,7 +63,6 @@ export function EventOperatorWorkspace() {
                   </label>
                   {selectedPrize ? (
                     <article className="admin-round-create">
-                      {selectedPrize.imageUrl ? <img src={selectedPrize.imageUrl} alt={selectedPrize.name} style={{ width: "100%", maxWidth: 280, height: "auto", borderRadius: 12 }} /> : null}
                       <h2>{selectedPrize.name}</h2>
                       {selectedPrize.description ? <p>{selectedPrize.description}</p> : null}
                       <p>Modalidade: {selectedPrize.participationMode === "PAID_ONLY" ? "Somente paga" : selectedPrize.participationMode === "FREE_ONLY" ? "Somente gratuita" : "Paga e gratuita"}</p>
