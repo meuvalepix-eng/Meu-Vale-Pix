@@ -186,6 +186,28 @@ Manter um único APK Kotlin existente. A seleção de evento/prêmio e sincroniz
 
 O DTO de impressão oficial deverá incluir nome do evento, nome do prêmio, código do cupom, grupo, URL/QR de consulta e informações necessárias de validação. Atualizar o gerador Kotlin de cupom para renderizar os campos sem confiar em valores locais fornecidos pelo operador. Preservar o mecanismo de impressão existente e evitar impressão duplicada. A impressão não depende de identificar o aparelho físico.
 
+### Auditoria do fluxo financeiro existente — resultado
+
+A auditoria do código desta branch identificou:
+
+- O schema já possui `Purchase` e `Payment`, incluindo valor em centavos, estado, referência do provedor, ID do QR Code Pix, copia-e-cola e imagem do QR.
+- O módulo `src/modules/payments/asaas.ts` já cria QR Codes Pix estáticos e consulta pagamentos por referência externa ou por QR Code.
+- O fluxo de `StoreBilling` é uma cobrança consolidada da loja, baseada em taxas de cupons emitidos. Ele não representa a compra individual de uma participação pelo cliente.
+- A rota atual `/api/payments/asaas/webhook` confirma exclusivamente `StoreBilling`; ela não confirma registros genéricos `Purchase/Payment` nem emite cupons de eventos.
+- Não foi encontrada uma rota geral ativa de checkout individual de participante que possa simplesmente ser chamada pelo módulo de eventos. Portanto, não presumir que a presença dos modelos `Purchase` e `Payment` signifique que exista um fluxo completo reutilizável.
+
+Contrato técnico para a participação paga em eventos:
+
+1. Criar uma intenção própria de participação vinculada a `Event`, `EventPrize`, `EventQueue`, usuário operador, `Purchase` e `Payment`. A intenção deve possuir chave de idempotência e referência externa únicas.
+2. Criar a compra e o pagamento pendentes em transação local; depois criar o QR Pix no Asaas fora da transação e persistir os dados retornados no registro `Payment`.
+3. Nenhum `EventCoupon` deve ser criado ou contabilizado no grupo enquanto a cobrança estiver pendente.
+4. Webhook e consulta direta devem buscar o pagamento canônico no Asaas e validar ID, referência externa, tipo PIX, estado recebido/confirmado e valor exato em centavos.
+5. Os dois caminhos devem chamar a mesma função idempotente de confirmação. Numa única transação PostgreSQL, ela bloqueia pagamento/intenção e fila na ordem definida, confirma `Payment` e `Purchase`, cria o cupom pago elegível, atualiza o grupo e sorteia/abre o próximo grupo se a meta for alcançada.
+6. Se a transação falhar, nenhum estado local de confirmação ou cupom pode permanecer parcialmente gravado. A confirmação externa poderá ser reconciliada novamente pelo webhook ou consulta direta.
+7. A cobrança consolidada de loja permanece intocada e não poderá confirmar participação individual.
+
+A integração não deve ser ativada até que o fluxo acima esteja implementado e coberto por testes de repetição, concorrência, valor incorreto, referência divergente, pagamento ainda pendente e confirmação simultânea por webhook e consulta direta.
+
 ## 11. Pagamentos e resgate
 
 Reutilizar o serviço central e as integrações Pix existentes, após mapear exatamente os fluxos e estados. Não criar segundo motor de pagamento, segundo webhook ou mecanismo de confirmação paralelo.
