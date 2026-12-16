@@ -51,6 +51,7 @@ export async function PATCH(request: NextRequest, context: Context) {
 
   try {
     const prize = await authPrisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "EventQueue" WHERE "eventId" = ${eventId} AND "prizeId" = ${prizeId} FOR UPDATE`;
       const previous = await tx.eventPrize.findFirst({
         where: { id: prizeId, eventId },
         include: { queue: true, event: { select: { status: true } } },
