@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
 type Operator = { id: string; userId: string; active: boolean; user: { id: string; username: string; fullName: string | null } };
 type Prize = {
@@ -100,7 +100,7 @@ export function AdminEventManager() {
     return body;
   }
 
-  async function submitCreateEvent(event: React.FormEvent<HTMLFormElement>) {
+  async function submitCreateEvent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setError(""); setNotice(""); setSaving(true);
     try {
       const body = await send("/api/admin/events", "POST", {
