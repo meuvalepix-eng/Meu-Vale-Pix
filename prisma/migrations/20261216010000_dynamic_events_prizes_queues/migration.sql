@@ -4,7 +4,8 @@ CREATE TYPE "EventParticipationMode" AS ENUM ('PAID_ONLY', 'FREE_ONLY', 'PAID_AN
 CREATE TYPE "EventQueueStatus" AS ENUM ('ACTIVE', 'PAUSED', 'CLOSED', 'ARCHIVED');
 CREATE TYPE "EventGroupStatus" AS ENUM ('OPEN', 'DRAWN', 'CLOSED');
 CREATE TYPE "EventCouponOrigin" AS ENUM ('PAID', 'FREE');
-CREATE TYPE "EventCouponStatus" AS ENUM ('PENDING_PAYMENT', 'ELIGIBLE', 'CANCELLED', 'REFUNDED');
+CREATE TYPE "EventCouponStatus" AS ENUM ('PENDING_PAYMENT', 'ELIGIBLE', 'WINNER', 'REDEEMED', 'CANCELLED', 'REFUNDED');
+CREATE TYPE "EventDrawTrigger" AS ENUM ('AUTOMATIC', 'MANUAL');
 
 CREATE TABLE "Event" (
   "id" TEXT NOT NULL,
@@ -73,7 +74,6 @@ CREATE TABLE "EventQueue" (
   "winnersPerGroup" INTEGER NOT NULL,
   "ruleVersion" INTEGER NOT NULL DEFAULT 1,
   "nextGroupSequence" INTEGER NOT NULL DEFAULT 1,
-  "currentGroupId" TEXT,
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "EventQueue_pkey" PRIMARY KEY ("id"),
@@ -152,6 +152,8 @@ CREATE TABLE "EventDrawResult" (
   "id" TEXT NOT NULL,
   "groupId" TEXT NOT NULL,
   "eligibleCount" INTEGER NOT NULL,
+  "prizeValueCents" INTEGER,
+  "trigger" "EventDrawTrigger" NOT NULL DEFAULT 'AUTOMATIC',
   "winners" JSONB NOT NULL,
   "drawnAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "actorId" TEXT,
