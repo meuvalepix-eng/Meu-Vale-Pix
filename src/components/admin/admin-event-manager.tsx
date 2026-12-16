@@ -118,7 +118,7 @@ export function AdminEventManager() {
     finally { setSaving(false); }
   }
 
-  async function submitEditEvent(event: React.FormEvent<HTMLFormElement>) {
+  async function submitEditEvent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!selectedEvent) return;
     setError(""); setNotice(""); setSaving(true);
     try {
@@ -183,6 +183,19 @@ export function AdminEventManager() {
       await send(`/api/admin/events/${selectedEvent.id}/prizes/${selectedPrize.id}`, "PATCH", prizePayload(editPrize));
       setNotice("Prêmio atualizado. As novas regras serão aplicadas somente ao próximo grupo."); await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao atualizar prêmio."); }
+    finally { setSaving(false); }
+  }
+
+
+  async function closePrizeGroupManually() {
+    if (!selectedEvent || !selectedPrize) return;
+    if (!window.confirm("Confirma o fechamento e o sorteio de todas as participações válidas deste grupo?")) return;
+    setError(""); setNotice(""); setSaving(true);
+    try {
+      const outcome = await send(`/api/admin/events/${selectedEvent.id}/prizes/${selectedPrize.id}/close`, "POST", {});
+      setNotice(`Grupo apurado manualmente. Participações válidas: ${outcome.group.eligibleCount}. Ganhadores: ${outcome.winners.map((winner: { code: string }) => winner.code).join(", ")}.`);
+      await load();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao finalizar grupo."); }
     finally { setSaving(false); }
   }
 
@@ -264,6 +277,7 @@ export function AdminEventManager() {
                 {selectedPrize ? (
                   <>
                     <p>Fila: {selectedPrize.queue?.status ?? "não configurada"} · Grupo mais recente: {selectedPrize.queue?.groups[0]?.sequence ?? "ainda não aberto"} · Cupons elegíveis no grupo: {selectedPrize.queue?.groups[0]?.eligibleCount ?? 0} / {selectedPrize.queue?.groups[0]?.targetGroupSize ?? selectedPrize.targetGroupSize}</p>
+                    {selectedPrize.queue?.groups[0]?.status === "OPEN" ? <button type="button" disabled={saving} onClick={() => void closePrizeGroupManually()}>Fechar grupo e sortear agora</button> : null}
                     <form onSubmit={submitEditPrize}>
                       <h3>Editar prêmio e regras da fila</h3>
                       <label>Nome<input required value={editPrize.name} onChange={(e) => setEditPrize({ ...editPrize, name: e.target.value })} /></label>
