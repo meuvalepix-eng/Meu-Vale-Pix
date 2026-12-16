@@ -144,7 +144,7 @@ CREATE TABLE "EventCoupon" (
   CONSTRAINT "EventCoupon_paymentReference_key" UNIQUE ("paymentReference"),
   CONSTRAINT "EventCoupon_payment_values_check" CHECK (
     ("origin" = 'FREE' AND "paidPriceCents" IS NULL AND "paymentReference" IS NULL AND "status" <> 'PENDING_PAYMENT')
-    OR ("origin" = 'PAID' AND "paidPriceCents" IS NOT NULL AND "paidPriceCents" >= 100)
+    OR ("origin" = 'PAID' AND "paidPriceCents" IS NOT NULL AND "paidPriceCents" >= 100 AND ("status" <> 'ELIGIBLE' OR "paymentReference" IS NOT NULL))
   )
 );
 
