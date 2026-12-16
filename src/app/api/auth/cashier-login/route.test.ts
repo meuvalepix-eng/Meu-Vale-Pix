@@ -106,7 +106,7 @@ describe("POST /api/auth/cashier-login", () => {
   });
 
   it("creates a session for an active CASHIER only", async () => {
-    userLookup.mockResolvedValue({ id: "cashier-1", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER", store: { status: "ACTIVE" } } as never);
+    userLookup.mockResolvedValue({ id: "cashier-1", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER", store: { status: "ACTIVE" }, operatedEvents: [] } as never);
     passwordVerify.mockResolvedValue(true);
     const response = await POST(request({ username: "cashier", password: "secret" }));
     expect(response.status).toBe(200);
