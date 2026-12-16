@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
     orderBy: [{ createdAt: "desc" }],
     include: {
       operator: { include: { user: { select: { id: true, username: true, fullName: true, status: true } } } },
-      prizes: { include: { queue: true }, orderBy: { createdAt: "asc" } },
+      prizes: { include: { queue: { include: { groups: { orderBy: { sequence: "desc" }, take: 1 } } }, orderBy: { createdAt: "asc" } },
     },
   });
   return NextResponse.json({ events }, { headers });
