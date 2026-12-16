@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { hashPassword } from "@/lib/auth/password";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
 
 export const runtime = "nodejs";
@@ -28,7 +29,9 @@ const createSchema = z.object({
   description: z.string().trim().max(4000).nullable().optional(),
   startsAt: z.string().datetime().nullable().optional(),
   endsAt: z.string().datetime().nullable().optional(),
-  operatorUserId: z.string().min(1),
+  operatorFullName: z.string().trim().min(3).max(120),
+  operatorUsername: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9_.-]+$/),
+  operatorPassword: z.string().min(6).max(1024),
 }).strict().refine((value) => !value.startsAt || !value.endsAt || new Date(value.endsAt) > new Date(value.startsAt), {
   message: "A data final deve ser posterior à data inicial.",
   path: ["endsAt"],
@@ -55,16 +58,22 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); }
   catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
   const parsed = createSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Informe nome, usuário operador e período válido para o evento." }, { status: 400, headers });
-
-  const operator = await authPrisma.user.findFirst({
-    where: { id: parsed.data.operatorUserId, role: "CASHIER", status: "ACTIVE", mustChangePassword: false },
-    select: { id: true },
-  });
-  if (!operator) return NextResponse.json({ error: "Selecione um usuário operador ativo e habilitado." }, { status: 400, headers });
+  if (!parsed.success) return NextResponse.json({ error: "Informe os dados do evento e as credenciais do operador." }, { status: 400, headers });
 
   try {
+    const passwordHash = await hashPassword(parsed.data.operatorPassword);
     const event = await authPrisma.$transaction(async (tx) => {
+      const operator = await tx.user.create({
+        data: {
+          username: parsed.data.operatorUsername.toLowerCase(),
+          fullName: parsed.data.operatorFullName,
+          passwordHash,
+          role: "CASHIER",
+          status: "ACTIVE",
+          mustChangePassword: true,
+        },
+        select: { id: true, username: true, fullName: true },
+      });
       const created = await tx.event.create({
         data: {
           name: parsed.data.name,
@@ -82,13 +91,16 @@ export async function POST(request: NextRequest) {
           action: "EVENT_CREATED",
           entityType: "Event",
           entityId: created.id,
-          metadata: { name: created.name, operatorUserId: operator.id },
+          metadata: { name: created.name, operatorUserId: operator.id, operatorUsername: operator.username },
         },
       });
       return created;
     });
     return NextResponse.json({ event }, { status: 201, headers });
-  } catch {
-    return NextResponse.json({ error: "Não foi possível criar o evento." }, { status: 500, headers });
+  } catch (error) {
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      return NextResponse.json({ error: "Já existe um usuário com esse login. Escolha outro nome de usuário." }, { status: 409, headers });
+    }
+    return NextResponse.json({ error: "Não foi possível criar o evento e o usuário operador." }, { status: 500, headers });
   }
 }
