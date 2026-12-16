@@ -1,6 +1,6 @@
 # Módulo de eventos, prêmios e filas independentes — Meu Vale Pix
 
-Status: diagnóstico inicial concluído; arquitetura proposta para implementação incremental.  
+Status: implementação incremental em andamento; núcleo de eventos, prêmios, filas independentes, emissão gratuita e sorteios automático/manual já implementados na branch. Integração de participação paga e impressão específica do módulo ainda pendentes.  
 Branch exclusiva: `feature/multiplos-grupos-filas-independentes-2026-12`  
 Escopo: somente Meu Vale Pix. Não inclui a unificação com Meu Vale Compras.
 
@@ -162,6 +162,14 @@ Os nomes e cardinalidades finais podem ser ajustados ao padrão do projeto, mant
 - Uma fila não deve bloquear outras filas; evitar locks em tabelas globais ou em evento inteiro durante operações normais de emissão/sorteio.
 - Definir isolamento, ordem dos locks, timeouts e política de retry para PostgreSQL; testar concorrência real em banco descartável.
 
+### Ordem de locks para ciclo de vida do evento
+
+- Operações administrativas que criam filas/prêmios ou alteram o estado do evento devem adquirir primeiro o lock da linha de `Event` e, quando necessário, depois os locks das linhas de `EventQueue` em ordem determinística.
+- A criação de prêmio/fila deve reler o estado do evento dentro da mesma transação e sob o lock do evento; uma leitura anterior à transação não é suficiente para autorizar a criação.
+- A alteração do estado do evento deve usar a mesma ordem (`Event` → `EventQueue`) para evitar corrida entre encerramento/arquivamento e criação de uma nova fila.
+- Emissões e sorteios continuam bloqueando somente a fila selecionada; não devem adquirir lock global do evento, preservando independência entre filas.
+- Esta ordem de locks é uma proteção de ciclo de vida e não muda a regra de que a configuração de um grupo aberto permanece congelada.
+
 ## 9. APIs e experiência
 
 Rotas previstas (nomes indicativos; seguir padrões existentes após auditoria):
@@ -293,3 +301,21 @@ Implementado nesta etapa, ainda sujeito à validação integral do CI:
 **Ainda não habilitado nesta etapa:** emissão de cupons de eventos, confirmação de participação paga, elegibilidade gratuita, motor transacional de fechamento/sorteio, finalização manual, abertura automática de grupos seguintes, impressão dos dados do evento/prêmio no APK e respectivos testes de integração. A tela do operador informa que a emissão será ligada somente depois da implementação desses fluxos. Não considerar o módulo pronto para operação até concluir e validar essas etapas.
 
 A migration é apenas código versionado. Não foi aplicada em produção, não houve deploy, merge para `main` nem publicação de APK.
+## 15. Estado real da implementação
+
+Implementado na branch de desenvolvimento, sujeito à validação integral do CI:
+- painel administrativo de eventos e prêmios, usuário operador compartilhado entre várias maquininhas e catálogo dinâmico no caixa;
+- schema e migration aditiva para eventos, prêmios, filas, grupos, cupons e resultados;
+- emissão gratuita idempotente com lock por fila, contagem real de cupons elegíveis e auditoria de divergência;
+- sorteio automático ao atingir a meta e fechamento manual, com resultado, atualização dos ganhadores e abertura do próximo grupo na mesma transação;
+- testes de integração PostgreSQL para fechamento automático/manual, idempotência e independência entre filas;
+- proteção de concorrência entre criação de prêmio/fila e mudança de estado do evento, com lock do evento antes dos locks de filas;
+- compilação do APK Android de depuração aprovada no workflow observado.
+
+Ainda não habilitado:
+- cobrança Pix individual de participação paga e confirmação centralizada por webhook + consulta direta ao Asaas;
+- emissão do cupom pago dentro da mesma transação de confirmação financeira;
+- impressão térmica do comprovante específico de evento/prêmio/QR Code;
+- validação completa de TypeScript, testes, lint, migrations, testes PostgreSQL e build após as últimas correções. A última execução completa observada parou no TypeScript por referência incorreta ao relacionamento do operador; a referência foi corrigida, mas o resultado de uma nova execução ainda não foi confirmado.
+
+Nenhuma migration foi aplicada em produção, nenhum merge na `main` foi feito e nenhum APK foi publicado.
