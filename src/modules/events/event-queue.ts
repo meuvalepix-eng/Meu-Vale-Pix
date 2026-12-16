@@ -259,10 +259,13 @@ async function issueEligibleCoupon(input: {
     const draw = eligibleCount === group.targetGroupSize
       ? await drawOpenGroup(tx, { queue, groupId: group.id, trigger: "AUTOMATIC", actorId: null })
       : null;
+    const finalGroup = draw
+      ? await tx.eventGroup.findUniqueOrThrow({ where: { id: group.id } })
+      : updatedGroup;
 
     return {
       coupon,
-      group: updatedGroup,
+      group: finalGroup,
       draw,
       replayed: false,
     };
