@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
 
   const user = await authPrisma.user.findUnique({
     where: { username: parsed.data.username },
-    select: { id: true, passwordHash: true, status: true, role: true, store: { select: { status: true } }, eventOperator: { select: { active: true } } },
+    select: { id: true, passwordHash: true, status: true, role: true, store: { select: { status: true } }, operatedEvents: { select: { active: true } } },
   });
   const validPassword = await verifyPassword(parsed.data.password, user?.passwordHash ?? "");
   if (!user || user.status !== "ACTIVE" || !validPassword) {
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
     await recordLoginFailure(authPrisma, parsed.data.username);
     return NextResponse.json({ error: "Esta área é exclusiva para operação das maquininhas." }, { status: 403, headers: { "Cache-Control": "no-store" } });
   }
-  if (user.store?.status !== "ACTIVE" && !user.eventOperator?.active) {
+  if (user.store?.status !== "ACTIVE" && !user.operatedEvents.some((operator) => operator.active)) {
     return NextResponse.json({ error: "Loja inativa. Procure o administrador geral." }, { status: 401, headers: { "Cache-Control": "no-store" } });
   }
 
