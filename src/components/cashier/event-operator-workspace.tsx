@@ -1,0 +1,87 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+type Prize = {
+  id: string; name: string; description: string | null; imageUrl: string | null; prizeType: string;
+  declaredValueCents: number | null; redemptionInstructions: string | null;
+  participationMode: "PAID_ONLY" | "FREE_ONLY" | "PAID_AND_FREE"; paidPriceCents: number | null;
+  targetGroupSize: number; winnersPerGroup: number;
+  queue: { id: string; status: string; groups: { id: string; sequence: number; targetGroupSize: number; eligibleCount: number }[] } | null;
+};
+type EventItem = { id: string; name: string; description: string | null; prizes: Prize[] };
+
+export function EventOperatorWorkspace() {
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [selectedEventId, setSelectedEventId] = useState("");
+  const [selectedPrizeId, setSelectedPrizeId] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const response = await fetch("/api/cashier/events", { cache: "no-store" });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error ?? "Não foi possível carregar os eventos autorizados.");
+      const next = body.events as EventItem[];
+      setEvents(next);
+      setSelectedEventId((current) => current && next.some((event) => event.id === current) ? current : next[0]?.id ?? "");
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao carregar eventos."); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
+
+  const selectedEvent = events.find((event) => event.id === selectedEventId) ?? null;
+  const selectedPrize = selectedEvent?.prizes.find((prize) => prize.id === selectedPrizeId) ?? null;
+  useEffect(() => {
+    setSelectedPrizeId((current) => selectedEvent?.prizes.some((prize) => prize.id === current) ? current : selectedEvent?.prizes[0]?.id ?? "");
+  }, [selectedEvent]);
+
+  return (
+    <section className="feature-card event-operator-workspace">
+      <h1>Eventos e prêmios disponíveis</h1>
+      <p>Este usuário está autorizado a operar os eventos vinculados a ele. O mesmo login pode ser utilizado em várias maquininhas; todas compartilham este catálogo.</p>
+      {error ? <p role="alert">{error}</p> : null}
+      {loading ? <p>Carregando eventos...</p> : events.length === 0 ? <p>Nenhum evento ativo está vinculado a este usuário. Procure o Administrador Geral.</p> : (
+        <>
+          <label>Evento
+            <select value={selectedEventId} onChange={(event) => setSelectedEventId(event.target.value)}>
+              {events.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </label>
+          {selectedEvent ? (
+            <>
+              {selectedEvent.description ? <p>{selectedEvent.description}</p> : null}
+              {selectedEvent.prizes.length === 0 ? <p>Este evento ainda não possui prêmios ativos.</p> : (
+                <>
+                  <label>Prêmio / sorteio
+                    <select value={selectedPrizeId} onChange={(event) => setSelectedPrizeId(event.target.value)}>
+                      {selectedEvent.prizes.map((prize) => <option key={prize.id} value={prize.id}>{prize.name}</option>)}
+                    </select>
+                  </label>
+                  {selectedPrize ? (
+                    <article className="admin-round-create">
+                      {selectedPrize.imageUrl ? <img src={selectedPrize.imageUrl} alt={selectedPrize.name} style={{ width: "100%", maxWidth: 280, height: "auto", borderRadius: 12 }} /> : null}
+                      <h2>{selectedPrize.name}</h2>
+                      {selectedPrize.description ? <p>{selectedPrize.description}</p> : null}
+                      <p>Modalidade: {selectedPrize.participationMode === "PAID_ONLY" ? "Somente paga" : selectedPrize.participationMode === "FREE_ONLY" ? "Somente gratuita" : "Paga e gratuita"}</p>
+                      {selectedPrize.paidPriceCents != null ? <p>Valor da participação: R$ {(selectedPrize.paidPriceCents / 100).toFixed(2).replace(".", ",")}</p> : null}
+                      <p>Grupo atual: {selectedPrize.queue?.groups[0]?.sequence ?? "aguardando primeira participação"}</p>
+                      <p>Progresso: {selectedPrize.queue?.groups[0]?.eligibleCount ?? 0} / {selectedPrize.queue?.groups[0]?.targetGroupSize ?? selectedPrize.targetGroupSize}</p>
+                      <p>Ganhadores por grupo: {selectedPrize.winnersPerGroup}</p>
+                      {selectedPrize.redemptionInstructions ? <p>Resgate: {selectedPrize.redemptionInstructions}</p> : null}
+                      <p>O catálogo é atualizado pelo servidor. A emissão de participações será habilitada neste fluxo após a integração transacional de pagamento, elegibilidade e sorteio.</p>
+                    </article>
+                  ) : null}
+                </>
+              )}
+            </>
+          ) : null}
+        </>
+      )}
+      <button type="button" onClick={() => void load()} disabled={loading}>Atualizar eventos e prêmios</button>
+    </section>
+  );
+}
