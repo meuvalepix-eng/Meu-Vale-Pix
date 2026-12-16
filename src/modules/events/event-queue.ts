@@ -176,9 +176,9 @@ async function issueEligibleCoupon(input: {
       throw new Error("EVENT_OPERATOR_FORBIDDEN");
     }
 
-    await tx.$queryRaw`SELECT "id" FROM "EventQueue" WHERE "id" = (
-      SELECT "id" FROM "EventQueue" WHERE "eventId" = ${input.eventId} AND "prizeId" = ${input.prizeId}
-    ) FOR UPDATE`;
+    await tx.$queryRaw`SELECT "id" FROM "EventQueue"
+      WHERE "eventId" = ${input.eventId} AND "prizeId" = ${input.prizeId}
+      FOR UPDATE`;
 
     const queue = await tx.eventQueue.findFirst({
       where: { eventId: input.eventId, prizeId: input.prizeId },
