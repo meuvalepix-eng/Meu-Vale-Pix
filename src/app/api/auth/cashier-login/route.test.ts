@@ -61,7 +61,7 @@ describe("POST /api/auth/cashier-login", () => {
   });
 
   it("rejects a cashier whose store is blocked", async () => {
-    userLookup.mockResolvedValue({ id: "cashier-1", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER", store: { status: "BLOCKED" } } as never);
+    userLookup.mockResolvedValue({ id: "cashier-1", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER", store: { status: "BLOCKED" }, operatedEvents: [] } as never);
     passwordVerify.mockResolvedValue(true);
     const response = await POST(request({ username: "cashier", password: "secret" }));
     expect(response.status).toBe(401);
@@ -69,7 +69,7 @@ describe("POST /api/auth/cashier-login", () => {
   });
 
   it("allows the same cashier account to open independent simultaneous sessions on multiple machines", async () => {
-    userLookup.mockResolvedValue({ id: "cashier-1", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER", store: { status: "ACTIVE" } } as never);
+    userLookup.mockResolvedValue({ id: "cashier-1", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER", store: { status: "ACTIVE" }, operatedEvents: [] } as never);
     passwordVerify.mockResolvedValue(true);
     sessionCreate
       .mockResolvedValueOnce({ token: "machine-one-token", expiresAt: new Date("2035-01-01T00:00:00.000Z") })
@@ -89,7 +89,7 @@ describe("POST /api/auth/cashier-login", () => {
   it("allows an event operator without store binding to log in on multiple machines", async () => {
     userLookup.mockResolvedValue({
       id: "event-operator-1", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER",
-      store: null, eventOperator: { active: true },
+      store: null, operatedEvents: [{ active: true }],
     } as never);
     passwordVerify.mockResolvedValue(true);
     sessionCreate
