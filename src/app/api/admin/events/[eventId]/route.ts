@@ -52,6 +52,7 @@ export async function PATCH(request: NextRequest, context: Context) {
 
   try {
     const event = await authPrisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
       await tx.$queryRaw`SELECT "id" FROM "EventQueue" WHERE "eventId" = ${eventId} ORDER BY "id" FOR UPDATE`;
       const previous = await tx.event.findUnique({
         where: { id: eventId },
