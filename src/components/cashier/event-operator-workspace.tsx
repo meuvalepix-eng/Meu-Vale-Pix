@@ -7,7 +7,7 @@ type Prize = {
   declaredValueCents: number | null; redemptionInstructions: string | null;
   participationMode: "PAID_ONLY" | "FREE_ONLY" | "PAID_AND_FREE"; paidPriceCents: number | null;
   targetGroupSize: number; winnersPerGroup: number;
-  queue: { id: string; status: string; groups: { id: string; sequence: number; targetGroupSize: number; eligibleCount: number }[] } | null;
+  queue: { id: string; status: string; groups: { id: string; sequence: number; status: string; targetGroupSize: number; eligibleCount: number }[] } | null;
 };
 type EventItem = { id: string; name: string; description: string | null; prizes: Prize[] };
 
@@ -17,6 +17,8 @@ export function EventOperatorWorkspace() {
   const [selectedPrizeId, setSelectedPrizeId] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [issuing, setIssuing] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -39,11 +41,33 @@ export function EventOperatorWorkspace() {
     setSelectedPrizeId((current) => selectedEvent?.prizes.some((prize) => prize.id === current) ? current : selectedEvent?.prizes[0]?.id ?? "");
   }, [selectedEvent]);
 
+
+  async function issueFreeParticipation() {
+    if (!selectedEvent || !selectedPrize) return;
+    setError(""); setNotice(""); setIssuing(true);
+    try {
+      const response = await fetch(`/api/cashier/events/${selectedEvent.id}/prizes/${selectedPrize.id}/coupons`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ idempotencyKey: crypto.randomUUID() }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error ?? "Não foi possível emitir a participação.");
+      const drawMessage = body.draw
+        ? ` Grupo ${body.group.sequence} apurado automaticamente; ganhadores: ${body.draw.winners.map((winner: { code: string }) => winner.code).join(", ")}.`
+        : "";
+      setNotice(`Participação gratuita emitida. Código: ${body.coupon.code}.${drawMessage}`);
+      await load();
+    } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao emitir participação."); }
+    finally { setIssuing(false); }
+  }
+
   return (
     <section className="feature-card event-operator-workspace">
       <h1>Eventos e prêmios disponíveis</h1>
       <p>Este usuário está autorizado a operar os eventos vinculados a ele. O mesmo login pode ser utilizado em várias maquininhas; todas compartilham este catálogo.</p>
       {error ? <p role="alert">{error}</p> : null}
+      {notice ? <p role="status">{notice}</p> : null}
       {loading ? <p>Carregando eventos...</p> : events.length === 0 ? <p>Nenhum evento ativo está vinculado a este usuário. Procure o Administrador Geral.</p> : (
         <>
           <label>Evento
@@ -71,7 +95,8 @@ export function EventOperatorWorkspace() {
                       <p>Progresso: {selectedPrize.queue?.groups[0]?.eligibleCount ?? 0} / {selectedPrize.queue?.groups[0]?.targetGroupSize ?? selectedPrize.targetGroupSize}</p>
                       <p>Ganhadores por grupo: {selectedPrize.winnersPerGroup}</p>
                       {selectedPrize.redemptionInstructions ? <p>Resgate: {selectedPrize.redemptionInstructions}</p> : null}
-                      <p>O catálogo é atualizado pelo servidor. A emissão de participações será habilitada neste fluxo após a integração transacional de pagamento, elegibilidade e sorteio.</p>
+                      {["FREE_ONLY", "PAID_AND_FREE"].includes(selectedPrize.participationMode) ? <button type="button" disabled={issuing || selectedPrize.queue?.status !== "ACTIVE"} onClick={() => void issueFreeParticipation()}>{issuing ? "Emitindo..." : "Emitir participação gratuita"}</button> : null}
+                      {selectedPrize.participationMode !== "FREE_ONLY" ? <p>A participação paga será liberada após a integração da cobrança Pix e confirmação canônica do pagamento.</p> : null}
                     </article>
                   ) : null}
                 </>
