@@ -971,9 +971,6 @@ model Event {
   createdBy   User        @relation("EventCreator", fields: [createdById], references: [id], onDelete: Restrict)
   operator    EventOperator?
   prizes      EventPrize[]
-  queues      EventQueue[]
-  coupons     EventCoupon[]
-  groups      EventGroup[]
 
   @@index([status, startsAt, endsAt])
   @@index([createdById, createdAt])
@@ -1031,7 +1028,6 @@ model EventQueue {
   currentGroupId    String?
   createdAt         DateTime               @default(now())
   updatedAt         DateTime               @updatedAt
-  event             Event                  @relation(fields: [eventId], references: [id], onDelete: Restrict)
   prize             EventPrize             @relation(fields: [prizeId, eventId], references: [id, eventId], onDelete: Restrict)
   groups            EventGroup[]
   coupons           EventCoupon[]
@@ -1078,7 +1074,6 @@ model EventCoupon {
   paymentReference String?          @unique
   createdAt       DateTime          @default(now())
   eligibleAt      DateTime?
-  event           Event             @relation(fields: [eventId], references: [id], onDelete: Restrict)
   prize           EventPrize        @relation(fields: [prizeId, eventId], references: [id, eventId], onDelete: Restrict)
   queue           EventQueue        @relation(fields: [queueId, eventId, prizeId], references: [id, eventId, prizeId], onDelete: Restrict)
   group           EventGroup        @relation(fields: [groupId, queueId], references: [id, queueId], onDelete: Restrict)
