@@ -1,0 +1,94 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+const headers = { "Cache-Control": "no-store, private" };
+
+async function requireAdmin(request: NextRequest) {
+  const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
+  if (!user) return { response: NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers }) };
+  if (user.role !== "ADMIN" || user.mustChangePassword) return { response: NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers }) };
+  return { user };
+}
+
+function validOrigin(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("host");
+  if (!origin || !host) return false;
+  try {
+    const parsed = new URL(origin);
+    return ["http:", "https:"].includes(parsed.protocol) && parsed.host.toLowerCase() === host.toLowerCase();
+  } catch { return false; }
+}
+
+const createSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  description: z.string().trim().max(4000).nullable().optional(),
+  startsAt: z.string().datetime().nullable().optional(),
+  endsAt: z.string().datetime().nullable().optional(),
+  operatorUserId: z.string().min(1),
+}).strict().refine((value) => !value.startsAt || !value.endsAt || new Date(value.endsAt) > new Date(value.startsAt), {
+  message: "A data final deve ser posterior à data inicial.",
+  path: ["endsAt"],
+});
+
+export async function GET(request: NextRequest) {
+  const auth = await requireAdmin(request);
+  if (auth.response) return auth.response;
+  const events = await authPrisma.event.findMany({
+    orderBy: [{ createdAt: "desc" }],
+    include: {
+      operator: { include: { user: { select: { id: true, username: true, fullName: true, status: true } } } },
+      prizes: { include: { queue: true }, orderBy: { createdAt: "asc" } },
+    },
+  });
+  return NextResponse.json({ events }, { headers });
+}
+
+export async function POST(request: NextRequest) {
+  if (!validOrigin(request)) return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
+  const auth = await requireAdmin(request);
+  if (auth.response) return auth.response;
+  let body: unknown;
+  try { body = await request.json(); }
+  catch { return NextResponse.json({ error: "Dados inválidos." }, { status: 400, headers }); }
+  const parsed = createSchema.safeParse(body);
+  if (!parsed.success) return NextResponse.json({ error: "Informe nome, usuário operador e período válido para o evento." }, { status: 400, headers });
+
+  const operator = await authPrisma.user.findFirst({
+    where: { id: parsed.data.operatorUserId, role: "CASHIER", status: "ACTIVE", mustChangePassword: false },
+    select: { id: true },
+  });
+  if (!operator) return NextResponse.json({ error: "Selecione um usuário operador ativo e habilitado." }, { status: 400, headers });
+
+  try {
+    const event = await authPrisma.$transaction(async (tx) => {
+      const created = await tx.event.create({
+        data: {
+          name: parsed.data.name,
+          description: parsed.data.description ?? null,
+          startsAt: parsed.data.startsAt ? new Date(parsed.data.startsAt) : null,
+          endsAt: parsed.data.endsAt ? new Date(parsed.data.endsAt) : null,
+          createdById: auth.user.id,
+          operator: { create: { userId: operator.id } },
+        },
+        include: { operator: { include: { user: { select: { id: true, username: true, fullName: true } } } } },
+      });
+      await tx.auditEvent.create({
+        data: {
+          actorId: auth.user.id,
+          action: "EVENT_CREATED",
+          entityType: "Event",
+          entityId: created.id,
+          metadata: { name: created.name, operatorUserId: operator.id },
+        },
+      });
+      return created;
+    });
+    return NextResponse.json({ event }, { status: 201, headers });
+  } catch {
+    return NextResponse.json({ error: "Não foi possível criar o evento." }, { status: 500, headers });
+  }
+}
