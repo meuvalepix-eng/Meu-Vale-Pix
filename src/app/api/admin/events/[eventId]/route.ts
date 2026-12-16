@@ -54,7 +54,7 @@ export async function PATCH(request: NextRequest, context: Context) {
     const event = await authPrisma.$transaction(async (tx) => {
       const previous = await tx.event.findUnique({
         where: { id: eventId },
-        include: { operator: true },
+        include: { operator: { include: { user: { select: { username: true } } } } },
       });
       if (!previous) return null;
       const startsAt = parsed.data.startsAt === undefined ? previous.startsAt : parsed.data.startsAt ? new Date(parsed.data.startsAt) : null;
@@ -101,7 +101,7 @@ export async function PATCH(request: NextRequest, context: Context) {
           entityType: "Event",
           entityId: eventId,
           metadata: {
-            before: { name: previous.name, description: previous.description, startsAt: previous.startsAt?.toISOString() ?? null, endsAt: previous.endsAt?.toISOString() ?? null, status: previous.status, operatorUserId: previous.operator?.userId ?? null, operatorUsername: previous.operator?.userId ?? null },
+            before: { name: previous.name, description: previous.description, startsAt: previous.startsAt?.toISOString() ?? null, endsAt: previous.endsAt?.toISOString() ?? null, status: previous.status, operatorUserId: previous.operator?.userId ?? null, operatorUsername: previous.operator?.user.username ?? null },
             after: { ...parsed.data, operatorPassword: parsed.data.operatorPassword ? "[ALTERADA]" : undefined },
           },
         },
