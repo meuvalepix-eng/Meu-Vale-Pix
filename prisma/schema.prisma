@@ -64,8 +64,15 @@ enum EventCouponOrigin {
 enum EventCouponStatus {
   PENDING_PAYMENT
   ELIGIBLE
+  WINNER
+  REDEEMED
   CANCELLED
   REFUNDED
+}
+
+enum EventDrawTrigger {
+  AUTOMATIC
+  MANUAL
 }
 
 enum CouponStatus {
@@ -1027,7 +1034,6 @@ model EventQueue {
   winnersPerGroup   Int
   ruleVersion       Int                    @default(1)
   nextGroupSequence Int                    @default(1)
-  currentGroupId    String?
   createdAt         DateTime               @default(now())
   updatedAt         DateTime               @updatedAt
   event             Event                  @relation(fields: [eventId], references: [id], onDelete: Restrict)
@@ -1093,6 +1099,8 @@ model EventDrawResult {
   id            String     @id @default(cuid())
   groupId       String     @unique
   eligibleCount Int
+  prizeValueCents Int?
+  trigger       EventDrawTrigger @default(AUTOMATIC)
   winners       Json
   drawnAt       DateTime   @default(now())
   actorId       String?
