@@ -296,7 +296,7 @@ suite("PostgreSQL global coupon draw queue", () => {
     await issue(store.cashierId, "divergence-2");
     const { queue, batch } = await currentGlobalBatch();
     await authPrisma.couponQueueState.update({
-      where: { id: "global" }, data: { currentBatchCount: queue.currentBatchCount - 1 },
+      where: { id: "global" }, data: { currentBatchCount: queue.currentBatchCount + 1 },
     });
 
     await expect(setConfig(store.adminId, 7, 2)).rejects.toThrow("COUPON_QUEUE_COUNTER_DIVERGENCE");
@@ -308,7 +308,7 @@ suite("PostgreSQL global coupon draw queue", () => {
 
     const reconciled = await reconcileGlobalCouponQueueCounter(store.adminId);
     expect(reconciled.reconciledCount).toBe(2);
-    expect(reconciled.previousCount).toBe(1);
+    expect(reconciled.previousCount).toBe(3);
     const queueAfter = await authPrisma.couponQueueState.findUniqueOrThrow({ where: { id: "global" } });
     expect(queueAfter.currentBatchCount).toBe(2);
     expect(await authPrisma.coupon.count({ where: { batchId: batch.id } })).toBe(2);
