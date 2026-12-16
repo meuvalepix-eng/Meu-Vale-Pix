@@ -86,6 +86,25 @@ describe("POST /api/auth/cashier-login", () => {
     expect(second.headers.get("set-cookie")).toContain("hashed-machine-two-token");
   });
 
+  it("allows an event operator without store binding to log in on multiple machines", async () => {
+    userLookup.mockResolvedValue({
+      id: "event-operator-1", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER",
+      store: null, eventOperator: { active: true },
+    } as never);
+    passwordVerify.mockResolvedValue(true);
+    sessionCreate
+      .mockResolvedValueOnce({ token: "event-machine-one", expiresAt: new Date("2035-01-01T00:00:00.000Z") })
+      .mockResolvedValueOnce({ token: "event-machine-two", expiresAt: new Date("2035-01-01T00:00:00.000Z") });
+
+    const first = await POST(request({ username: "event-operator", password: "secret" }));
+    const second = await POST(request({ username: "event-operator", password: "secret" }));
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    expect(sessionCreate).toHaveBeenNthCalledWith(1, "event-operator-1");
+    expect(sessionCreate).toHaveBeenNthCalledWith(2, "event-operator-1");
+  });
+
   it("creates a session for an active CASHIER only", async () => {
     userLookup.mockResolvedValue({ id: "cashier-1", passwordHash: "encoded", status: "ACTIVE", role: "CASHIER", store: { status: "ACTIVE" } } as never);
     passwordVerify.mockResolvedValue(true);
