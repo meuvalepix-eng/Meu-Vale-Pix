@@ -1,0 +1,238 @@
+# Módulo de eventos, prêmios e filas independentes — Meu Vale Pix
+
+Status: diagnóstico inicial concluído; arquitetura proposta para implementação incremental.  
+Branch exclusiva: `feature/multiplos-grupos-filas-independentes-2026-12`  
+Escopo: somente Meu Vale Pix. Não inclui a unificação com Meu Vale Compras.
+
+> Este documento substitui o desenho anterior de duas modalidades fixas. O desenho antigo de `PRODUCT_A` e `PRODUCT_B` não é mais a especificação funcional do módulo de eventos.
+
+## 1. Decisão funcional
+
+A hierarquia do módulo será:
+
+`EVENTO → PRÊMIOS/SORTEIOS → FILAS → GRUPOS → CUPONS`
+
+Um evento pode conter qualquer quantidade de prêmios. Cada prêmio possui uma única fila própria; uma fila pertence a um único prêmio e evento. A arquitetura não imporá limite funcional fixo de eventos, prêmios, filas ou maquininhas. Limites operacionais deverão decorrer de capacidade, cotas e proteção contra abuso da infraestrutura, não de enums ou arrays fixos no código.
+
+A fila geral existente continua sendo um contexto separado e não será convertida em filas por estabelecimento. O módulo de eventos será adicional e isolado.
+
+## 2. Maquininhas e operadores
+
+- Uma maquininha pode ser vinculada a um ou mais eventos, conforme autorização administrativa.
+- Todas as maquininhas vinculadas ao mesmo evento recebem a lista atualizada de todos os prêmios ativos desse evento.
+- Não há fila por maquininha. A escolha do prêmio seleciona a fila compartilhada daquele prêmio.
+- Uma maquininha não pode emitir para evento ao qual não esteja vinculada e ativo.
+- O servidor valida sessão, situação da maquininha, vínculo ao evento, estado do evento/prêmio/fila e configuração vigente em toda operação.
+- A lista de prêmios é consultada no servidor e atualizada por sincronização/polling com cache privado de curta duração ou mecanismo de atualização já suportado pela aplicação. O APK não é fonte de verdade.
+- A associação de operador/equipe será explícita e auditável. O vínculo da maquininha não substitui autorização de operador quando houver perfis individuais.
+
+## 3. Prêmios e modalidades
+
+Cada prêmio terá configuração independente:
+- nome, descrição e identificação;
+- tipo/natureza do prêmio e instruções de resgate;
+- estado operacional;
+- preço/valor de participação, quando aplicável;
+- modalidade: `PAID_ONLY`, `FREE_ONLY` ou `PAID_AND_FREE`;
+- tamanho-alvo do grupo e quantidade de ganhadores;
+- versão e snapshot imutável das regras aplicadas ao grupo.
+
+Cada cupom registra se sua origem foi paga ou gratuita. Participação gratuita não cria pagamento, cobrança, receita ou comissão fictícia. Participação paga somente se torna elegível depois da confirmação financeira autêntica pelo mecanismo central existente, após auditoria de sua integração e estados. Webhook isolado não deve confirmar pagamento se o fluxo atual exige reconciliação/consulta direta ao provedor.
+
+**Ponto de validação financeira:** o fluxo atual `issueCoupon` emite cupom diretamente e calcula taxa/comissão para cobrança posterior da loja; ele não representa, por si só, uma compra individual paga e confirmada pelo participante. A implementação de participação paga em eventos deverá integrar o fluxo financeiro correto e não poderá tratar cobrança da loja como pagamento do participante. Antes de ativar essa modalidade, mapear os serviços/rotas reais de pagamento e definir a relação entre intenção de participação, pagamento confirmado e emissão. Não simular confirmação.
+
+## 4. Filas e grupos
+
+- Uma fila pertence a exatamente um prêmio e um evento.
+- Grupos sucessivos são exclusivos da fila.
+- O tamanho configurado é meta de fechamento, nunca teto que autorize descartar cupom.
+- O grupo captura um snapshot de preço, modalidade permitida, tamanho, ganhadores, versão de regra e demais parâmetros no momento de sua abertura.
+- Alterações de configuração valem somente para o próximo grupo.
+- A contagem real de cupons elegíveis no banco é a fonte de verdade; contador é projeção auxiliar e deve ser reconciliado/auditado.
+- Ao atingir a meta, fechamento, apuração, sorteio, registro do resultado e criação do próximo grupo são atômicos na transação da fila.
+- Fechamento manual exige confirmação explícita, bloqueia novas entradas naquela fila, apura todos os cupons elegíveis efetivamente existentes e não cria cupons artificiais. Se a fila continuar ativa, abre o próximo grupo na mesma transação.
+- Pausar fila interrompe novas participações e preserva grupo e regras. Encerrar fila impede novas participações e não abre grupos seguintes. Arquivar preserva todo o histórico.
+- Pausar/encerrar/arquivar um evento aplica controles coerentes às suas filas, sem afetar outros eventos ou a fila geral.
+- Um grupo já sorteado nunca será sorteado novamente.
+
+## 5. Integridade, identificadores e numeração
+
+Identificadores persistentes separados:
+- `event_id`
+- `prize_id`
+- `queue_id`
+- `terminal_id`
+- `group_id`
+- `coupon_id`
+
+Cada cupom deve carregar referências imutáveis a evento, prêmio, fila, grupo e maquininha emissora, além de modalidade de participação, estado de elegibilidade e referência financeira quando aplicável.
+
+A identificação global de cupom permanece única e contínua na plataforma. Não criar uma sequência global por evento ou por maquininha. Sequência de grupos é própria da fila.
+
+Proibir exclusão física, duplicação, transferência ou reassociação de cupom. Usar chaves estrangeiras restritivas, índices únicos, constraints e transações. A chave de idempotência deve ser única globalmente e vinculada ao mesmo evento/prêmio/fila na repetição; não pode ser reutilizada para trocar o destino.
+
+## 6. Modelo de dados proposto
+
+A modelagem final deverá ser validada contra o schema Prisma completo e as migrations existentes. Entidades sugeridas:
+
+### Event
+- `id`, `name`, `description`, `location`
+- `status`: `ACTIVE | PAUSED | CLOSED | ARCHIVED`
+- timestamps, criador e auditoria.
+
+### EventTerminal
+- `eventId`, `terminalId`, status, timestamps.
+- Unique composto `(eventId, terminalId)`; índice de consulta por terminal e status.
+- Deve referenciar a identidade real da maquininha/conta autenticada. Não presumir que `User.storeId` seja um terminal.
+
+### EventOperator
+- `eventId`, `userId`, papel operacional, estado e timestamps.
+- Unique composto por evento/usuário; escopo de permissões validado no servidor.
+
+### EventPrize
+- `eventId`, nome, descrição, tipo, valor/descrição do prêmio, instruções de resgate e status.
+- Um evento tem muitos prêmios; cada prêmio tem uma fila.
+
+### EventQueue
+- `eventId`, `prizeId`, estado, modalidade permitida, preço em centavos quando aplicável, tamanho-alvo, ganhadores, versão da regra, grupo atual e próxima sequência.
+- Unique `prizeId`; unique composta que garanta coerência entre evento e prêmio.
+- Configuração vigente e estado operacional separados do snapshot do grupo.
+
+### EventGroup
+- `queueId`, sequência, estado, tamanho-alvo congelado, ganhadores congelados, preço/modalidades e versão/snapshot de regra, contagens e timestamps de abertura/fechamento.
+- Unique `(queueId, sequence)`; somente um grupo aberto por fila via constraint parcial PostgreSQL ou lock transacional.
+- Dados de apuração/fechamento manual e ator registrados.
+
+### EventCoupon
+- `eventId`, `prizeId`, `queueId`, `groupId`, `terminalId`, operador emissor, código público, chave idempotente global, modalidade paga/gratuita, estado e timestamps.
+- Valores financeiros e identificadores do pagamento vinculados somente para modalidade paga.
+- Unique global de código e idempotência; índices por grupo/estado, fila/data, evento/data e terminal/data.
+- FKs restritivas e validação de consistência entre evento/prêmio/fila/grupo.
+
+### EventDrawResult
+- `groupId` único, resultado, quantidade elegível, ganhadores, instante, ator (automático/manual) e snapshot/auditoria.
+- Um grupo só pode ter um resultado.
+
+Os nomes e cardinalidades finais podem ser ajustados ao padrão do projeto, mantendo obrigatoriamente essas invariantes. Avaliar constraints compostas/SQL quando FK simples não for suficiente para garantir que evento, prêmio, fila, grupo e cupom pertençam à mesma cadeia.
+
+## 7. Transações e concorrência
+
+- Toda emissão adquire lock da fila selecionada, não lock global de todos os eventos.
+- Validação de autorização e estado ocorre no servidor dentro da transação ou com proteção contra mudança concorrente.
+- Fechamento automático e manual usam o mesmo serviço de fechamento, com origem/ator diferentes.
+- Fechamento bloqueia a fila, conta diretamente os cupons elegíveis, cria o resultado único e o próximo grupo se aplicável, tudo atomicamente.
+- Requisições repetidas retornam o mesmo resultado idempotente.
+- Requisições concorrentes para fechar o mesmo grupo não podem criar dois resultados.
+- Uma fila não deve bloquear outras filas; evitar locks em tabelas globais ou em evento inteiro durante operações normais de emissão/sorteio.
+- Definir isolamento, ordem dos locks, timeouts e política de retry para PostgreSQL; testar concorrência real em banco descartável.
+
+## 8. APIs e experiência
+
+Rotas previstas (nomes indicativos; seguir padrões existentes após auditoria):
+- Administração: CRUD de eventos, prêmios, filas/configurações, vínculos de maquininhas/equipe, status, histórico e reutilização por cópia de configuração.
+- Maquininha: listar eventos autorizados, listar prêmios ativos de evento, criar intenção/participação e emitir/consultar cupom.
+- Administração: finalizar grupo manualmente com confirmação e chave idempotente.
+- Consulta pública: consultar cupom e resultado, sem expor dados internos/financeiros indevidos.
+
+A maquininha mostra primeiro os eventos autorizados; ao entrar em um evento, exibe todos os prêmios ativos. Ao selecionar prêmio, o servidor determina a fila e retorna o procedimento de participação. Um cupom é uma participação em um único prêmio/fila.
+
+## 9. APK e impressão
+
+Manter um único APK Kotlin existente. A seleção de evento/prêmio e sincronização de catálogo devem ocorrer pela aplicação web servida na WebView, com validação de autorização no servidor. Não criar APK por evento ou prêmio.
+
+O DTO de impressão oficial deverá incluir nome do evento, nome do prêmio, código do cupom, grupo, URL/QR de consulta e informações necessárias de validação. Atualizar o gerador Kotlin de cupom para renderizar os campos sem confiar em valores locais fornecidos pelo operador. Preservar o mecanismo de impressão existente e evitar impressão duplicada.
+
+## 10. Pagamentos e resgate
+
+Reutilizar o serviço central e as integrações Pix existentes, após mapear exatamente os fluxos e estados. Não criar segundo motor de pagamento, segundo webhook ou mecanismo de confirmação paralelo.
+
+Para participação paga:
+- intenção idempotente;
+- cobrança no provedor conforme o fluxo financeiro validado;
+- webhook como sinal/reconciliação conforme contrato do provedor;
+- consulta direta ao servidor/provedor quando exigida;
+- somente confirmação final confiável torna a participação elegível e autoriza cupom/impressão.
+
+Para participação gratuita:
+- registro operacional sem pagamento;
+- não criar entidade/linha de pagamento fictícia;
+- cupom só se torna elegível após validações operacionais.
+
+A consulta e o recebimento do prêmio devem preservar o fluxo Pix do Meu Vale Pix e respeitar a natureza do prêmio. Antes de habilitar prêmios não monetários, especificar o fluxo de entrega/resgate e os estados correspondentes; não presumir que um item físico possa ser transferido por Pix sem regra explícita.
+
+## 11. Pausa, encerramento, arquivo e reutilização
+
+- `ACTIVE`: aceita novas participações conforme estado da fila/prêmio.
+- `PAUSED`: interrompe novas participações, preserva grupos e dados e permite retomada.
+- `CLOSED`: encerra operação e não abre grupos futuros.
+- `ARCHIVED`: oculta da operação principal, mantendo consultas e histórico autorizado.
+- Reutilização copia somente configurações e metadados selecionados para novos IDs. Nunca copia cupons, grupos, resultados, pagamentos ou registros financeiros.
+
+A política exata de encerramento de evento com grupo aberto deve preservar cupons existentes: encerrar não pode descartar ou invalidar silenciosamente participações. Deve finalizar o grupo explicitamente ou mantê-lo em estado preservado, conforme ação administrativa auditada.
+
+## 12. Compatibilidade e migração
+
+A plataforma é nova e será implantada em banco novo, com primeiro Administrador Geral. Não há dependência de migração de usuários, grupos ou cupons de produção antiga.
+
+Mesmo assim:
+- não apagar migrations existentes;
+- preservar a fila geral atual e seus dados/modelos;
+- introduzir novas tabelas e relações em migration aditiva;
+- retirar gradualmente a limitação de duas modalidades sem remover abruptamente os campos legados necessários à fila geral;
+- não transformar `CouponProductKey` em enum dinâmico: o módulo de eventos terá identificadores relacionais próprios;
+- planejar convivência temporária do fluxo atual com o novo fluxo até os testes de regressão comprovarem compatibilidade.
+
+## 13. Plano de implementação por etapas
+
+1. **Documentação e inventário:** registrar arquitetura atual, decisões, divergências e contratos. Nenhuma mudança funcional de código nesta etapa.
+2. **Modelo de dados:** adicionar entidades, enums, constraints, índices e migration aditiva; validar Prisma e migration em PostgreSQL descartável.
+3. **Serviços de domínio:** catálogo, autorização, emissão de participação, idempotência e fila independente por prêmio.
+4. **Motor de grupos:** fechamento automático e manual compartilhando o mesmo serviço transacional, resultados únicos e próximo grupo.
+5. **APIs administrativas e de maquininha:** eventos, prêmios, permissões, sincronização e status.
+6. **Interface do Administrador Geral:** CRUD, monitoramento, vínculos, pausa/encerramento/arquivo, finalização manual, ganhadores e histórico.
+7. **Interface da maquininha:** eventos autorizados, catálogo dinâmico de prêmios e emissão por prêmio.
+8. **Pagamentos:** integração ao fluxo de confirmação existente, sem confirmar por webhook isolado quando a reconciliação for exigida; fluxo gratuito sem pagamento.
+9. **APK/impressão:** incluir evento/prêmio/grupo no DTO e impressão térmica.
+10. **Regressão e validação:** testes unitários, API, PostgreSQL concorrente, lint, typecheck, Prisma, build web e build APK. Nenhum deploy, merge para `main` ou publicação sem autorização expressa.
+
+## 14. Matriz mínima de testes
+
+- Evento com um e vários prêmios.
+- Várias maquininhas vinculadas ao mesmo evento e compartilhando as filas de cada prêmio.
+- Uma maquininha operando vários prêmios.
+- Operador/maquininha não autorizados recusados no servidor.
+- Participação paga só elegível após confirmação financeira autêntica.
+- Participação gratuita sem pagamento, receita ou comissão fictícia.
+- Modalidade mista e registro correto da origem de cada cupom.
+- Formação automática de grupos e alteração de configuração só no próximo grupo.
+- Finalização manual abaixo da meta usando todos os cupons elegíveis.
+- Abertura do próximo grupo na mesma fila.
+- Eventos e filas concorrentes sem interferência.
+- Isolamento total entre eventos e prêmios.
+- Atualização de catálogo no APK sem novo cadastro local.
+- Pausa, retomada, encerramento e arquivamento.
+- Reutilização apenas de configurações com novos IDs.
+- Idempotência de emissão e fechamento.
+- Impossibilidade de excluir, duplicar ou mover cupom.
+- Integridade entre evento/prêmio/fila/grupo/cupom.
+- Impressão com os campos e QR corretos.
+- Regressão integral da fila geral original.
+
+## 15. Riscos e pontos de validação
+
+1. **Pagamentos de participação:** o atual `issueCoupon` emite diretamente e calcula cobrança/taxa devida pela loja. Não é prova de pagamento individual do participante. A modalidade paga exige integração financeira específica, após mapear serviços e webhooks reais.
+2. **Prêmios não monetários:** fogão, geladeira e televisão exigem regra explícita de entrega/resgate. O fluxo Pix atual cobre prêmios monetários e não deve ser presumido como suficiente para bens físicos.
+3. **Identidade da maquininha:** confirmar como a sessão CASHIER identifica a maquininha física. Hoje o modelo de autenticação consultado identifica usuário/loja; não foi encontrado ainda um modelo de terminal físico independente.
+4. **Sequência global:** definir e impor no banco a geração global única/contínua dos códigos públicos, mantendo a numeração de grupos por fila.
+5. **Concorrência:** o lock atual da fila de produto é um ponto de partida, mas deverá ser substituído/estendido para locks por queueId, sem lock global.
+6. **Fila geral:** o serviço atual e os modelos atuais estão acoplados aos dois produtos fixos. A transição deve preservar comportamento, regras financeiras e histórico da fila geral.
+7. **CI atual:** o último workflow consultado para o commit `d4dbd1ca57ee246d9401498eea6a9648ffaa656e` terminou com falha; identificar e corrigir a causa antes de considerar a branch validada.
+
+## 16. Limites operacionais
+
+- Trabalhar somente em `feature/multiplos-grupos-filas-independentes-2026-12`.
+- Não alterar `main`.
+- Não alterar a branch `reformulacao/plataforma-unica-2026-12`.
+- Não misturar com Meu Vale Compras.
+- Não executar migration em produção, deploy, merge, pagamento real ou publicação de APK sem autorização expressa.
+- A cada etapa, registrar arquivos alterados, migrations, testes executados, resultados e pendências.
