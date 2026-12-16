@@ -91,7 +91,9 @@ export async function PATCH(request: NextRequest, context: Context) {
         },
       });
 
-      const nextQueueStatus = parsed.data.status === "CLOSED" ? "CLOSED"
+      const nextQueueStatus = previous.event.status === "ARCHIVED" ? "ARCHIVED"
+        : previous.event.status === "CLOSED" ? "CLOSED"
+        : parsed.data.status === "CLOSED" ? "CLOSED"
         : parsed.data.status === "ARCHIVED" ? "ARCHIVED"
         : parsed.data.status === "PAUSED" || previous.event.status === "PAUSED" ? "PAUSED"
         : parsed.data.status === "ACTIVE" ? "ACTIVE" : previous.queue.status;
