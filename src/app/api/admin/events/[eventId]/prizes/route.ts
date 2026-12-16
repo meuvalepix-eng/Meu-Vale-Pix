@@ -71,14 +71,12 @@ export async function POST(request: NextRequest, context: Context) {
   const parsed = prizeSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Revise os dados do prêmio, o valor, o tamanho do grupo e a quantidade de ganhadores." }, { status: 400, headers });
 
-  const event = await authPrisma.event.findUnique({ where: { id: eventId }, select: { id: true, status: true } });
-  if (!event) return NextResponse.json({ error: "Evento não encontrado." }, { status: 404, headers });
-  if (event.status === "CLOSED" || event.status === "ARCHIVED") {
-    return NextResponse.json({ error: "Não é possível adicionar prêmios a um evento encerrado ou arquivado." }, { status: 409, headers });
-  }
-
   try {
     const prize = await authPrisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
+      const event = await tx.event.findUnique({ where: { id: eventId }, select: { id: true, status: true } });
+      if (!event) throw new Error("EVENT_NOT_FOUND");
+      if (event.status === "CLOSED" || event.status === "ARCHIVED") throw new Error("EVENT_CLOSED");
       const created = await tx.eventPrize.create({
         data: {
           eventId,
@@ -124,7 +122,9 @@ export async function POST(request: NextRequest, context: Context) {
       return created;
     });
     return NextResponse.json({ prize }, { status: 201, headers });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === "EVENT_NOT_FOUND") return NextResponse.json({ error: "Evento não encontrado." }, { status: 404, headers });
+    if (error instanceof Error && error.message === "EVENT_CLOSED") return NextResponse.json({ error: "Não é possível adicionar prêmios a um evento encerrado ou arquivado." }, { status: 409, headers });
     return NextResponse.json({ error: "Não foi possível cadastrar o prêmio e sua fila." }, { status: 500, headers });
   }
 }
