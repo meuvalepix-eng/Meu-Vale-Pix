@@ -168,7 +168,8 @@ export function AdminEventManager() {
     event.preventDefault(); if (!selectedEvent) return;
     setError(""); setNotice(""); setSaving(true);
     try {
-      const body = await send(`/api/admin/events/${selectedEvent.id}/prizes`, "POST", prizePayload(createPrize));
+      const { status: _status, ...payload } = prizePayload(createPrize);
+      const body = await send(`/api/admin/events/${selectedEvent.id}/prizes`, "POST", payload);
       setCreatePrize(emptyPrize); setSelectedPrizeId(body.prize.id);
       setNotice("Prêmio e fila independente criados."); await load(); setSelectedPrizeId(body.prize.id);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao cadastrar prêmio."); }
