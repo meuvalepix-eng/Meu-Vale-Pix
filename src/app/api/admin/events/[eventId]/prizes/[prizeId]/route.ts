@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
+import { eventsPrisma } from "@/lib/events/prisma";
+import { getEventSessionUser, EVENTS_EVENTS_SESSION_COOKIE } from "@/lib/events/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,7 +9,7 @@ const headers = { "Cache-Control": "no-store, private" };
 type Context = { params: Promise<{ eventId: string; prizeId: string }> };
 
 async function requireAdmin(request: NextRequest) {
-  const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
+  const user = await getEventSessionUser(request.cookies.get(EVENTS_SESSION_COOKIE)?.value);
   if (!user) return { response: NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers }) };
   if (user.role !== "ADMIN" || user.mustChangePassword) return { response: NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers }) };
   return { user };
@@ -51,7 +52,7 @@ export async function PATCH(request: NextRequest, context: Context) {
   if (!parsed.success) return NextResponse.json({ error: "Dados de edição do prêmio inválidos." }, { status: 400, headers });
 
   try {
-    const prize = await authPrisma.$transaction(async (tx) => {
+    const prize = await eventsPrisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "EventQueue" WHERE "eventId" = ${eventId} AND "prizeId" = ${prizeId} FOR UPDATE`;
       const previous = await tx.eventPrize.findFirst({
         where: { id: prizeId, eventId },
@@ -120,7 +121,7 @@ export async function PATCH(request: NextRequest, context: Context) {
         },
       });
 
-      await tx.auditEvent.create({
+      await tx.eventAuditEvent.create({
         data: {
           actorId: auth.user.id,
           action: "EVENT_PRIZE_UPDATED",
