@@ -504,6 +504,7 @@ A plataforma de eventos deve funcionar como aplicação/domínio independente de
 - As migrations próprias ficam em `prisma/events/migrations`; nunca aplicar migrations de eventos no banco legado.
 - O cliente gerado é separado em `src/generated/events-prisma` e é acessado por `src/lib/events/prisma.ts`.
 - A identidade usa `EventUser`, `EventSession`, `EventLoginAttemptBucket` e `EventAuditEvent`. Nenhuma relação de evento aponta para o modelo legado `User`.
+- A derivação e verificação de senhas da plataforma ficam em `src/lib/events/password.ts`, com testes próprios; não importam o módulo de autenticação legado.
 - O schema `prisma/schema.prisma` e a pasta `prisma/migrations` continuam pertencendo exclusivamente ao sistema legado. Não adicionar entidades de eventos nesses caminhos.
 - O banco de eventos deve ser criado como banco PostgreSQL independente e vazio, com suas próprias migrations, sem cópia de usuários, sessões, compras, cupons ou histórico legado. O CI cria `apc_events_test` separado de `meuvalepix_test` para comprovar essa separação.
 
@@ -522,6 +523,6 @@ A plataforma de eventos deve funcionar como aplicação/domínio independente de
 - O schema, a configuração de datasource, a migration inicial, o cliente Prisma, a sessão e as rotas/páginas de acesso independente foram adicionados à branch. As relações compostas de fila, prêmio e grupo foram alinhadas para impedir vínculos cruzados entre eventos.
 - As APIs de eventos e o serviço de filas passam a usar `eventsPrisma` e a identidade `EventUser`.
 - O workflow de qualidade foi ampliado para validar/gerar o cliente isolado, aplicar as migrations de eventos no schema PostgreSQL separado e executar o teste de integração da fila contra esse banco.
-- Antes de considerar esta separação concluída, é obrigatório obter execução verde desse workflow e revisar o SQL gerado/aplicado contra o schema isolado.
+- Antes de considerar esta separação concluída, é obrigatório obter execução verde desse workflow e revisar o SQL gerado/aplicado contra o schema isolado. As execuções observadas até agora falham antes de atribuir runner aos jobs (runner_id 0 e nenhum step registrado); isso impede validar o código e precisa ser resolvido no ambiente do GitHub Actions.
 - Não configurar nem executar migrations em produção nesta etapa. Não fazer merge ou deploy sem autorização expressa.
 - A modalidade paga continua desabilitada operacionalmente até checkout, consulta canônica ao Asaas, webhook idempotente, distribuição financeira e emissão de cupom transacional estarem implementados e testados.
