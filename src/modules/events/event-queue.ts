@@ -205,11 +205,15 @@ async function issueEligibleCoupon(input: {
     }
 
     if (input.origin === "FREE") {
+      if (queue.event.mode === "FREE" && queue.participationMode !== "FREE_ONLY") {
+        throw new Error("EVENT_FREE_MODE_CONFIGURATION_INVALID");
+      }
       if (!["FREE_ONLY", "PAID_AND_FREE"].includes(queue.participationMode)) {
         throw new Error("EVENT_FREE_PARTICIPATION_NOT_ALLOWED");
       }
       if (input.paymentReference || input.paidPriceCents != null) throw new Error("EVENT_FREE_PAYMENT_DATA_INVALID");
     } else {
+      if (queue.event.mode === "FREE") throw new Error("EVENT_FREE_MODE_NO_PAYMENT");
       if (!["PAID_ONLY", "PAID_AND_FREE"].includes(queue.participationMode)
         || !input.paymentReference || input.paidPriceCents !== queue.paidPriceCents) {
         throw new Error("EVENT_PAID_PARTICIPATION_NOT_CONFIRMED");
