@@ -366,3 +366,51 @@ Nenhuma migration foi aplicada em produção, nenhum merge na `main` foi feito e
 - Build de depuração Android: aprovado.
 - Lint: falhou por três erros react-hooks/set-state-in-effect, em dois efeitos de admin-event-manager.tsx e um efeito em event-operator-workspace.tsx. Há também avisos de lint menores.
 - Por causa da falha no lint, as etapas seguintes de migration limpa, testes PostgreSQL de integração e build web foram ignoradas. Portanto, essas validações ainda não estão concluídas.
+
+
+## Controle de recebimentos em dinheiro, impressão de cupons e acerto do evento
+
+### Modalidades de recebimento
+
+Cada participação paga de evento deverá aceitar duas modalidades distintas:
+
+- **PIX (Asaas):** cobrança criada pela conta Asaas da plataforma. O cupom pago só se torna elegível após confirmação canônica do recebimento pelo Asaas, por webhook ou consulta direta, usando o mesmo serviço idempotente.
+- **Dinheiro:** o operador registra que recebeu o valor em espécie na maquininha. A confirmação desse registro cria a participação/cupom elegível na mesma operação transacional que registra a venda em dinheiro e seu lançamento de caixa. Não criar cobrança Asaas para uma venda em dinheiro.
+
+A modalidade de recebimento deve ser imutável após a confirmação. Uma venda não pode ser contada simultaneamente como PIX e dinheiro. Requisições repetidas devem ser idempotentes.
+
+### Cupom e impressão
+
+Após emissão/confirmacão da participação, a tela da maquininha deverá apresentar o cupom e disponibilizar a ação **Imprimir cupom**. O comprovante deve conter, no mínimo, identificação do evento, prêmio/sorteio, código público da participação, QR Code que consulta o cupom e modalidade de recebimento. A reimpressão deve reutilizar o mesmo cupom e código, nunca gerar uma nova participação. O fluxo deverá usar a ponte de impressão térmica já existente no APK, após auditoria da integração atual.
+
+### Caixa em dinheiro por maquininha e por evento
+
+Cada venda em dinheiro deve gerar um lançamento imutável de caixa vinculado a evento, prêmio/fila, cupom, usuário operador, identificação estável da maquininha e valor recebido em centavos. O sistema deve apresentar:
+
+- total em dinheiro recebido por maquininha;
+- quantidade de cupons pagos em dinheiro por maquininha;
+- total em dinheiro recebido por evento;
+- quantidade e total de participações pagas por PIX, separadamente;
+- valores já entregues/prestados contas, valores pendentes e diferenças de caixa.
+
+A soma dos lançamentos de dinheiro por maquininha deve reconciliar com o total do evento. O fechamento/entrega de caixa deve ser registrado como operação própria, com usuário responsável, horário, valor esperado, valor efetivamente entregue e eventual diferença justificada. Não alterar ou apagar vendas originais para corrigir diferenças; usar lançamentos compensatórios auditáveis.
+
+A comissão de 25% do evento e a comissão de 25% da plataforma são distribuição econômica da arrecadação paga, não são o caixa físico recebido pelos operadores. Os 50% do prêmio, 25% do evento e 25% da plataforma continuam calculados sobre pagamentos efetivamente confirmados, com os valores em dinheiro reconhecidos quando o operador confirma o recebimento físico e os valores PIX reconhecidos na confirmação do Asaas. A liquidação do caixa em espécie não pode ser confundida com pagamento da comissão do organizador.
+
+### Acerto e pagamento do organizador do evento
+
+A comissão de 25% destinada ao organizador será acumulada no financeiro do evento como **valor a pagar**. Não haverá saque pelo operador na maquininha nem exigência de chave Pix cadastrada no sistema. O Administrador Geral terá visão de arrecadação, comissão do evento, pagamentos já realizados e saldo pendente. Após pagar o organizador por fora da plataforma — em mãos ou por transferência Pix para a chave informada pelo próprio organizador — o administrador registra a baixa com valor, data, responsável, método (DINHEIRO ou PIX EXTERNO) e comprovante/observação opcional. A baixa deve ser auditável, idempotente e não poderá exceder o saldo pendente sem uma justificativa de ajuste autorizada.
+
+O botão de baixa registra que o pagamento ocorreu; ele não executa transferência pelo Asaas nem movimenta dinheiro automaticamente.
+
+### Regras de segurança e integridade
+
+- Dinheiro em espécie só é reconhecido após ação autenticada e explícita do operador; não pode ser confirmado por webhook.
+- PIX só é reconhecido após confirmação do Asaas; a tela do participante ou operador não pode declarar PIX pago com base apenas em retorno visual do QR Code.
+- O cupom, o lançamento financeiro e a atualização da fila devem ser atômicos para dinheiro; para PIX, a confirmação do pagamento, lançamento financeiro, cupom e eventual sorteio devem compartilhar a transação idempotente já especificada.
+- Cada maquininha precisa ter identificador estável por instalação para separar o caixa, mesmo que o mesmo usuário de evento opere em várias maquininhas. A identidade da maquininha não substitui autenticação do usuário.
+- Todas as operações de caixa, reimpressão, prestação de contas, diferenças e baixas do organizador devem gerar trilha de auditoria.
+
+### Decisão ainda necessária sobre identificação do funcionário
+
+A regra anterior permitia que um único login de operador fosse compartilhado por várias maquininhas e dispensava o cadastro individual de aparelhos. A nova prestação de contas exige identificar cada maquininha e saber qual funcionário responde pelo dinheiro nela recebido. Portanto, antes de fechar a implementação, é necessário definir se cada funcionário terá login próprio (recomendado para atribuição pessoal) ou se o sistema identificará somente a maquininha, sem atribuição pessoal confiável. O identificador técnico por instalação pode ser criado automaticamente pelo APK, sem exigir cadastro manual do aparelho, mas não identifica por si só o funcionário que está usando a maquininha.
