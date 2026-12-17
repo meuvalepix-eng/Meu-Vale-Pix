@@ -73,7 +73,9 @@ export function AdminEventManager() {
 
   useEffect(() => {
     if (!selectedEvent) { // eslint-disable-line react-hooks/set-state-in-effect
-      setEditEvent(emptyEvent); setSelectedPrizeId(""); return;
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setEditEvent(emptyEvent);
+      setSelectedPrizeId(""); return;
     }
     setEditEvent({
       name: selectedEvent.name, description: selectedEvent.description ?? "",
@@ -86,6 +88,7 @@ export function AdminEventManager() {
 
   useEffect(() => {
     if (!selectedPrize) { // eslint-disable-line react-hooks/set-state-in-effect
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setEditPrize(emptyPrize); return;
     }
     setEditPrize({
