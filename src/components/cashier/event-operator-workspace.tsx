@@ -36,10 +36,10 @@ export function EventOperatorWorkspace() {
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   const selectedEvent = events.find((event) => event.id === selectedEventId) ?? null;
-  const selectedPrize = selectedEvent?.prizes.find((prize) => prize.id === selectedPrizeId) ?? null;
-  useEffect(() => {
-    setSelectedPrizeId((current) => selectedEvent?.prizes.some((prize) => prize.id === current) ? current : selectedEvent?.prizes[0]?.id ?? "");
-  }, [selectedEvent]);
+  const effectiveSelectedPrizeId = selectedEvent?.prizes.some((prize) => prize.id === selectedPrizeId)
+    ? selectedPrizeId
+    : selectedEvent?.prizes[0]?.id ?? "";
+  const selectedPrize = selectedEvent?.prizes.find((prize) => prize.id === effectiveSelectedPrizeId) ?? null;
 
 
   async function issueFreeParticipation() {
@@ -81,7 +81,7 @@ export function EventOperatorWorkspace() {
               {selectedEvent.prizes.length === 0 ? <p>Este evento ainda não possui prêmios ativos.</p> : (
                 <>
                   <label>Prêmio / sorteio
-                    <select value={selectedPrizeId} onChange={(event) => setSelectedPrizeId(event.target.value)}>
+                    <select value={effectiveSelectedPrizeId} onChange={(event) => setSelectedPrizeId(event.target.value)}>
                       {selectedEvent.prizes.map((prize) => <option key={prize.id} value={prize.id}>{prize.name}</option>)}
                     </select>
                   </label>
