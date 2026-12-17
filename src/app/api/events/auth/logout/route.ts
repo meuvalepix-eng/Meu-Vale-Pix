@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
     httpOnly: true,
     secure: request.nextUrl.protocol === "https:" || process.env.NODE_ENV === "production",
     sameSite: "lax",
-    path: "/events",
+    path: "/",
     expires: new Date(0),
   });
   return response;
