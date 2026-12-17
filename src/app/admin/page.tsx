@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
   const user = await requireRole("ADMIN");
-  const sharedConfigs = await authPrisma.couponDrawConfig.findMany({ orderBy: { productKey: "asc" } });
+  const sharedConfig = await authPrisma.couponDrawConfig.findUnique({ where: { id: "global" } });
 
   return (
     <AreaShell title="Administrador Geral" username={user.username} description="Gestão da plataforma Meu Vale Pix.">
@@ -30,7 +30,7 @@ export default async function AdminPage() {
           <details className="admin-accordion">
             <summary>
               <span>Eventos, prêmios e sorteios independentes</span>
-              <span className="admin-accordion-description">Criar eventos, cadastrar um operador por evento, administrar prêmios, valores e regras dos grupos.</span>
+              <span className="admin-accordion-description">Criar eventos, vincular operadores e administrar prêmios, filas e grupos.</span>
             </summary>
             <div className="admin-accordion-content">
               <AdminEventManager />
@@ -50,10 +50,10 @@ export default async function AdminPage() {
           <details className="admin-accordion">
             <summary>
               <span>Configuração dos lotes compartilhados</span>
-              <span className="admin-accordion-description">Configurar os dois grupos, preços e ativação independente.</span>
+              <span className="admin-accordion-description">Definir a quantidade de cupons e ganhadores dos lotes compartilhados.</span>
             </summary>
             <div className="admin-accordion-content">
-              <AdminSharedCouponDrawConfig initialConfigs={sharedConfigs.map((config) => ({ id: config.id, productKey: config.productKey, priceCents: config.priceCents, active: config.active, batchSize: config.batchSize, winnersPerBatch: config.winnersPerBatch, version: config.version, updatedAt: config.updatedAt.toISOString() }))} />
+              <AdminSharedCouponDrawConfig initialConfig={sharedConfig ? { batchSize: sharedConfig.batchSize, winnersPerBatch: sharedConfig.winnersPerBatch, version: sharedConfig.version, updatedAt: sharedConfig.updatedAt.toISOString() } : null} />
             </div>
           </details>
 
