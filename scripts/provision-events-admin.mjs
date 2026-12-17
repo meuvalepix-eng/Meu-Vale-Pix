@@ -14,10 +14,10 @@ async function main() {
   const databaseUrl = process.env.EVENTS_DATABASE_URL;
   if (!databaseUrl) throw new Error("EVENTS_DATABASE_URL is required.");
 
-  const [{ PrismaPg }, { PrismaClient }, { hashPassword }] = await Promise.all([
+  const [{ PrismaPg }, { PrismaClient }, { hashEventPassword }] = await Promise.all([
     import("@prisma/adapter-pg"),
     import("../src/generated/events-prisma/client.ts"),
-    import("../src/lib/auth/password.ts"),
+    import("../src/lib/events/password.ts"),
   ]);
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   try {
@@ -40,7 +40,7 @@ async function main() {
       if (initialPassword.length < 6) throw new Error("EVENTS_ADMIN_INITIAL_PASSWORD must contain at least 6 characters.");
       const existingUser = await tx.eventUser.findUnique({ where: { username }, select: { id: true } });
       if (existingUser) throw new Error("That username already exists; bootstrap will not change existing accounts.");
-      const passwordHash = await hashPassword(initialPassword);
+      const passwordHash = await hashEventPassword(initialPassword);
       const created = await tx.eventUser.create({
         data: { username, passwordHash, role: "ADMIN", status: "ACTIVE", mustChangePassword: true },
         select: { id: true, username: true },
