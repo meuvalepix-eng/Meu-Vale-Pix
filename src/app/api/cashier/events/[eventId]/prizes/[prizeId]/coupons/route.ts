@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getEventSessionUser, EVENTS_EVENTS_SESSION_COOKIE } from "@/lib/events/session";
+import { getEventSessionUser, EVENTS_SESSION_COOKIE } from "@/lib/events/session";
 import { issueFreeEventCoupon } from "@/modules/events/event-queue";
 
 export const runtime = "nodejs";
