@@ -8,6 +8,7 @@ on:
       - main
       - work/nova-plataforma-beneficios
       - work/benefits-platform-cleanup
+      - feature/multiplos-grupos-filas-independentes-2026-12
   pull_request:
     branches:
       - main
@@ -39,6 +40,7 @@ jobs:
           --health-retries 5
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/meuvalepix_test?schema=public
+      EVENTS_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/apc_events_test
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -65,6 +67,12 @@ jobs:
       - name: Generate Prisma client
         run: npm run db:generate
 
+      - name: Validate isolated events Prisma schema
+        run: npx prisma validate --config prisma/events/prisma.config.ts
+
+      - name: Generate isolated events Prisma client
+        run: npx prisma generate --config prisma/events/prisma.config.ts
+
       - name: Check TypeScript
         run: npm run typecheck
 
@@ -74,13 +82,22 @@ jobs:
       - name: Check lint
         run: npm run lint
 
+      - name: Create isolated events test database
+        env:
+          PGPASSWORD: postgres
+        run: createdb -h localhost -U postgres apc_events_test
+
       - name: Apply migrations to a clean PostgreSQL database
         run: npm run db:deploy
+
+      - name: Apply isolated events migrations to a clean PostgreSQL schema
+        run: npx prisma migrate deploy --config prisma/events/prisma.config.ts
 
       - name: Run PostgreSQL integration tests
         run: npm run test:postgres
         env:
           RUN_POSTGRES_INTEGRATION: "1"
+          EVENTS_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/apc_events_test
 
       - name: Build production application
         run: npm run build

@@ -13,9 +13,11 @@ type Props = {
   footerContent?: ReactNode;
   appMode?: boolean;
   linkHome?: boolean;
+  logoutEndpoint?: string;
+  logoutRedirectTo?: string;
 };
 
-export function AreaShell({ children, compact = false, footerContent, appMode = false, linkHome = !appMode }: Props) {
+export function AreaShell({ children, compact = false, footerContent, appMode = false, linkHome = !appMode, logoutEndpoint, logoutRedirectTo }: Props) {
   return (
     <main className={`area-page${compact ? " area-page-compact" : ""}`} data-cashier-app={appMode ? "true" : undefined}>
       <SiteHeader linkHome={linkHome} />
@@ -25,7 +27,7 @@ export function AreaShell({ children, compact = false, footerContent, appMode = 
         style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "24px 0 32px", width: "100%" }}
       >
         {footerContent}
-        <LogoutButton cashierApp={appMode} />
+        <LogoutButton cashierApp={appMode} endpoint={logoutEndpoint} redirectTo={logoutRedirectTo} />
       </footer>
     </main>
   );
