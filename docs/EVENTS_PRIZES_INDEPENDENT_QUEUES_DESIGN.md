@@ -226,6 +226,21 @@ Para participação gratuita:
 
 A consulta e o recebimento do prêmio devem preservar o fluxo Pix do Meu Vale Pix e respeitar a natureza do prêmio. Antes de habilitar prêmios não monetários, especificar o fluxo de entrega/resgate e os estados correspondentes; não presumir que um item físico possa ser transferido por Pix sem regra explícita.
 
+
+### Decisão financeira aprovada para eventos com participação paga
+
+A decisão do responsável pelo produto é:
+
+- As transações financeiras das participações pagas serão realizadas pela conta da plataforma no Asaas.
+- Sobre cada arrecadação efetivamente recebida e confirmada pelo Asaas, a distribuição econômica será: **50% para o prêmio**, **25% para o evento** e **25% para a plataforma**.
+- A participação paga só será criada como cupom elegível após a confirmação canônica do pagamento pelo Asaas, usando o fluxo comum de webhook e consulta direta já especificado.
+- Os três componentes da distribuição devem ser registrados separadamente, em centavos, com vínculo ao pagamento, compra, evento, prêmio e participação correspondentes. Relatórios devem permitir conciliação por pagamento e consolidação por evento/período.
+- A cobrança consolidada de StoreBilling continua separada e não participa dessa divisão.
+- Taxas cobradas pelo Asaas devem ser registradas separadamente. A regra de contabilização dessas taxas (por exemplo, se serão custo da plataforma ou deduzidas de outra parcela) ainda não foi definida e não pode alterar silenciosamente os percentuais aprovados.
+- O cálculo deve fechar exatamente com o valor-base em centavos, sem perda ou criação de centavos por arredondamento. A política determinística para distribuir eventual resíduo de arredondamento deverá ser definida e testada antes da ativação financeira.
+
+A divisão de 50/25/25 está aprovada. Não usar percentuais antigos ou propostas anteriores de distribuição para eventos.
+
 ## 12. Pausa, encerramento, arquivo e reutilização
 
 - `ACTIVE`: aceita novas participações conforme estado da fila/prêmio.
@@ -341,3 +356,13 @@ Ainda não habilitado:
 - validação completa de TypeScript, testes, lint, migrations, testes PostgreSQL e build após as últimas correções. A última execução completa observada parou no TypeScript por referência incorreta ao relacionamento do operador; a referência foi corrigida, mas o resultado de uma nova execução ainda não foi confirmado.
 
 Nenhuma migration foi aplicada em produção, nenhum merge na `main` foi feito e nenhum APK foi publicado.
+
+
+### CI — execução 1100 (commit 0241e983d6b1a88ed70a4bf67c9b16ebf6c0b2c5)
+
+- Prisma validate/generate: aprovado.
+- TypeScript: aprovado.
+- Testes unitários e de rotas: 123 aprovados, 19 ignorados; 23 arquivos aprovados e 4 ignorados.
+- Build de depuração Android: aprovado.
+- Lint: falhou por três erros react-hooks/set-state-in-effect, em dois efeitos de admin-event-manager.tsx e um efeito em event-operator-workspace.tsx. Há também avisos de lint menores.
+- Por causa da falha no lint, as etapas seguintes de migration limpa, testes PostgreSQL de integração e build web foram ignoradas. Portanto, essas validações ainda não estão concluídas.
