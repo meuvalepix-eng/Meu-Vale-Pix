@@ -467,3 +467,12 @@ O evento deverá possuir uma modalidade operacional definida na criação/config
 - Alterar modalidade do evento depois de existirem participações deve exigir regra administrativa explícita, auditoria e proteção contra mudança retroativa. O padrão recomendado é congelar a modalidade depois da primeira participação confirmada.
 - A obrigatoriedade do prêmio cadastrado deve ser validada antes da ativação do prêmio e novamente no servidor nas operações de emissão.
 
+
+
+## 20. Ativação segura do evento
+
+- O Administrador Geral cria todo evento inicialmente em estado PAUSED, independentemente de ser pago ou gratuito.
+- O evento só poderá ser ativado depois de existir pelo menos um usuário/maquininha vinculado e ativo e pelo menos um prêmio ativo com sua fila configurada.
+- O sistema valida esses requisitos no servidor dentro da transação de alteração do status. Não basta ocultar ou desabilitar o botão na interface.
+- Ao ativar o evento, as filas pausadas por causa do evento também são reativadas de acordo com as regras de status existentes.
+- Isso impede que um evento comece a receber participações sem responsável operacional e sem prêmio cadastrado.
