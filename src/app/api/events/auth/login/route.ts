@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
 
   const user = await eventsPrisma.eventUser.findUnique({
     where: { username },
-    select: { id: true, passwordHash: true, status: true, role: true },
+    select: { id: true, passwordHash: true, status: true, role: true, mustChangePassword: true },
   });
   const validPassword = await verifyPassword(parsed.data.password, user?.passwordHash ?? "");
   if (!user || user.status !== "ACTIVE" || !validPassword) {
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
 
   await clearEventLoginFailures(eventsPrisma, username);
   const { token, expiresAt } = await createEventSession(user.id);
-  const response = NextResponse.json({ authenticated: true, role: user.role, mustChangePassword: (await eventsPrisma.eventUser.findUnique({ where: { id: user.id }, select: { mustChangePassword: true } }))?.mustChangePassword ?? false }, { headers });
+  const response = NextResponse.json({ authenticated: true, role: user.role, mustChangePassword: user.mustChangePassword }, { headers });
   response.cookies.set(EVENTS_SESSION_COOKIE, token, {
     httpOnly: true,
     secure: request.nextUrl.protocol === "https:" || process.env.NODE_ENV === "production",
