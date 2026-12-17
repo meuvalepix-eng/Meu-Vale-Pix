@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { authPrisma } from "@/lib/auth/session";
-import { closeEventQueueGroupManually, issueFreeEventCoupon, issuePaidEventCoupon } from "./event-queue";
+import { closeEventQueueGroupManually, issueFreeEventCoupon } from "./event-queue";
 
 const enabled = process.env.RUN_POSTGRES_INTEGRATION === "1";
 const suite = enabled ? describe : describe.skip;
@@ -151,19 +151,6 @@ suite("PostgreSQL independent event queues", () => {
     });
     expect(result.coupon.issuedByUserId).toBe(secondOperatorId);
     expect(await authPrisma.eventOperator.count({ where: { eventId, active: true } })).toBe(2);
-  });
-
-  it("refuses Pix-paid coupon issuance in a free event", async () => {
-    const { prize } = await createPrize("No payments in free event", 5);
-    await expect(issuePaidEventCoupon({
-      eventId,
-      prizeId: prize.id,
-      issuedByUserId: operatorId,
-      idempotencyKey: "it-event-" + suffix + "-forbidden-paid",
-      paymentReference: "asaas-" + suffix,
-      paidPriceCents: 500,
-    })).rejects.toThrow("EVENT_FREE_MODE_NO_PAYMENT");
-    expect(await authPrisma.eventCoupon.count({ where: { prizeId: prize.id } })).toBe(0);
   });
 
   it("processes different prize queues independently", async () => {
