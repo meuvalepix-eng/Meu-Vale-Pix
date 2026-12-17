@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
   }
   await eventsPrisma.eventUser.update({
     where: { id: user.id },
-    data: { passwordHash: await hashPassword(parsed.data.newPassword), mustChangePassword: false },
+    data: { passwordHash: await hashEventPassword(parsed.data.newPassword), mustChangePassword: false },
   });
   return NextResponse.json({ changed: true, role: user.role }, { headers });
 }
