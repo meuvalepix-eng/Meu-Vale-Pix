@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
+import { getEventSessionUser, EVENTS_EVENTS_SESSION_COOKIE } from "@/lib/events/session";
 import { closeEventQueueGroupManually } from "@/modules/events/event-queue";
 
 export const runtime = "nodejs";
@@ -19,7 +19,7 @@ function validOrigin(request: NextRequest) {
 
 export async function POST(request: NextRequest, context: Context) {
   if (!validOrigin(request)) return NextResponse.json({ error: "Requisição inválida." }, { status: 403, headers });
-  const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
+  const user = await getEventSessionUser(request.cookies.get(EVENTS_SESSION_COOKIE)?.value);
   if (!user) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
   if (user.role !== "ADMIN" || user.mustChangePassword) return NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers });
 
