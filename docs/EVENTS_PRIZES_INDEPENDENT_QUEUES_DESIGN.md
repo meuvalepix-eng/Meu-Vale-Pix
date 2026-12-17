@@ -1,8 +1,8 @@
-# Módulo de eventos, prêmios e filas independentes — Meu Vale Pix
+# Plataforma independente de eventos, prêmios e filas
 
-Status: implementação incremental em andamento; núcleo de eventos, prêmios, filas independentes, emissão gratuita e sorteios automático/manual já implementados na branch. Integração de participação paga e impressão específica do módulo ainda pendentes.  
-Branch exclusiva: `feature/multiplos-grupos-filas-independentes-2026-12`  
-Escopo: somente Meu Vale Pix. Não inclui a unificação com Meu Vale Compras.
+Status: implementação incremental em andamento. A plataforma de eventos possui domínio, identidade e banco próprios em construção; checkout pago, confirmação canônica, ledger de dinheiro e impressão específica continuam pendentes.  
+Branch: `feature/multiplos-grupos-filas-independentes-2026-12`  
+A plataforma inicia com banco vazio e primeiro Administrador Geral próprio. Não importa usuários, histórico ou dados do sistema legado.
 
 ## 1. Decisão funcional
 
@@ -491,3 +491,37 @@ O evento nasce PAUSED. O Administrador Geral só pode ativá-lo depois de cadast
 - Taxas do Asaas não são deduzidas silenciosamente das parcelas. O tratamento/absorvedor da taxa permanece pendente de decisão específica e deverá ser registrado separadamente.
 - A comissão do organizador continua sendo liquidada fora do fluxo automático do Asaas e baixada pelo Administrador Geral somente após pagamento real.
 - Esta etapa cria somente o modelo e a migration. Ainda não existe endpoint de checkout, emissão de QR de evento, confirmação por webhook/consulta, venda em dinheiro ou liquidação automática. Não simular confirmação nem habilitar evento pago em produção.
+
+
+## 22. Isolamento obrigatório da plataforma de eventos
+
+A plataforma de eventos deve funcionar como aplicação/domínio independente dentro do repositório, sem compartilhar o banco, as tabelas de usuários, sessões ou autenticação do sistema legado.
+
+### Banco e schema
+
+- O schema Prisma independente fica em `prisma/events/schema.prisma`.
+- A configuração própria fica em `prisma/events/prisma.config.ts` e usa exclusivamente `EVENTS_DATABASE_URL`.
+- As migrations próprias ficam em `prisma/events/migrations`; nunca aplicar migrations de eventos no banco legado.
+- O cliente gerado é separado em `src/generated/events-prisma` e é acessado por `src/lib/events/prisma.ts`.
+- A identidade usa `EventUser`, `EventSession`, `EventLoginAttemptBucket` e `EventAuditEvent`. Nenhuma relação de evento aponta para o modelo legado `User`.
+- O schema `prisma/schema.prisma` e a pasta `prisma/migrations` continuam pertencendo exclusivamente ao sistema legado. Não adicionar entidades de eventos nesses caminhos.
+- O banco de eventos deve ser criado vazio, com suas próprias migrations, sem cópia de usuários, sessões, compras, cupons ou histórico legado.
+
+### Acesso e identidade
+
+- O primeiro Administrador Geral é criado exclusivamente no banco de eventos pelo comando `npm run events:admin:provision`.
+- O provisionamento exige `EVENTS_DATABASE_URL`, `EVENTS_ADMIN_USERNAME`, `EVENTS_ADMIN_INITIAL_PASSWORD` e confirmação explícita `CONFIRM_EVENTS_ADMIN_PROVISIONING=CREATE_FIRST_EVENTS_ADMIN`.
+- O comando é idempotente: se já existir Administrador Geral, não altera nem redefine nenhuma conta.
+- O primeiro acesso exige troca da senha inicial.
+- O login, sessão, limitação de tentativas e logout da plataforma usam serviços e cookie próprios, sem reutilizar a sessão do sistema antigo.
+- As telas da nova plataforma ficam em `/events/login`, `/events/admin` e `/events/operator`. O acesso antigo em `/admin`, `/cashier` e `/login` permanece separado.
+- Operadores são registros `EventUser` com papel `OPERATOR`, credenciais individuais e vínculos explícitos por evento. Não há vínculo com hardware físico.
+
+### Estado da implementação e bloqueios
+
+- O schema, a configuração de datasource, a migration inicial, o cliente Prisma, a sessão e as rotas/páginas de acesso independente foram adicionados à branch.
+- As APIs de eventos e o serviço de filas passam a usar `eventsPrisma` e a identidade `EventUser`.
+- O workflow de qualidade foi ampliado para validar/gerar o cliente isolado, aplicar as migrations de eventos no schema PostgreSQL separado e executar o teste de integração da fila contra esse banco.
+- Antes de considerar esta separação concluída, é obrigatório obter execução verde desse workflow e revisar o SQL gerado/aplicado contra o schema isolado.
+- Não configurar nem executar migrations em produção nesta etapa. Não fazer merge ou deploy sem autorização expressa.
+- A modalidade paga continua desabilitada operacionalmente até checkout, consulta canônica ao Asaas, webhook idempotente, distribuição financeira e emissão de cupom transacional estarem implementados e testados.
