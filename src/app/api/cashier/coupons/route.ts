@@ -10,7 +10,6 @@ const headers = { "Cache-Control": "no-store, private" };
 const schema = z.object({
   idempotencyKey: z.string().trim().min(16).max(200),
   purchaseAmountCents: z.number().int().safe().min(1).max(2_147_483_647),
-  productKey: z.enum(["PRODUCT_A", "PRODUCT_B"]),
 }).strict();
 
 function validOrigin(request: NextRequest) {
@@ -24,32 +23,6 @@ function validOrigin(request: NextRequest) {
   } catch {
     return false;
   }
-}
-
-
-export async function GET(request: NextRequest) {
-  const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
-  if (!user) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
-  if (user.role !== "CASHIER" || user.mustChangePassword || !user.storeId) return NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers });
-  const configs = await authPrisma.couponDrawConfig.findMany({
-    where: { active: true }, orderBy: { productKey: "asc" },
-    select: { productKey: true, priceCents: true, batchSize: true, winnersPerBatch: true },
-  });
-  const products = await Promise.all(configs.map(async (config) => {
-    const queueId = config.productKey === "PRODUCT_A" ? "global" : "product-b";
-    const queue = await authPrisma.couponQueueState.findUnique({ where: { id: queueId }, select: { currentBatchId: true } });
-    const batch = queue?.currentBatchId
-      ? await authPrisma.couponBatch.findUnique({ where: { id: queue.currentBatchId }, select: { status: true, priceCents: true, batchSize: true, winnersPerBatch: true } })
-      : null;
-    const current = batch?.status === "OPEN" ? batch : null;
-    return {
-      productKey: config.productKey,
-      priceCents: current?.priceCents ?? config.priceCents,
-      batchSize: current?.batchSize ?? config.batchSize,
-      winnersPerBatch: current?.winnersPerBatch ?? config.winnersPerBatch,
-    };
-  }));
-  return NextResponse.json({ products }, { headers });
 }
 
 export async function POST(request: NextRequest) {
@@ -76,7 +49,6 @@ export async function POST(request: NextRequest) {
       issuedById: user.id,
       idempotencyKey: parsed.data.idempotencyKey,
       purchaseAmountCents: parsed.data.purchaseAmountCents,
-      productKey: parsed.data.productKey,
     });
     const store = await authPrisma.store.findUnique({
       where: { id: result.coupon.storeId },
@@ -106,8 +78,6 @@ export async function POST(request: NextRequest) {
     if (code === "COUPON_STORE_INACTIVE") return NextResponse.json({ error: "A loja está inativa." }, { status: 403, headers });
     if (code === "COUPON_PURCHASE_BELOW_MINIMUM") return NextResponse.json({ error: "O valor mínimo para participar é R$ 1,00." }, { status: 422, headers });
     if (code === "COUPON_STORE_COMMISSION_NOT_CONFIGURED") return NextResponse.json({ error: "A comissão desta loja ainda não foi configurada pelo Administrador Geral." }, { status: 503, headers });
-    if (code === "COUPON_PRODUCT_CONFIG_CHANGED") return NextResponse.json({ error: "O preço desta modalidade foi alterado. Atualize a tela e tente novamente." }, { status: 409, headers });
-    if (code === "COUPON_PRODUCT_INACTIVE") return NextResponse.json({ error: "Esta modalidade está desativada pelo Administrador Geral." }, { status: 409, headers });
     if (code === "COUPON_SHARED_DRAW_CONFIG_UNAVAILABLE") return NextResponse.json({ error: "A fila compartilhada ainda não foi configurada pelo Administrador Geral. Solicite a definição do tamanho do lote e da quantidade de ganhadores." }, { status: 503, headers });
     if (code === "COUPON_BATCH_PRIZE_POOL_INSUFFICIENT") return NextResponse.json({ error: "As comissões registradas neste lote ainda não formam um prêmio mínimo de R$ 0,01 para cada ganhador e para a banca. A emissão foi preservada sem fechar o lote; solicite revisão do Administrador Geral." }, { status: 409, headers });
     if (code === "COUPON_STORE_BILLING_LIMIT_REACHED") return NextResponse.json({ error: "A loja atingiu o limite de cupons ainda não quitados. Gere e pague a cobrança Pix para liberar novas emissões." }, { status: 409, headers });
