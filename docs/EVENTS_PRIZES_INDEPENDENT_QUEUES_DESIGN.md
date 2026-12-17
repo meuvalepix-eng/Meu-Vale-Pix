@@ -307,7 +307,7 @@ Mesmo assim:
 
 1. **Pagamentos de participação:** o atual `issueCoupon` emite diretamente e calcula cobrança/taxa devida pela loja. Não é prova de pagamento individual do participante. A modalidade paga exige integração financeira específica, após mapear serviços e webhooks reais.
 2. **Prêmios não monetários:** fogão, geladeira e televisão exigem regra explícita de entrega/resgate. O fluxo Pix atual cobre prêmios monetários e não deve ser presumido como suficiente para bens físicos.
-3. **Sessões simultâneas do usuário do evento:** confirmar que a autenticação CASHIER permite o mesmo usuário operar simultaneamente em várias maquininhas, sem impor sessão única por aparelho. A autorização deve ser pelo usuário e seu vínculo ao evento; não será criada identidade de maquininha física.
+3. **Identidade da maquininha lógica:** cada maquininha terá usuário próprio. Confirmar que a autenticação CASHIER permite vários usuários distintos vinculados ao mesmo evento; não será criada identidade de maquininha física.
 4. **Sequência global:** definir e impor no banco a geração global única/contínua dos códigos públicos, mantendo a numeração de grupos por fila.
 5. **Concorrência:** o lock atual da fila de produto é um ponto de partida, mas deverá ser substituído/estendido para locks por queueId, sem lock global.
 6. **Fila geral:** o serviço atual e os modelos atuais estão acoplados aos dois produtos fixos. A transição deve preservar comportamento, regras financeiras e histórico da fila geral.
@@ -385,7 +385,7 @@ Após emissão/confirmacão da participação, a tela da maquininha deverá apre
 
 ### Caixa em dinheiro por maquininha e por evento
 
-Cada venda em dinheiro deve gerar um lançamento imutável de caixa vinculado a evento, prêmio/fila, cupom, usuário operador, identificação estável da maquininha e valor recebido em centavos. O sistema deve apresentar:
+Cada venda em dinheiro deve gerar um lançamento imutável de caixa vinculado a evento, prêmio/fila, cupom, usuário operador/maquininha lógica e valor recebido em centavos. Não registrar nem exigir identificador do aparelho físico. O sistema deve apresentar:
 
 - total em dinheiro recebido por maquininha;
 - quantidade de cupons pagos em dinheiro por maquininha;
