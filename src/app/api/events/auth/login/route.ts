@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { verifyPassword } from "@/lib/auth/password";
+import { verifyEventPassword } from "@/lib/events/password";
 import { eventsPrisma } from "@/lib/events/prisma";
 import { createEventSession, EVENTS_SESSION_COOKIE } from "@/lib/events/session";
 import { clearEventLoginFailures, getEventLoginBlock, recordEventLoginFailure } from "@/lib/events/login-rate-limit";
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
     where: { username },
     select: { id: true, passwordHash: true, status: true, role: true, mustChangePassword: true },
   });
-  const validPassword = await verifyPassword(parsed.data.password, user?.passwordHash ?? "");
+  const validPassword = await verifyEventPassword(parsed.data.password, user?.passwordHash ?? "");
   if (!user || user.status !== "ACTIVE" || !validPassword) {
     const failure = await recordEventLoginFailure(eventsPrisma, username);
     if (failure.blocked) {
