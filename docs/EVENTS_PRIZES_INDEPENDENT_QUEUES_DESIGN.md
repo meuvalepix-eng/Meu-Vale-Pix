@@ -471,7 +471,7 @@ O evento deverá possuir uma modalidade operacional definida na criação/config
 
 ## 20. Ativação segura do evento
 
-- O Administrador Geral cria todo evento inicialmente em estado PAUSED, independentemente de ser pago ou gratuito.
+- O Administrador Geral cria todo evento inicialmente em estado PAUSED, independentemente de ser pago ou gratuito. O padrão também é definido como PAUSED no schema e na migration do banco, inclusive para criações que não passem pela API administrativa.
 - O evento só poderá ser ativado depois de existir pelo menos um usuário/maquininha vinculado e ativo e pelo menos um prêmio ativo com sua fila configurada.
 - O sistema valida esses requisitos no servidor dentro da transação de alteração do status. Não basta ocultar ou desabilitar o botão na interface.
 - Ao ativar o evento, as filas pausadas por causa do evento também são reativadas de acordo com as regras de status existentes.
