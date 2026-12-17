@@ -15,7 +15,7 @@ CREATE TABLE "Event" (
   "description" TEXT,
   "startsAt" TIMESTAMP(3),
   "endsAt" TIMESTAMP(3),
-  "status" "EventStatus" NOT NULL DEFAULT 'ACTIVE',
+  "status" "EventStatus" NOT NULL DEFAULT 'PAUSED',
   "mode" "EventMode" NOT NULL DEFAULT 'FREE',
   "createdById" TEXT NOT NULL,
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
