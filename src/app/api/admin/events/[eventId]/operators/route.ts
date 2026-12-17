@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { hashPassword } from "@/lib/auth/password";
+import { hashEventPassword } from "@/lib/events/password";
 import { eventsPrisma } from "@/lib/events/prisma";
 import { getEventSessionUser, EVENTS_SESSION_COOKIE } from "@/lib/events/session";
 
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest, context: Context) {
   if (!parsed.success) return NextResponse.json({ error: "Informe nome, login e senha válidos para a maquininha." }, { status: 400, headers });
 
   try {
-    const passwordHash = await hashPassword(parsed.data.password);
+    const passwordHash = await hashEventPassword(parsed.data.password);
     const operator = await eventsPrisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
       const event = await tx.event.findUnique({ where: { id: eventId }, select: { id: true, status: true } });
