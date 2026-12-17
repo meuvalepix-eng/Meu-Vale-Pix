@@ -19,7 +19,7 @@ Toda configuração operacional que puder variar deverá ser administrável pela
 ## 2. Usuário do evento e uso em várias maquininhas
 
 - Cada evento poderá ter vários usuários operadores, criados e vinculados pelo Administrador Geral. Cada usuário representa uma identidade operacional lógica do evento, usada para atribuir emissões, recebimentos e auditoria.
-- Cada usuário operador terá credenciais próprias e poderá utilizá-las em qualquer maquininha física, inclusive com sessões simultâneas em aparelhos diferentes. O login identifica o operador lógico, não o equipamento.
+- Cada maquininha lógica terá um usuário exclusivo, com credenciais próprias. Esse login pode ser utilizado em qualquer aparelho físico, pois não há identificação ou vínculo com o hardware; não compartilhar a mesma conta entre maquininhas lógicas distintas.
 - Não haverá cadastro, identificação, ID, inventário ou vínculo individual do aparelho físico. O sistema não precisará reconhecer o hardware: a identificação operacional e financeira será o usuário autenticado.
 - O acesso aos eventos e prêmios será autorizado pelo usuário autenticado e pelo vínculo desse usuário ao evento.
 - Cada usuário/maquininha emitirá cupons e registrará recebimentos sob sua própria identidade. O painel poderá apurar quantidade de cupons, valores em dinheiro, valores Pix e prestação de contas por usuário/maquininha lógica.
