@@ -76,7 +76,7 @@ export async function PATCH(request: NextRequest, context: Context) {
       const fundingSource = parsed.data.fundingSource ?? previous.fundingSource;
       if (previous.event.mode === "FREE" && (mode !== "FREE_ONLY" || price != null || fundingSource !== "REGISTERED")) throw new Error("EVENT_FREE_PRIZE_CONFIGURATION_INVALID");
       if (!description?.trim() || !redemptionInstructions?.trim()) throw new Error("EVENT_PRIZE_DETAILS_REQUIRED");
-      if (prizeType === "MONETARY" && (declaredValueCents == null || declaredValueCents <= 0)) throw new Error("EVENT_PRIZE_VALUE_REQUIRED");
+      if (prizeType === "MONETARY" && fundingSource === "REGISTERED" && (declaredValueCents == null || declaredValueCents <= 0)) throw new Error("EVENT_PRIZE_VALUE_REQUIRED");
 
       const ruleChanged = mode !== previous.participationMode
         || price !== previous.paidPriceCents
