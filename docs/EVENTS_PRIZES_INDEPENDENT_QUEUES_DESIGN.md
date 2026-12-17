@@ -29,7 +29,7 @@ Toda configuração operacional que puder variar deverá ser administrável pela
 - O servidor valida a sessão do usuário, o vínculo/permissão do usuário ao evento, o estado do evento/prêmio/fila e a configuração vigente em toda operação.
 - A lista de prêmios é consultada no servidor e atualizada por sincronização/polling com cache privado de curta duração ou mecanismo de atualização já suportado pela aplicação. O APK não é fonte de verdade.
 - Auditoria identifica o usuário operador e o evento, sem exigir identificação do aparelho físico.
-- A autenticação existente deve permitir que o mesmo usuário mantenha sessões em várias maquininhas, conforme a política de sessão adotada pelo projeto; não implementar bloqueio de sessão única por aparelho.
+- Cada maquininha lógica terá um usuário exclusivo; a autorização e a prestação de contas serão atribuídas ao usuário autenticado, sem identificação do hardware.
 
 ## 3. Administração geral e configurações editáveis
 
@@ -173,7 +173,7 @@ Os nomes e cardinalidades finais podem ser ajustados ao padrão do projeto, mant
 ## 9. APIs e experiência
 
 Rotas previstas (nomes indicativos; seguir padrões existentes após auditoria):
-- Administração: CRUD de eventos, prêmios e filas/configurações; cadastro/vínculo do único usuário operador de cada evento; edição de todos os parâmetros operacionais permitidos; status, histórico, auditoria e reutilização por cópia de configuração.
+- Administração: CRUD de eventos, prêmios e filas/configurações; cadastro e gestão de vários usuários operadores (um por maquininha lógica) em cada evento; edição de todos os parâmetros operacionais permitidos; status, histórico, auditoria e reutilização por cópia de configuração.
 - Maquininha: o usuário autenticado lista os eventos aos quais está vinculado, consulta os prêmios ativos, cria intenção/participação e emite/consulta cupom.
 - Administração: finalizar grupo manualmente com confirmação e chave idempotente.
 - Consulta pública: consultar cupom e resultado, sem expor dados internos/financeiros indevidos.
@@ -330,8 +330,8 @@ Implementado nesta etapa, ainda sujeito à validação integral do CI:
 - Modelos Prisma e migration aditiva para eventos, operador único por evento, prêmios, filas independentes, grupos com snapshot de regras, cupons e resultados.
 - Restrições relacionais e índices para impedir que um cupom seja associado a uma cadeia incompatível de evento/prêmio/fila/grupo; código público e chave de idempotência são únicos.
 - Conta de operador criada pelo Administrador Geral para cada evento, sem vínculo a uma loja e sem identidade de maquininha física.
-- Login do operador usa o fluxo de acesso da maquininha; o mesmo usuário pode abrir sessões independentes em vários aparelhos. Redefinir a senha pelo Administrador Geral revoga as sessões anteriores.
-- Área do Administrador Geral com criação/edição de eventos, credenciais do operador, cadastro/edição de prêmios, modalidade, preço, valor declarado, tamanho-alvo, quantidade de ganhadores e estados operacionais.
+- Cada maquininha lógica usa seu próprio login no fluxo de acesso da maquininha. Redefinir a senha pelo Administrador Geral revoga as sessões anteriores daquele usuário.
+- Área do Administrador Geral com criação/edição de eventos, cadastro e gestão de vários usuários/maquininhas por evento, cadastro/edição de prêmios, modalidade, preço, valor declarado, tamanho-alvo, quantidade de ganhadores e estados operacionais.
 - APIs administrativas com validação no servidor e auditoria das alterações. Alterações de regras são copiadas para a configuração vigente da fila e não reescrevem o snapshot de grupos existentes.
 - Catálogo de eventos/prêmios autorizado ao operador e tela inicial própria para contas de operador sem loja.
 
@@ -476,3 +476,8 @@ O evento deverá possuir uma modalidade operacional definida na criação/config
 - O sistema valida esses requisitos no servidor dentro da transação de alteração do status. Não basta ocultar ou desabilitar o botão na interface.
 - Ao ativar o evento, as filas pausadas por causa do evento também são reativadas de acordo com as regras de status existentes.
 - Isso impede que um evento comece a receber participações sem responsável operacional e sem prêmio cadastrado.
+
+
+### Regra de ativação operacional
+
+O evento nasce PAUSED. O Administrador Geral só pode ativá-lo depois de cadastrar pelo menos uma maquininha/usuário ativo e pelo menos um prêmio ativo com fila configurada. Essa validação ocorre no servidor, dentro da transação de mudança de status.
