@@ -47,7 +47,7 @@ const prizeSchema = z.object({
   if (value.participationMode === "FREE_ONLY" && value.paidPriceCents != null) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Prêmio exclusivamente gratuito não deve ter preço de participação.", path: ["paidPriceCents"] });
   }
-  if (value.prizeType === "MONETARY" && (value.declaredValueCents == null || value.declaredValueCents <= 0)) {
+  if (value.prizeType === "MONETARY" && value.fundingSource === "REGISTERED" && (value.declaredValueCents == null || value.declaredValueCents <= 0)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Informe o valor do prêmio em dinheiro.", path: ["declaredValueCents"] });
   }
   if (!value.description?.trim() || !value.redemptionInstructions?.trim()) {
