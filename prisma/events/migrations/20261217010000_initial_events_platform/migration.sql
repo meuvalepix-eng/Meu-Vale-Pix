@@ -140,7 +140,6 @@ CREATE TABLE "EventQueue" (
   "updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "EventQueue_pkey" PRIMARY KEY ("id"),
   CONSTRAINT "EventQueue_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "Event"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT "EventQueue_prizeId_fkey" FOREIGN KEY ("prizeId") REFERENCES "EventPrize"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "EventQueue_prizeId_eventId_fkey" FOREIGN KEY ("prizeId", "eventId") REFERENCES "EventPrize"("id", "eventId") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "EventQueue_id_eventId_prizeId_key" UNIQUE ("id", "eventId", "prizeId"),
   CONSTRAINT "EventQueue_values_check" CHECK (
