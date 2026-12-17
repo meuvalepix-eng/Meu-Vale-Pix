@@ -23,7 +23,7 @@ type PrizeForm = {
 };
 
 const emptyEvent: EventForm = { name: "", description: "", startsAt: "", endsAt: "", mode: "FREE" };
-const emptyPrize: PrizeForm = { name: "", description: "", imageUrl: "", prizeType: "MONETARY", fundingSource: "REGISTERED", declaredValue: "", redemptionInstructions: "", status: "ACTIVE", participationMode: "FREE_ONLY", paidPrice: "5,00", targetGroupSize: "250", winnersPerGroup: "1" };
+const emptyPrize: PrizeForm = { name: "", description: "", imageUrl: "", prizeType: "MONETARY", fundingSource: "REGISTERED", declaredValue: "", redemptionInstructions: "", status: "ACTIVE", participationMode: "PAID_ONLY", paidPrice: "5,00", targetGroupSize: "250", winnersPerGroup: "1" };
 
 function moneyToCents(value: string): number | null {
   if (!value.trim()) return null;
@@ -159,7 +159,7 @@ export function AdminEventManager() {
     const participationMode = selectedEvent?.mode === "FREE" ? "FREE_ONLY" : form.participationMode;
     if (participationMode !== "FREE_ONLY" && (paidPriceCents == null || paidPriceCents < 100)) throw new Error("Informe um valor de participação válido.");
     if (!form.description.trim() || !form.redemptionInstructions.trim()) throw new Error("Descreva o prêmio e informe como será entregue ou resgatado.");
-    if (form.prizeType === "MONETARY" && (declaredValueCents == null || declaredValueCents <= 0)) throw new Error("Informe o valor do prêmio em dinheiro.");
+    if (form.prizeType === "MONETARY" && form.fundingSource === "REGISTERED" && (declaredValueCents == null || declaredValueCents <= 0)) throw new Error("Informe o valor do prêmio em dinheiro.");
     if (form.declaredValue.trim() && declaredValueCents == null) throw new Error("Informe o valor do prêmio corretamente.");
     return {
       name: form.name, description: form.description, imageUrl: form.imageUrl || null, prizeType: form.prizeType,
