@@ -29,7 +29,8 @@ const prizeSchema = z.object({
   name: z.string().trim().min(2).max(120),
   description: z.string().trim().max(4000).nullable().optional(),
   imageUrl: z.string().url().max(2048).nullable().optional(),
-  prizeType: z.string().trim().min(2).max(40),
+  prizeType: z.enum(["MONETARY", "PHYSICAL", "SERVICE", "OTHER"]),
+  fundingSource: z.enum(["REVENUE_POOL", "REGISTERED"]).default("REGISTERED"),
   declaredValueCents: z.number().int().min(0).max(2_147_483_647).nullable().optional(),
   redemptionInstructions: z.string().trim().max(4000).nullable().optional(),
   participationMode: z.enum(["PAID_ONLY", "FREE_ONLY", "PAID_AND_FREE"]),
@@ -45,6 +46,12 @@ const prizeSchema = z.object({
   }
   if (value.participationMode === "FREE_ONLY" && value.paidPriceCents != null) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Prêmio exclusivamente gratuito não deve ter preço de participação.", path: ["paidPriceCents"] });
+  }
+  if (value.prizeType === "MONETARY" && (value.declaredValueCents == null || value.declaredValueCents <= 0)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Informe o valor do prêmio em dinheiro.", path: ["declaredValueCents"] });
+  }
+  if (!value.description?.trim() || !value.redemptionInstructions?.trim()) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Descreva o prêmio e informe como será entregue ou resgatado.", path: ["description"] });
   }
 });
 
@@ -74,9 +81,12 @@ export async function POST(request: NextRequest, context: Context) {
   try {
     const prize = await authPrisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
-      const event = await tx.event.findUnique({ where: { id: eventId }, select: { id: true, status: true } });
+      const event = await tx.event.findUnique({ where: { id: eventId }, select: { id: true, status: true, mode: true } });
       if (!event) throw new Error("EVENT_NOT_FOUND");
       if (event.status === "CLOSED" || event.status === "ARCHIVED") throw new Error("EVENT_CLOSED");
+      if (event.mode === "FREE" && (parsed.data.participationMode !== "FREE_ONLY" || parsed.data.paidPriceCents != null || parsed.data.fundingSource !== "REGISTERED")) {
+        throw new Error("EVENT_FREE_PRIZE_CONFIGURATION_INVALID");
+      }
       const created = await tx.eventPrize.create({
         data: {
           eventId,
@@ -84,6 +94,7 @@ export async function POST(request: NextRequest, context: Context) {
           description: parsed.data.description ?? null,
           imageUrl: parsed.data.imageUrl ?? null,
           prizeType: parsed.data.prizeType,
+          fundingSource: parsed.data.fundingSource,
           declaredValueCents: parsed.data.declaredValueCents ?? null,
           redemptionInstructions: parsed.data.redemptionInstructions ?? null,
           participationMode: parsed.data.participationMode,
