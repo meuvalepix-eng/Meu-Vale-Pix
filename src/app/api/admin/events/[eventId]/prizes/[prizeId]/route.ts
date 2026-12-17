@@ -28,7 +28,8 @@ const patchSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
   description: z.string().trim().max(4000).nullable().optional(),
   imageUrl: z.string().url().max(2048).nullable().optional(),
-  prizeType: z.string().trim().min(2).max(40).optional(),
+  prizeType: z.enum(["MONETARY", "PHYSICAL", "SERVICE", "OTHER"]).optional(),
+  fundingSource: z.enum(["REVENUE_POOL", "REGISTERED"]).optional(),
   declaredValueCents: z.number().int().min(0).max(2_147_483_647).nullable().optional(),
   redemptionInstructions: z.string().trim().max(4000).nullable().optional(),
   status: z.enum(["ACTIVE", "PAUSED", "CLOSED", "ARCHIVED"]).optional(),
@@ -54,7 +55,7 @@ export async function PATCH(request: NextRequest, context: Context) {
       await tx.$queryRaw`SELECT "id" FROM "EventQueue" WHERE "eventId" = ${eventId} AND "prizeId" = ${prizeId} FOR UPDATE`;
       const previous = await tx.eventPrize.findFirst({
         where: { id: prizeId, eventId },
-        include: { queue: true, event: { select: { status: true } } },
+        include: { queue: true, event: { select: { status: true, mode: true } } },
       });
       if (!previous || !previous.queue) return null;
       if (previous.status === "CLOSED" || previous.status === "ARCHIVED") {
@@ -68,6 +69,14 @@ export async function PATCH(request: NextRequest, context: Context) {
       if (winners > groupSize) throw new Error("EVENT_PRIZE_WINNERS_INVALID");
       if (mode !== "FREE_ONLY" && price == null) throw new Error("EVENT_PRIZE_PRICE_REQUIRED");
       if (mode === "FREE_ONLY" && price != null) throw new Error("EVENT_PRIZE_FREE_PRICE_INVALID");
+      const prizeType = parsed.data.prizeType ?? previous.prizeType;
+      const description = parsed.data.description === undefined ? previous.description : parsed.data.description;
+      const redemptionInstructions = parsed.data.redemptionInstructions === undefined ? previous.redemptionInstructions : parsed.data.redemptionInstructions;
+      const declaredValueCents = parsed.data.declaredValueCents === undefined ? previous.declaredValueCents : parsed.data.declaredValueCents;
+      const fundingSource = parsed.data.fundingSource ?? previous.fundingSource;
+      if (previous.event.mode === "FREE" && (mode !== "FREE_ONLY" || price != null || fundingSource !== "REGISTERED")) throw new Error("EVENT_FREE_PRIZE_CONFIGURATION_INVALID");
+      if (!description?.trim() || !redemptionInstructions?.trim()) throw new Error("EVENT_PRIZE_DETAILS_REQUIRED");
+      if (prizeType === "MONETARY" && (declaredValueCents == null || declaredValueCents <= 0)) throw new Error("EVENT_PRIZE_VALUE_REQUIRED");
 
       const ruleChanged = mode !== previous.participationMode
         || price !== previous.paidPriceCents
@@ -80,7 +89,8 @@ export async function PATCH(request: NextRequest, context: Context) {
           ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
           ...(parsed.data.description !== undefined ? { description: parsed.data.description } : {}),
           ...(parsed.data.imageUrl !== undefined ? { imageUrl: parsed.data.imageUrl } : {}),
-          ...(parsed.data.prizeType !== undefined ? { prizeType: parsed.data.prizeType } : {}),
+          prizeType,
+          fundingSource,
           ...(parsed.data.declaredValueCents !== undefined ? { declaredValueCents: parsed.data.declaredValueCents } : {}),
           ...(parsed.data.redemptionInstructions !== undefined ? { redemptionInstructions: parsed.data.redemptionInstructions } : {}),
           ...(parsed.data.status !== undefined ? { status: parsed.data.status } : {}),
@@ -119,7 +129,7 @@ export async function PATCH(request: NextRequest, context: Context) {
           metadata: {
             eventId,
             before: {
-              name: previous.name, prizeType: previous.prizeType, declaredValueCents: previous.declaredValueCents,
+              name: previous.name, prizeType: previous.prizeType, fundingSource: previous.fundingSource, declaredValueCents: previous.declaredValueCents,
               status: previous.status, participationMode: previous.participationMode, paidPriceCents: previous.paidPriceCents,
               targetGroupSize: previous.targetGroupSize, winnersPerGroup: previous.winnersPerGroup, ruleVersion: previous.ruleVersion,
             },
@@ -138,6 +148,9 @@ export async function PATCH(request: NextRequest, context: Context) {
     if (error instanceof Error && error.message === "EVENT_PRIZE_WINNERS_INVALID") return NextResponse.json({ error: "A quantidade de ganhadores não pode superar o tamanho do grupo." }, { status: 400, headers });
     if (error instanceof Error && error.message === "EVENT_PRIZE_PRICE_REQUIRED") return NextResponse.json({ error: "Informe o valor para modalidade paga." }, { status: 400, headers });
     if (error instanceof Error && error.message === "EVENT_PRIZE_FREE_PRICE_INVALID") return NextResponse.json({ error: "Prêmio exclusivamente gratuito não deve ter preço de participação." }, { status: 400, headers });
+    if (error instanceof Error && error.message === "EVENT_FREE_PRIZE_CONFIGURATION_INVALID") return NextResponse.json({ error: "Evento gratuito exige prêmio cadastrado, participação gratuita e nenhum meio de pagamento." }, { status: 400, headers });
+    if (error instanceof Error && error.message === "EVENT_PRIZE_DETAILS_REQUIRED") return NextResponse.json({ error: "Descreva o prêmio e informe como será entregue ou resgatado." }, { status: 400, headers });
+    if (error instanceof Error && error.message === "EVENT_PRIZE_VALUE_REQUIRED") return NextResponse.json({ error: "Informe o valor do prêmio em dinheiro." }, { status: 400, headers });
     return NextResponse.json({ error: "Não foi possível atualizar o prêmio." }, { status: 500, headers });
   }
 }
