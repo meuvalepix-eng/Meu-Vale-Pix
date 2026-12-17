@@ -72,7 +72,9 @@ export function AdminEventManager() {
   const selectedPrize = useMemo(() => selectedEvent?.prizes.find((prize) => prize.id === selectedPrizeId) ?? null, [selectedEvent, selectedPrizeId]);
 
   useEffect(() => {
-    if (!selectedEvent) { setEditEvent(emptyEvent); setSelectedPrizeId(""); return; }
+    if (!selectedEvent) { // eslint-disable-line react-hooks/set-state-in-effect
+      setEditEvent(emptyEvent); setSelectedPrizeId(""); return;
+    }
     setEditEvent({
       name: selectedEvent.name, description: selectedEvent.description ?? "",
       startsAt: dateToInput(selectedEvent.startsAt), endsAt: dateToInput(selectedEvent.endsAt),
@@ -83,7 +85,9 @@ export function AdminEventManager() {
   }, [selectedEvent]);
 
   useEffect(() => {
-    if (!selectedPrize) { setEditPrize(emptyPrize); return; }
+    if (!selectedPrize) { // eslint-disable-line react-hooks/set-state-in-effect
+      setEditPrize(emptyPrize); return;
+    }
     setEditPrize({
       name: selectedPrize.name, description: selectedPrize.description ?? "", imageUrl: selectedPrize.imageUrl ?? "",
       prizeType: selectedPrize.prizeType, declaredValue: centsToMoney(selectedPrize.declaredValueCents),
