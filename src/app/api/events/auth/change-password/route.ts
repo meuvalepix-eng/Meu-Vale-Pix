@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { hashEventPassword, verifyEventPassword } from "@/lib/events/password";
 import { eventsPrisma } from "@/lib/events/prisma";
 import { getEventSessionUser, EVENTS_SESSION_COOKIE } from "@/lib/events/session";
 
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Informe as senhas válidas." }, { status: 400, headers });
 
   const record = await eventsPrisma.eventUser.findUnique({ where: { id: user.id }, select: { passwordHash: true } });
-  if (!record || !(await verifyPassword(parsed.data.currentPassword, record.passwordHash))) {
+  if (!record || !(await verifyEventPassword(parsed.data.currentPassword, record.passwordHash))) {
     return NextResponse.json({ error: "A senha atual está incorreta." }, { status: 400, headers });
   }
   if (parsed.data.currentPassword === parsed.data.newPassword) {
