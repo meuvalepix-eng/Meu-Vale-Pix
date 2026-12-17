@@ -198,19 +198,19 @@ A auditoria do código desta branch identificou:
 
 Contrato técnico para a participação paga em eventos:
 
-1. Criar uma intenção própria de participação vinculada a `Event`, `EventPrize`, `EventQueue`, usuário operador, `Purchase` e `Payment`. A intenção deve possuir chave de idempotência e referência externa únicas.
-2. Criar a compra e o pagamento pendentes em transação local; depois criar o QR Pix no Asaas fora da transação e persistir os dados retornados no registro `Payment`.
+1. Criar um registro `EventPayment` próprio, vinculado a `Event`, `EventPrize`, `EventQueue` e ao usuário operador. Esse registro representa a intenção e o ciclo financeiro da participação no domínio de eventos; não deve ser vinculado a `Purchase` ou ao modelo genérico `Payment` do fluxo legado.
+2. Persistir `EventPayment` como pendente com valor em centavos, chave de idempotência e referência externa únicas. Criar o QR Pix no Asaas fora da transação local e persistir no mesmo registro os identificadores e dados retornados pelo provedor.
 3. Nenhum `EventCoupon` deve ser criado ou contabilizado no grupo enquanto a cobrança estiver pendente.
 4. Webhook e consulta direta devem buscar o pagamento canônico no Asaas e validar ID, referência externa, tipo PIX, estado recebido/confirmado e valor exato em centavos.
-5. Os dois caminhos devem chamar a mesma função idempotente de confirmação. Numa única transação PostgreSQL, ela bloqueia pagamento/intenção e fila na ordem definida, confirma `Payment` e `Purchase`, cria o cupom pago elegível, atualiza o grupo e sorteia/abre o próximo grupo se a meta for alcançada.
-6. Se a transação falhar, nenhum estado local de confirmação ou cupom pode permanecer parcialmente gravado. A confirmação externa poderá ser reconciliada novamente pelo webhook ou consulta direta.
-7. A cobrança consolidada de loja permanece intocada e não poderá confirmar participação individual.
+5. Os dois caminhos devem chamar a mesma função idempotente de confirmação. Numa única transação PostgreSQL, ela bloqueia `EventPayment` e a fila na ordem definida, confirma o pagamento, cria o cupom pago elegível, registra a distribuição 50% / 25% / 25% em `EventPaymentDistribution`, atualiza o grupo e sorteia/abre o próximo grupo se a meta for alcançada.
+6. Se a transação falhar, nenhum estado local de confirmação, distribuição ou cupom pode permanecer parcialmente gravado. A confirmação externa poderá ser reconciliada novamente pelo webhook ou consulta direta.
+7. A cobrança consolidada de loja permanece intocada e não poderá confirmar participação individual. O modelo `Purchase` / `Payment` e os registros de `StoreBilling` não serão usados como atalho para pagamentos de eventos.
 
 A integração não deve ser ativada até que o fluxo acima esteja implementado e coberto por testes de repetição, concorrência, valor incorreto, referência divergente, pagamento ainda pendente e confirmação simultânea por webhook e consulta direta.
 
 ## 11. Pagamentos e resgate
 
-Reutilizar o serviço central e as integrações Pix existentes, após mapear exatamente os fluxos e estados. Não criar segundo motor de pagamento, segundo webhook ou mecanismo de confirmação paralelo.
+Reutilizar o adaptador de integração com o Asaas e o endpoint/webhook existentes, após mapear exatamente os fluxos e estados. `EventPayment` é o registro financeiro próprio do domínio de eventos, não um segundo provedor, motor de pagamentos ou webhook. Não reutilizar `Purchase`, `Payment` ou `StoreBilling` para representar participação de evento.
 
 Para participação paga:
 - intenção idempotente;
