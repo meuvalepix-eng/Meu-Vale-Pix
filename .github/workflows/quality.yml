@@ -85,10 +85,14 @@ jobs:
       - name: Apply migrations to a clean PostgreSQL database
         run: npm run db:deploy
 
+      - name: Apply isolated events migrations to a clean PostgreSQL schema
+        run: npx prisma migrate deploy --config prisma/events/prisma.config.ts
+
       - name: Run PostgreSQL integration tests
         run: npm run test:postgres
         env:
           RUN_POSTGRES_INTEGRATION: "1"
+          EVENTS_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/meuvalepix_test?schema=events
 
       - name: Build production application
         run: npm run build
