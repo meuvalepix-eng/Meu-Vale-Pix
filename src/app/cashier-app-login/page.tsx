@@ -15,7 +15,7 @@ export default function CashierAppLoginPage() {
         <p className="eyebrow">Área operacional</p>
         <h1>Acesso da maquininha</h1>
         <p className="auth-description">
-          Entre com o usuário e a senha de operador cadastrados pelo Administrador Geral para o evento.
+          Entre com o usuário e a senha de operador cadastrados pela loja.
         </p>
         <LoginForm allowedRole="CASHIER" cashierApp />
       </section>
