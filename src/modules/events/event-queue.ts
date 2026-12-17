@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes, randomInt } from "node:crypto";
-import { Prisma } from "@/generated/prisma/client";
-import { authPrisma } from "@/lib/auth/session";
+import { Prisma } from "@/generated/events-prisma/client";
+import { eventsPrisma } from "@/lib/events/prisma";
 
 function publicCode() {
   return randomBytes(18).toString("base64url");
@@ -93,7 +93,7 @@ async function drawOpenGroup(
     orderBy: { createdAt: "asc" },
   });
   if (eligible.length !== group.eligibleCount) {
-    await tx.auditEvent.create({
+    await tx.eventAuditEvent.create({
       data: {
         actorId: input.actorId,
         action: "EVENT_GROUP_COUNTER_DIVERGENCE",
@@ -161,18 +161,18 @@ async function issueEligibleCoupon(input: {
   }
 
   try {
-    return await authPrisma.$transaction(async (tx) => {
+    return await eventsPrisma.$transaction(async (tx) => {
     const assignment = await tx.eventOperator.findFirst({
       where: { userId: input.issuedByUserId, active: true, eventId: input.eventId },
       select: { eventId: true },
     });
     if (!assignment) throw new Error("EVENT_OPERATOR_FORBIDDEN");
 
-    const actor = await tx.user.findUnique({
+    const actor = await tx.eventUser.findUnique({
       where: { id: input.issuedByUserId },
       select: { id: true, role: true, status: true, mustChangePassword: true },
     });
-    if (!actor || actor.role !== "CASHIER" || actor.status !== "ACTIVE" || actor.mustChangePassword) {
+    if (!actor || actor.role !== "OPERATOR" || actor.status !== "ACTIVE" || actor.mustChangePassword) {
       throw new Error("EVENT_OPERATOR_FORBIDDEN");
     }
 
@@ -215,7 +215,7 @@ async function issueEligibleCoupon(input: {
       where: { groupId: group.id, status: "ELIGIBLE" },
     });
     if (actualCount !== group.eligibleCount) {
-      await tx.auditEvent.create({
+      await tx.eventAuditEvent.create({
         data: {
           actorId: actor.id,
           action: "EVENT_GROUP_COUNTER_DIVERGENCE",
@@ -267,7 +267,7 @@ async function issueEligibleCoupon(input: {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
   } catch (error) {
     if (error instanceof Error && error.message === "EVENT_GROUP_COUNTER_DIVERGENCE") {
-      await authPrisma.auditEvent.create({
+      await eventsPrisma.auditEvent.create({
         data: {
           actorId: input.issuedByUserId,
           action: "EVENT_GROUP_COUNTER_DIVERGENCE",
@@ -295,7 +295,7 @@ export async function closeEventQueueGroupManually(input: {
   actorId: string;
 }) {
   try {
-    return await authPrisma.$transaction(async (tx) => {
+    return await eventsPrisma.$transaction(async (tx) => {
     const queue = await tx.eventQueue.findFirst({
       where: { eventId: input.eventId, prizeId: input.prizeId },
       select: { id: true },
@@ -313,7 +313,7 @@ export async function closeEventQueueGroupManually(input: {
       trigger: "MANUAL",
       actorId: input.actorId,
     });
-    await tx.auditEvent.create({
+    await tx.eventAuditEvent.create({
       data: {
         actorId: input.actorId,
         action: "EVENT_GROUP_CLOSED_MANUALLY",
@@ -326,7 +326,7 @@ export async function closeEventQueueGroupManually(input: {
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
   } catch (error) {
     if (error instanceof Error && error.message === "EVENT_GROUP_COUNTER_DIVERGENCE") {
-      await authPrisma.auditEvent.create({
+      await eventsPrisma.auditEvent.create({
         data: {
           actorId: input.actorId,
           action: "EVENT_GROUP_COUNTER_DIVERGENCE",
