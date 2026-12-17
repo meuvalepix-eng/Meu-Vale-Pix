@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 
 type Operator = { id: string; userId: string; active: boolean; user: { id: string; username: string; fullName: string | null; status: string } };
 type Prize = {
-  id: string; name: string; description: string | null; imageUrl: string | null; prizeType: string; fundingSource: "REVENUE_POOL" | "REGISTERED";
+  id: string; name: string; description: string | null; imageUrl: string | null; prizeType: string; fundingSource: "REVENUE_POOL" | "REGISTERED"; fundingSource: "REVENUE_POOL" | "REGISTERED";
   declaredValueCents: number | null; redemptionInstructions: string | null; status: "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED";
   participationMode: "PAID_ONLY" | "FREE_ONLY" | "PAID_AND_FREE"; paidPriceCents: number | null;
   targetGroupSize: number; winnersPerGroup: number; ruleVersion: number;
@@ -92,7 +92,7 @@ export function AdminEventManager() {
     }
     setEditPrize({
       name: selectedPrize.name, description: selectedPrize.description ?? "", imageUrl: selectedPrize.imageUrl ?? "",
-      prizeType: selectedPrize.prizeType, declaredValue: centsToMoney(selectedPrize.declaredValueCents),
+      prizeType: selectedPrize.prizeType as PrizeForm["prizeType"], fundingSource: selectedPrize.fundingSource, declaredValue: centsToMoney(selectedPrize.declaredValueCents),
       redemptionInstructions: selectedPrize.redemptionInstructions ?? "", status: selectedPrize.status,
       participationMode: selectedPrize.participationMode, paidPrice: centsToMoney(selectedPrize.paidPriceCents),
       targetGroupSize: String(selectedPrize.targetGroupSize), winnersPerGroup: String(selectedPrize.winnersPerGroup),
@@ -276,6 +276,7 @@ export function AdminEventManager() {
                 <label>Nome do prêmio<input required value={createPrize.name} onChange={(e) => setCreatePrize({ ...createPrize, name: e.target.value })} /></label>
                 <label>Descrição<textarea value={createPrize.description} onChange={(e) => setCreatePrize({ ...createPrize, description: e.target.value })} /></label>
                 <label>Natureza do prêmio<select value={createPrize.prizeType} onChange={(e) => setCreatePrize({ ...createPrize, prizeType: e.target.value as PrizeForm["prizeType"] })}><option value="MONETARY">Dinheiro</option><option value="PHYSICAL">Produto / bem físico</option><option value="SERVICE">Serviço</option><option value="OTHER">Outro</option></select></label>
+                {selectedEvent.mode === "PAID" ? <label>Origem do prêmio<select value={createPrize.fundingSource} onChange={(e) => setCreatePrize({ ...createPrize, fundingSource: e.target.value as PrizeForm["fundingSource"] })}><option value="REVENUE_POOL">Formado pela arrecadação</option><option value="REGISTERED">Prêmio previamente cadastrado</option></select></label> : null}
                 <label>Valor declarado do prêmio (R$)<input inputMode="decimal" value={createPrize.declaredValue} onChange={(e) => setCreatePrize({ ...createPrize, declaredValue: e.target.value })} /></label>
                 <label>Instruções de resgate/entrega<textarea value={createPrize.redemptionInstructions} onChange={(e) => setCreatePrize({ ...createPrize, redemptionInstructions: e.target.value })} /></label>
                 {selectedEvent.mode === "PAID" ? <label>Modalidade de participação<select value={createPrize.participationMode} onChange={(e) => setCreatePrize({ ...createPrize, participationMode: e.target.value as PrizeForm["participationMode"] })}><option value="PAID_ONLY">Somente paga</option><option value="FREE_ONLY">Somente gratuita</option><option value="PAID_AND_FREE">Paga e gratuita</option></select></label> : <p>Evento gratuito: sem cobrança, Pix ou recebimento em dinheiro. Os cupons serão emitidos gratuitamente.</p>}
@@ -289,6 +290,7 @@ export function AdminEventManager() {
 
               <div className="admin-round-create">
                 <h3>Prêmios cadastrados</h3>
+                <p>Modalidade do evento: {selectedEvent.mode === "FREE" ? "Gratuito — sem pagamentos" : "Pago — cobrança Pix/dinheiro será controlada pelo módulo financeiro."}</p>
                 {selectedEvent.prizes.length === 0 ? <p>Este evento ainda não possui prêmios.</p> : (
                   <label>Selecionar prêmio
                     <select value={selectedPrizeId} onChange={(e) => setSelectedPrizeId(e.target.value)}>
@@ -306,6 +308,7 @@ export function AdminEventManager() {
                       <label>Descrição<textarea value={editPrize.description} onChange={(e) => setEditPrize({ ...editPrize, description: e.target.value })} /></label>
                       <label>URL da imagem<input type="url" value={editPrize.imageUrl} onChange={(e) => setEditPrize({ ...editPrize, imageUrl: e.target.value })} /></label>
                       <label>Natureza do prêmio<select value={editPrize.prizeType} onChange={(e) => setEditPrize({ ...editPrize, prizeType: e.target.value as PrizeForm["prizeType"] })}><option value="MONETARY">Dinheiro</option><option value="PHYSICAL">Produto / bem físico</option><option value="SERVICE">Serviço</option><option value="OTHER">Outro</option></select></label>
+                      {selectedEvent.mode === "PAID" ? <label>Origem do prêmio<select value={editPrize.fundingSource} onChange={(e) => setEditPrize({ ...editPrize, fundingSource: e.target.value as PrizeForm["fundingSource"] })}><option value="REVENUE_POOL">Formado pela arrecadação</option><option value="REGISTERED">Prêmio previamente cadastrado</option></select></label> : null}
                       <label>Valor declarado (R$)<input inputMode="decimal" value={editPrize.declaredValue} onChange={(e) => setEditPrize({ ...editPrize, declaredValue: e.target.value })} /></label>
                       <label>Instruções de resgate/entrega<textarea value={editPrize.redemptionInstructions} onChange={(e) => setEditPrize({ ...editPrize, redemptionInstructions: e.target.value })} /></label>
                       <label>Status<select value={editPrize.status} onChange={(e) => setEditPrize({ ...editPrize, status: e.target.value as PrizeForm["status"] })}><option value="ACTIVE">Ativo</option><option value="PAUSED">Pausado</option><option value="CLOSED">Encerrado</option><option value="ARCHIVED">Arquivado</option></select></label>
