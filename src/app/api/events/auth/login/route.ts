@@ -64,12 +64,12 @@ export async function POST(request: NextRequest) {
 
   await clearEventLoginFailures(eventsPrisma, username);
   const { token, expiresAt } = await createEventSession(user.id);
-  const response = NextResponse.json({ authenticated: true, role: user.role }, { headers });
+  const response = NextResponse.json({ authenticated: true, role: user.role, mustChangePassword: (await eventsPrisma.eventUser.findUnique({ where: { id: user.id }, select: { mustChangePassword: true } }))?.mustChangePassword ?? false }, { headers });
   response.cookies.set(EVENTS_SESSION_COOKIE, token, {
     httpOnly: true,
     secure: request.nextUrl.protocol === "https:" || process.env.NODE_ENV === "production",
     sameSite: "lax",
-    path: "/events",
+    path: "/",
     expires: expiresAt,
   });
   return response;
