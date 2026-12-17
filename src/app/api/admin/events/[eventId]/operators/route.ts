@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { hashPassword } from "@/lib/auth/password";
-import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
+import { eventsPrisma } from "@/lib/events/prisma";
+import { getEventSessionUser, EVENTS_EVENTS_SESSION_COOKIE } from "@/lib/events/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,7 +10,7 @@ const headers = { "Cache-Control": "no-store, private" };
 type Context = { params: Promise<{ eventId: string }> };
 
 async function requireAdmin(request: NextRequest) {
-  const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
+  const user = await getEventSessionUser(request.cookies.get(EVENTS_SESSION_COOKIE)?.value);
   if (!user) return { response: NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers }) };
   if (user.role !== "ADMIN" || user.mustChangePassword) return { response: NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers }) };
   return { user };
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest, context: Context) {
   const auth = await requireAdmin(request);
   if (auth.response) return auth.response;
   const { eventId } = await context.params;
-  const event = await authPrisma.event.findUnique({
+  const event = await eventsPrisma.event.findUnique({
     where: { id: eventId },
     select: { id: true, operators: { orderBy: { createdAt: "asc" }, include: { user: { select: { id: true, username: true, fullName: true, status: true } } } } },
   });
@@ -56,17 +57,17 @@ export async function POST(request: NextRequest, context: Context) {
 
   try {
     const passwordHash = await hashPassword(parsed.data.password);
-    const operator = await authPrisma.$transaction(async (tx) => {
+    const operator = await eventsPrisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
       const event = await tx.event.findUnique({ where: { id: eventId }, select: { id: true, status: true } });
       if (!event) throw new Error("EVENT_NOT_FOUND");
       if (event.status === "CLOSED" || event.status === "ARCHIVED") throw new Error("EVENT_CLOSED");
-      const user = await tx.user.create({
+      const user = await tx.eventUser.create({
         data: {
           username: parsed.data.username.toLowerCase(),
           fullName: parsed.data.fullName,
           passwordHash,
-          role: "CASHIER",
+          role: "OPERATOR",
           status: "ACTIVE",
           mustChangePassword: true,
         },
@@ -76,7 +77,7 @@ export async function POST(request: NextRequest, context: Context) {
         data: { eventId, userId: user.id },
         include: { user: { select: { id: true, username: true, fullName: true, status: true } } },
       });
-      await tx.auditEvent.create({
+      await tx.eventAuditEvent.create({
         data: {
           actorId: auth.user.id,
           action: "EVENT_OPERATOR_CREATED",
