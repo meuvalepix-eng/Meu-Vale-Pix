@@ -30,6 +30,16 @@ enum CouponProductKey {
   PRODUCT_B
 }
 
+enum EventMode {
+  PAID
+  FREE
+}
+
+enum EventPrizeFundingSource {
+  REVENUE_POOL
+  REGISTERED
+}
+
 enum EventStatus {
   ACTIVE
   PAUSED
@@ -972,11 +982,12 @@ model Event {
   startsAt    DateTime?
   endsAt      DateTime?
   status      EventStatus @default(ACTIVE)
+  mode        EventMode   @default(FREE)
   createdById String
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
   createdBy   User        @relation("EventCreator", fields: [createdById], references: [id], onDelete: Restrict)
-  operator    EventOperator?
+  operators   EventOperator[]
   prizes      EventPrize[]
   queues      EventQueue[]
   coupons     EventCoupon[]
@@ -987,7 +998,7 @@ model Event {
 
 model EventOperator {
   id        String   @id @default(cuid())
-  eventId   String   @unique
+  eventId   String
   userId    String
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
@@ -995,7 +1006,9 @@ model EventOperator {
   event     Event    @relation(fields: [eventId], references: [id], onDelete: Restrict)
   user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
 
+  @@unique([eventId, userId])
   @@index([userId, active])
+  @@index([eventId, active])
 }
 
 model EventPrize {
@@ -1005,6 +1018,7 @@ model EventPrize {
   description            String?
   imageUrl               String?
   prizeType              String
+  fundingSource          EventPrizeFundingSource @default(REGISTERED)
   declaredValueCents     Int?
   redemptionInstructions String?
   status                 EventStatus             @default(ACTIVE)
