@@ -238,7 +238,7 @@ model EventGroup {
   eligibleCount     Int                    @default(0)
   openedAt          DateTime               @default(now())
   closedAt          DateTime?
-  queue             EventQueue             @relation(fields: [queueId, eventId, prizeId], references: [id, eventId, prizeId], onDelete: Restrict)
+  queue             EventQueue             @relation(fields: [queueId], references: [id], onDelete: Restrict)
   coupons           EventCoupon[]
   drawResult        EventDrawResult?
 
@@ -264,8 +264,8 @@ model EventCoupon {
   createdAt        DateTime          @default(now())
   eligibleAt       DateTime?
   event            Event             @relation(fields: [eventId], references: [id], onDelete: Restrict)
-  prize            EventPrize        @relation(fields: [prizeId], references: [id], onDelete: Restrict)
-  queue            EventQueue        @relation(fields: [queueId], references: [id], onDelete: Restrict)
+  prize            EventPrize        @relation(fields: [prizeId, eventId], references: [id, eventId], onDelete: Restrict)
+  queue            EventQueue        @relation(fields: [queueId, eventId, prizeId], references: [id, eventId, prizeId], onDelete: Restrict)
   group            EventGroup        @relation(fields: [groupId, queueId], references: [id, queueId], onDelete: Restrict)
   issuedBy         EventUser         @relation("EventCouponIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
   eventPayment     EventPayment?     @relation(fields: [eventPaymentId], references: [id], onDelete: Restrict)
