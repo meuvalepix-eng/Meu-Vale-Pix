@@ -56,6 +56,8 @@ export async function POST(request: NextRequest, context: Context) {
     if (code === "EVENT_QUEUE_NOT_FOUND") return NextResponse.json({ error: "Prêmio ou fila não encontrados." }, { status: 404, headers });
     if (code === "EVENT_QUEUE_INACTIVE" || code === "EVENT_OUTSIDE_SCHEDULE") return NextResponse.json({ error: "Este evento ou sorteio não está disponível para novas participações." }, { status: 409, headers });
     if (code === "EVENT_FREE_PARTICIPATION_NOT_ALLOWED") return NextResponse.json({ error: "Este sorteio não permite participação gratuita." }, { status: 409, headers });
+    if (code === "EVENT_FREE_MODE_CONFIGURATION_INVALID") return NextResponse.json({ error: "A configuração deste evento gratuito está inconsistente. A emissão foi bloqueada para conferência do administrador." }, { status: 409, headers });
+    if (code === "EVENT_FREE_MODE_NO_PAYMENT") return NextResponse.json({ error: "Eventos gratuitos não aceitam pagamentos." }, { status: 409, headers });
     if (code === "EVENT_GROUP_COUNTER_DIVERGENCE") return NextResponse.json({ error: "A contagem do grupo divergiu do banco de dados. A emissão foi bloqueada para conferência." }, { status: 409, headers });
     if (code === "EVENT_GROUP_REQUIRES_DRAW") return NextResponse.json({ error: "O grupo atingiu sua meta e precisa ser apurado." }, { status: 409, headers });
     if (code === "EVENT_COUPON_IDEMPOTENCY_CONFLICT") return NextResponse.json({ error: "A chave desta operação já foi usada em outra participação." }, { status: 409, headers });
