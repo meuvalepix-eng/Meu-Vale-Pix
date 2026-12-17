@@ -481,3 +481,16 @@ O evento deverá possuir uma modalidade operacional definida na criação/config
 ### Regra de ativação operacional
 
 O evento nasce PAUSED. O Administrador Geral só pode ativá-lo depois de cadastrar pelo menos uma maquininha/usuário ativo e pelo menos um prêmio ativo com fila configurada. Essa validação ocorre no servidor, dentro da transação de mudança de status.
+
+## 21. Estrutura inicial do pagamento Pix de eventos
+
+- Pagamentos de eventos possuem entidade própria `EventPayment`; não reutilizar `Payment` do fluxo legado de compras nem `StoreBilling`.
+- A intenção registra evento, prêmio, fila, operador, valor em centavos, chave idempotente, referência externa única e identificadores/estado do Asaas.
+- A relação com a fila usa chave estrangeira composta para impedir que um pagamento associe evento, prêmio e fila incompatíveis.
+- A criação da intenção/QR não confirma recebimento e não torna participação elegível. A elegibilidade só será concedida no fluxo transacional de confirmação canônica do Asaas.
+- Depois da confirmação, o cupom deverá apontar para o respectivo `EventPayment` por relação 1:1. A referência externa também permanece registrada no cupom para rastreabilidade.
+- `EventPaymentDistribution` registra, em uma única linha por pagamento confirmado, o valor recebido e as parcelas de prêmio, organizador e plataforma. A constraint do banco exige que as três parcelas somem exatamente o valor recebido.
+- A distribuição 50% / 25% / 25% incide sobre o valor efetivamente recebido. A política determinística de arredondamento de centavos deverá ser definida e testada antes de ativar a liquidação; não se deve perder nem criar centavos.
+- Taxas do Asaas não são deduzidas silenciosamente das parcelas. O tratamento/absorvedor da taxa permanece pendente de decisão específica e deverá ser registrado separadamente.
+- A comissão do organizador continua sendo liquidada fora do fluxo automático do Asaas e baixada pelo Administrador Geral somente após pagamento real.
+- Esta etapa cria somente o modelo e a migration. Ainda não existe endpoint de checkout, emissão de QR de evento, confirmação por webhook/consulta, venda em dinheiro ou liquidação automática. Não simular confirmação nem habilitar evento pago em produção.
