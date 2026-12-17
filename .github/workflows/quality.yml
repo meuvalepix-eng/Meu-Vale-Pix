@@ -66,6 +66,12 @@ jobs:
       - name: Generate Prisma client
         run: npm run db:generate
 
+      - name: Validate isolated events Prisma schema
+        run: npx prisma validate --schema prisma/events/schema.prisma
+
+      - name: Generate isolated events Prisma client
+        run: npx prisma generate --schema prisma/events/schema.prisma
+
       - name: Check TypeScript
         run: npm run typecheck
 
