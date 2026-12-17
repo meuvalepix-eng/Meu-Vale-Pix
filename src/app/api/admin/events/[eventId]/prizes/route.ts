@@ -136,6 +136,7 @@ export async function POST(request: NextRequest, context: Context) {
   } catch (error) {
     if (error instanceof Error && error.message === "EVENT_NOT_FOUND") return NextResponse.json({ error: "Evento não encontrado." }, { status: 404, headers });
     if (error instanceof Error && error.message === "EVENT_CLOSED") return NextResponse.json({ error: "Não é possível adicionar prêmios a um evento encerrado ou arquivado." }, { status: 409, headers });
+    if (error instanceof Error && error.message === "EVENT_FREE_PRIZE_CONFIGURATION_INVALID") return NextResponse.json({ error: "Evento gratuito exige participação gratuita, prêmio previamente cadastrado e nenhuma cobrança." }, { status: 400, headers });
     return NextResponse.json({ error: "Não foi possível cadastrar o prêmio e sua fila." }, { status: 500, headers });
   }
 }
