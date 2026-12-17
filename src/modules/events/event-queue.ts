@@ -44,6 +44,7 @@ async function openGroup(tx: Prisma.TransactionClient, queue: QueueContext) {
     prize: {
       name: queue.prize.name,
       type: queue.prize.prizeType,
+      fundingSource: queue.prize.fundingSource,
       declaredValueCents: queue.prize.declaredValueCents,
       redemptionInstructions: queue.prize.redemptionInstructions,
     },
