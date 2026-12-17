@@ -1,15 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { authPrisma } from "@/lib/auth/session";
+import { eventsPrisma } from "@/lib/events/prisma";
 import { closeEventQueueGroupManually, issueFreeEventCoupon } from "./event-queue";
 
 const enabled = process.env.RUN_POSTGRES_INTEGRATION === "1";
 const suite = enabled ? describe : describe.skip;
 
 suite("PostgreSQL independent event queues", () => {
-  const databaseUrl = process.env.DATABASE_URL ?? "";
+  const databaseUrl = process.env.EVENTS_DATABASE_URL ?? "";
   if (enabled) {
-    if (!databaseUrl) throw new Error("DATABASE_URL is required for event queue integration tests");
+    if (!databaseUrl) throw new Error("EVENTS_DATABASE_URL is required for event queue integration tests");
     const parsed = new URL(databaseUrl);
     if (!["localhost", "127.0.0.1", "::1", "postgres"].includes(parsed.hostname)
       || parsed.pathname.replace(/^\//, "").split("?")[0] !== "meuvalepix_test") {
@@ -26,7 +26,7 @@ suite("PostgreSQL independent event queues", () => {
   const queueIds: string[] = [];
 
   async function createPrize(label: string, targetGroupSize: number) {
-    const prize = await authPrisma.eventPrize.create({
+    const prize = await eventsPrisma.eventPrize.create({
       data: {
         eventId,
         name: label,
@@ -39,7 +39,7 @@ suite("PostgreSQL independent event queues", () => {
       },
     });
     prizeIds.push(prize.id);
-    const queue = await authPrisma.eventQueue.create({
+    const queue = await eventsPrisma.eventQueue.create({
       data: {
         eventId,
         prizeId: prize.id,
@@ -64,38 +64,38 @@ suite("PostgreSQL independent event queues", () => {
   }
 
   beforeAll(async () => {
-    await authPrisma.$connect();
-    await authPrisma.user.create({
+    await eventsPrisma.$connect();
+    await eventsPrisma.eventUser.create({
       data: { id: adminId, username: adminId, passwordHash: "integration-test", role: "ADMIN" },
     });
-    await authPrisma.user.create({
-      data: { id: operatorId, username: operatorId, passwordHash: "integration-test", role: "CASHIER" },
+    await eventsPrisma.eventUser.create({
+      data: { id: operatorId, username: operatorId, passwordHash: "integration-test", role: "OPERATOR" },
     });
-    await authPrisma.user.create({
-      data: { id: secondOperatorId, username: secondOperatorId, passwordHash: "integration-test", role: "CASHIER" },
+    await eventsPrisma.eventUser.create({
+      data: { id: secondOperatorId, username: secondOperatorId, passwordHash: "integration-test", role: "OPERATOR" },
     });
-    const event = await authPrisma.event.create({
+    const event = await eventsPrisma.event.create({
       data: { name: `Event queue integration ${suffix}`, createdById: adminId, status: "ACTIVE" },
     });
     eventId = event.id;
-    await authPrisma.eventOperator.createMany({ data: [{ eventId, userId: operatorId }, { eventId, userId: secondOperatorId }] });
+    await eventsPrisma.eventOperator.createMany({ data: [{ eventId, userId: operatorId }, { eventId, userId: secondOperatorId }] });
   });
 
   afterAll(async () => {
     if (eventId) {
-      await authPrisma.eventCoupon.deleteMany({ where: { eventId } });
-      const groups = await authPrisma.eventGroup.findMany({ where: { queueId: { in: queueIds } }, select: { id: true } });
-      if (groups.length) await authPrisma.eventDrawResult.deleteMany({ where: { groupId: { in: groups.map((group) => group.id) } } });
-      await authPrisma.eventGroup.deleteMany({ where: { queueId: { in: queueIds } } });
-      await authPrisma.eventQueue.deleteMany({ where: { id: { in: queueIds } } });
-      await authPrisma.eventPrize.deleteMany({ where: { id: { in: prizeIds } } });
-      await authPrisma.eventOperator.deleteMany({ where: { eventId } });
-      await authPrisma.event.deleteMany({ where: { id: eventId } });
+      await eventsPrisma.eventCoupon.deleteMany({ where: { eventId } });
+      const groups = await eventsPrisma.eventGroup.findMany({ where: { queueId: { in: queueIds } }, select: { id: true } });
+      if (groups.length) await eventsPrisma.eventDrawResult.deleteMany({ where: { groupId: { in: groups.map((group) => group.id) } } });
+      await eventsPrisma.eventGroup.deleteMany({ where: { queueId: { in: queueIds } } });
+      await eventsPrisma.eventQueue.deleteMany({ where: { id: { in: queueIds } } });
+      await eventsPrisma.eventPrize.deleteMany({ where: { id: { in: prizeIds } } });
+      await eventsPrisma.eventOperator.deleteMany({ where: { eventId } });
+      await eventsPrisma.event.deleteMany({ where: { id: eventId } });
     }
     // Remove only test-owned audit records before deleting disposable actor users.
-    await authPrisma.auditEvent.deleteMany({ where: { actorId: { in: [adminId, operatorId, secondOperatorId] } } });
-    await authPrisma.user.deleteMany({ where: { id: { in: [adminId, operatorId, secondOperatorId] } } });
-    await authPrisma.$disconnect();
+    await eventsPrisma.eventAuditEvent.deleteMany({ where: { actorId: { in: [adminId, operatorId, secondOperatorId] } } });
+    await eventsPrisma.eventUser.deleteMany({ where: { id: { in: [adminId, operatorId, secondOperatorId] } } });
+    await eventsPrisma.$disconnect();
   });
 
   it("draws automatically at the exact eligible target and opens the next group atomically", async () => {
@@ -110,13 +110,13 @@ suite("PostgreSQL independent event queues", () => {
     expect(second.draw?.winners).toHaveLength(1);
     expect(second.group.status).toBe("DRAWN");
 
-    const drawn = await authPrisma.eventGroup.findUniqueOrThrow({ where: { id: second.group.id } });
-    const next = await authPrisma.eventGroup.findFirstOrThrow({ where: { queueId: queue.id, status: "OPEN" } });
-    const result = await authPrisma.eventDrawResult.findUniqueOrThrow({ where: { groupId: drawn.id } });
+    const drawn = await eventsPrisma.eventGroup.findUniqueOrThrow({ where: { id: second.group.id } });
+    const next = await eventsPrisma.eventGroup.findFirstOrThrow({ where: { queueId: queue.id, status: "OPEN" } });
+    const result = await eventsPrisma.eventDrawResult.findUniqueOrThrow({ where: { groupId: drawn.id } });
     expect(drawn.status).toBe("DRAWN");
     expect(result.trigger).toBe("AUTOMATIC");
     expect(next.sequence).toBe(2);
-    expect(await authPrisma.eventCoupon.count({ where: { groupId: drawn.id, status: "WINNER" } })).toBe(1);
+    expect(await eventsPrisma.eventCoupon.count({ where: { groupId: drawn.id, status: "WINNER" } })).toBe(1);
   });
 
   it("replays the same idempotency key without duplicating a coupon", async () => {
@@ -125,7 +125,7 @@ suite("PostgreSQL independent event queues", () => {
     const replay = await issue(prize.id, "idempotent");
     expect(first.coupon.id).toBe(replay.coupon.id);
     expect(replay.replayed).toBe(true);
-    expect(await authPrisma.eventCoupon.count({ where: { prizeId: prize.id } })).toBe(1);
+    expect(await eventsPrisma.eventCoupon.count({ where: { prizeId: prize.id } })).toBe(1);
   });
 
   it("manually draws all real eligible coupons below the target", async () => {
@@ -135,10 +135,10 @@ suite("PostgreSQL independent event queues", () => {
     const outcome = await closeEventQueueGroupManually({ eventId, prizeId: prize.id, actorId: adminId });
     expect(outcome.eligibleCount).toBe(2);
     expect(outcome.winners).toHaveLength(1);
-    const result = await authPrisma.eventDrawResult.findUniqueOrThrow({ where: { groupId: outcome.result.groupId } });
+    const result = await eventsPrisma.eventDrawResult.findUniqueOrThrow({ where: { groupId: outcome.result.groupId } });
     expect(result.trigger).toBe("MANUAL");
-    expect(await authPrisma.eventCoupon.count({ where: { queueId: queue.id, status: "WINNER" } })).toBe(1);
-    expect(await authPrisma.eventGroup.count({ where: { queueId: queue.id, status: "OPEN" } })).toBe(1);
+    expect(await eventsPrisma.eventCoupon.count({ where: { queueId: queue.id, status: "WINNER" } })).toBe(1);
+    expect(await eventsPrisma.eventGroup.count({ where: { queueId: queue.id, status: "OPEN" } })).toBe(1);
   });
 
   it("attributes coupons to the individual terminal user in a multi-user event", async () => {
@@ -150,7 +150,7 @@ suite("PostgreSQL independent event queues", () => {
       idempotencyKey: "it-event-" + suffix + "-second-terminal",
     });
     expect(result.coupon.issuedByUserId).toBe(secondOperatorId);
-    expect(await authPrisma.eventOperator.count({ where: { eventId, active: true } })).toBe(2);
+    expect(await eventsPrisma.eventOperator.count({ where: { eventId, active: true } })).toBe(2);
   });
 
   it("processes different prize queues independently", async () => {
