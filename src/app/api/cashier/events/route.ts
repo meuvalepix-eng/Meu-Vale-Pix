@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eventsPrisma } from "@/lib/events/prisma";
-import { getEventSessionUser, EVENTS_EVENTS_SESSION_COOKIE } from "@/lib/events/session";
+import { getEventSessionUser, EVENTS_SESSION_COOKIE } from "@/lib/events/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
