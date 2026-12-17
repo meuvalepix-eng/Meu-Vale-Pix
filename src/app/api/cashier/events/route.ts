@@ -15,13 +15,13 @@ export async function GET(request: NextRequest) {
     select: {
       event: {
         select: {
-          id: true, name: true, description: true, status: true, startsAt: true, endsAt: true,
+          id: true, name: true, description: true, status: true, mode: true, startsAt: true, endsAt: true,
           prizes: {
             where: { status: "ACTIVE", queue: { is: { status: "ACTIVE" } } },
             orderBy: { createdAt: "asc" },
             select: {
               id: true, name: true, description: true, imageUrl: true, prizeType: true,
-              declaredValueCents: true, redemptionInstructions: true, participationMode: true,
+              declaredValueCents: true, redemptionInstructions: true, fundingSource: true, participationMode: true,
               paidPriceCents: true, targetGroupSize: true, winnersPerGroup: true,
               queue: {
                 select: {
