@@ -500,12 +500,12 @@ A plataforma de eventos deve funcionar como aplicação/domínio independente de
 ### Banco e schema
 
 - O schema Prisma independente fica em `prisma/events/schema.prisma`.
-- A configuração própria fica em `prisma/events/prisma.config.ts` e usa exclusivamente `EVENTS_DATABASE_URL`.
+- A configuração própria fica em `prisma/events/prisma.config.ts` e usa exclusivamente `EVENTS_DATABASE_URL`, apontando para um banco PostgreSQL distinto do `DATABASE_URL` legado (não apenas outro schema dentro do mesmo banco).
 - As migrations próprias ficam em `prisma/events/migrations`; nunca aplicar migrations de eventos no banco legado.
 - O cliente gerado é separado em `src/generated/events-prisma` e é acessado por `src/lib/events/prisma.ts`.
 - A identidade usa `EventUser`, `EventSession`, `EventLoginAttemptBucket` e `EventAuditEvent`. Nenhuma relação de evento aponta para o modelo legado `User`.
 - O schema `prisma/schema.prisma` e a pasta `prisma/migrations` continuam pertencendo exclusivamente ao sistema legado. Não adicionar entidades de eventos nesses caminhos.
-- O banco de eventos deve ser criado vazio, com suas próprias migrations, sem cópia de usuários, sessões, compras, cupons ou histórico legado.
+- O banco de eventos deve ser criado como banco PostgreSQL independente e vazio, com suas próprias migrations, sem cópia de usuários, sessões, compras, cupons ou histórico legado. O CI cria `apc_events_test` separado de `meuvalepix_test` para comprovar essa separação.
 
 ### Acesso e identidade
 
@@ -519,7 +519,7 @@ A plataforma de eventos deve funcionar como aplicação/domínio independente de
 
 ### Estado da implementação e bloqueios
 
-- O schema, a configuração de datasource, a migration inicial, o cliente Prisma, a sessão e as rotas/páginas de acesso independente foram adicionados à branch.
+- O schema, a configuração de datasource, a migration inicial, o cliente Prisma, a sessão e as rotas/páginas de acesso independente foram adicionados à branch. As relações compostas de fila, prêmio e grupo foram alinhadas para impedir vínculos cruzados entre eventos.
 - As APIs de eventos e o serviço de filas passam a usar `eventsPrisma` e a identidade `EventUser`.
 - O workflow de qualidade foi ampliado para validar/gerar o cliente isolado, aplicar as migrations de eventos no schema PostgreSQL separado e executar o teste de integração da fila contra esse banco.
 - Antes de considerar esta separação concluída, é obrigatório obter execução verde desse workflow e revisar o SQL gerado/aplicado contra o schema isolado.
