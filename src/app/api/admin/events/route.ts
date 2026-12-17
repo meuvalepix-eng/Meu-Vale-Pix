@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
+import { eventsPrisma } from "@/lib/events/prisma";
+import { getEventSessionUser, EVENTS_EVENTS_SESSION_COOKIE } from "@/lib/events/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store, private" };
 
 async function requireAdmin(request: NextRequest) {
-  const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
+  const user = await getEventSessionUser(request.cookies.get(EVENTS_SESSION_COOKIE)?.value);
   if (!user) return { response: NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers }) };
   if (user.role !== "ADMIN" || user.mustChangePassword) return { response: NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers }) };
   return { user };
@@ -37,7 +38,7 @@ const createSchema = z.object({
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
   if (auth.response) return auth.response;
-  const events = await authPrisma.event.findMany({
+  const events = await eventsPrisma.event.findMany({
     orderBy: [{ createdAt: "desc" }],
     include: {
       operators: { orderBy: { createdAt: "asc" }, include: { user: { select: { id: true, username: true, fullName: true, status: true } } } },
@@ -58,7 +59,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Informe os dados válidos do evento." }, { status: 400, headers });
 
   try {
-    const event = await authPrisma.$transaction(async (tx) => {
+    const event = await eventsPrisma.$transaction(async (tx) => {
       const created = await tx.event.create({
         data: {
           name: parsed.data.name,
@@ -71,7 +72,7 @@ export async function POST(request: NextRequest) {
         },
         include: { operators: { include: { user: { select: { id: true, username: true, fullName: true } } } } },
       });
-      await tx.auditEvent.create({
+      await tx.eventAuditEvent.create({
         data: {
           actorId: auth.user.id,
           action: "EVENT_CREATED",
