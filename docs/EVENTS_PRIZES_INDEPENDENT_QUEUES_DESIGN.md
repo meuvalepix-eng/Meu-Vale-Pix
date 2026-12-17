@@ -20,11 +20,11 @@ Toda configuração operacional que puder variar deverá ser administrável pela
 
 ## 2. Usuário do evento e uso em várias maquininhas
 
-- Cada evento terá um único usuário operador próprio, cadastrado/vinculado pelo Administrador Geral.
-- Esse mesmo usuário fará login em todas as maquininhas que forem necessárias para operar o evento.
-- Não haverá cadastro, identificação, ID, inventário ou vínculo individual de maquininhas físicas. O sistema não precisará saber qual aparelho físico está sendo usado.
-- O acesso aos eventos e prêmios será autorizado pelo usuário autenticado e pelo vínculo desse usuário ao evento, não por identidade de terminal.
-- Todas as maquininhas nas quais esse usuário estiver logado poderão consultar o mesmo catálogo atualizado de prêmios ativos do evento e emitir participações para qualquer prêmio autorizado.
+- Cada evento poderá ter vários usuários operadores, criados e vinculados pelo Administrador Geral. Cada usuário representa uma maquininha lógica/operacional daquele evento.
+- Cada maquininha terá seu próprio usuário e credenciais de acesso. Não compartilhar o mesmo login entre várias maquininhas.
+- Não haverá cadastro, identificação, ID, inventário ou vínculo individual do aparelho físico. O sistema não precisará reconhecer o hardware: a identificação operacional e financeira será o usuário autenticado.
+- O acesso aos eventos e prêmios será autorizado pelo usuário autenticado e pelo vínculo desse usuário ao evento.
+- Cada usuário/maquininha emitirá cupons e registrará recebimentos sob sua própria identidade. O painel poderá apurar quantidade de cupons, valores em dinheiro, valores Pix e prestação de contas por usuário/maquininha lógica.
 - Não há fila por maquininha. A escolha do prêmio seleciona a fila compartilhada daquele prêmio.
 - O servidor valida a sessão do usuário, o vínculo/permissão do usuário ao evento, o estado do evento/prêmio/fila e a configuração vigente em toda operação.
 - A lista de prêmios é consultada no servidor e atualizada por sincronização/polling com cache privado de curta duração ou mecanismo de atualização já suportado pela aplicação. O APK não é fonte de verdade.
@@ -40,7 +40,7 @@ No mínimo, o painel deverá permitir:
 ### Evento
 - Criar, visualizar, editar, duplicar como novo evento, pausar, reativar, encerrar e arquivar.
 - Editar nome, descrição, identidade visual quando suportada, informações públicas, datas/período de funcionamento, status e demais metadados.
-- Cadastrar, alterar ou substituir o único usuário operador vinculado ao evento, com credenciais/permissões tratadas de forma segura.
+- Criar, editar, ativar, bloquear e redefinir credenciais de vários usuários operadores vinculados ao evento, um para cada maquininha lógica.
 - Consultar todos os prêmios, filas, grupos, cupons, resultados e indicadores vinculados ao evento.
 
 ### Prêmio e sorteio
@@ -121,9 +121,9 @@ A modelagem final deverá ser validada contra o schema Prisma completo e as migr
 - timestamps, criador e auditoria.
 
 ### EventOperator
-- `eventId`, `userId`, estado e timestamps.
-- Deve garantir um único usuário operador por evento (unique em `eventId`), com vínculo e permissões validados no servidor.
-- O mesmo usuário pode manter sessões simultâneas em várias maquininhas. Não criar entidade de terminal físico nem exigir identificação do aparelho.
+- `eventId`, `userId`, identificação/nome operacional da maquininha, estado e timestamps.
+- Permitir vários usuários operadores por evento; impedir duplicação do mesmo vínculo usuário-evento (unique composto `eventId + userId`).
+- Cada usuário representa uma maquininha lógica e deve ter credenciais próprias. Não criar entidade de terminal físico nem exigir identificação do aparelho.
 
 ### EventPrize
 - `eventId`, nome, descrição, tipo, valor/descrição do prêmio, instruções de resgate e status.
@@ -178,7 +178,7 @@ Rotas previstas (nomes indicativos; seguir padrões existentes após auditoria):
 - Administração: finalizar grupo manualmente com confirmação e chave idempotente.
 - Consulta pública: consultar cupom e resultado, sem expor dados internos/financeiros indevidos.
 
-Após o login do usuário do evento, qualquer maquininha em que ele estiver autenticado mostra os eventos autorizados; ao entrar em um evento, exibe todos os prêmios ativos. Ao selecionar prêmio, o servidor determina a fila e retorna o procedimento de participação. Um cupom é uma participação em um único prêmio/fila.
+Após o login, cada usuário/maquininha vê o evento ao qual está vinculado; ao entrar no evento, exibe todos os prêmios ativos e opera com sua própria identificação financeira. Ao selecionar prêmio, o servidor determina a fila e retorna o procedimento de participação. Um cupom é uma participação em um único prêmio/fila.
 
 ## 10. APK e impressão
 
@@ -282,10 +282,10 @@ Mesmo assim:
 - Administrador Geral consegue criar e editar evento, usuário operador, prêmios, valores, modalidades, tamanho-alvo, quantidade de ganhadores e demais configurações permitidas pelo painel.
 - Alterações de parâmetros de sorteio não modificam grupo já aberto e são aplicadas no grupo seguinte.
 - Toda alteração administrativa fica auditada com autor, data, valor anterior e novo valor.
-- Um único usuário do evento autenticado simultaneamente em várias maquininhas, compartilhando as filas de cada prêmio.
-- O mesmo usuário operando todos os prêmios do evento em qualquer uma dessas maquininhas.
+- Vários usuários/maquininhas vinculados ao mesmo evento, cada um com login próprio.
+- Vendas e cupons atribuídos ao usuário/maquininha que realizou a operação.
 - Usuário sem vínculo/permissão para o evento recusado no servidor.
-- Ausência de cadastro ou identificação individual de maquininhas físicas.
+- Ausência de cadastro ou identificação individual de hardware físico.
 - Participação paga só elegível após confirmação financeira autêntica.
 - Participação gratuita sem pagamento, receita ou comissão fictícia.
 - Modalidade mista e registro correto da origem de cada cupom.
@@ -341,7 +341,7 @@ A migration é apenas código versionado. Não foi aplicada em produção, não 
 ## 15. Estado real da implementação
 
 Implementado na branch de desenvolvimento, sujeito à validação integral do CI:
-- painel administrativo de eventos e prêmios, usuário operador compartilhado entre várias maquininhas e catálogo dinâmico no caixa;
+- painel administrativo de eventos e prêmios, múltiplos usuários operadores (um por maquininha lógica) e catálogo dinâmico no caixa;
 - schema e migration aditiva para eventos, prêmios, filas, grupos, cupons e resultados;
 - emissão gratuita idempotente com lock por fila, contagem real de cupons elegíveis e auditoria de divergência;
 - sorteio automático ao atingir a meta e fechamento manual, com resultado, atualização dos ganhadores e abertura do próximo grupo na mesma transação;
@@ -408,9 +408,62 @@ O botão de baixa registra que o pagamento ocorreu; ele não executa transferên
 - Dinheiro em espécie só é reconhecido após ação autenticada e explícita do operador; não pode ser confirmado por webhook.
 - PIX só é reconhecido após confirmação do Asaas; a tela do participante ou operador não pode declarar PIX pago com base apenas em retorno visual do QR Code.
 - O cupom, o lançamento financeiro e a atualização da fila devem ser atômicos para dinheiro; para PIX, a confirmação do pagamento, lançamento financeiro, cupom e eventual sorteio devem compartilhar a transação idempotente já especificada.
-- Cada maquininha precisa ter identificador estável por instalação para separar o caixa, mesmo que o mesmo usuário de evento opere em várias maquininhas. A identidade da maquininha não substitui autenticação do usuário.
+- Cada maquininha lógica é identificada pelo seu próprio usuário autenticado. Não usar identificador de instalação/aparelho físico para a prestação de contas.
 - Todas as operações de caixa, reimpressão, prestação de contas, diferenças e baixas do organizador devem gerar trilha de auditoria.
 
 ### Decisão ainda necessária sobre identificação do funcionário
 
 A regra anterior permitia que um único login de operador fosse compartilhado por várias maquininhas e dispensava o cadastro individual de aparelhos. A nova prestação de contas exige identificar cada maquininha e saber qual funcionário responde pelo dinheiro nela recebido. Portanto, antes de fechar a implementação, é necessário definir se cada funcionário terá login próprio (recomendado para atribuição pessoal) ou se o sistema identificará somente a maquininha, sem atribuição pessoal confiável. O identificador técnico por instalação pode ser criado automaticamente pelo APK, sem exigir cadastro manual do aparelho, mas não identifica por si só o funcionário que está usando a maquininha.
+
+
+## 19. Decisão consolidada — usuários por maquininha e modalidades de evento
+
+Esta seção registra a decisão mais recente do responsável pelo produto e prevalece sobre qualquer trecho anterior incompatível deste documento.
+
+### Usuários/maquininhas por evento
+
+- O Administrador Geral cria o evento e, dentro dele, cadastra quantos usuários operadores/maquininhas forem necessários.
+- Cada maquininha lógica corresponde a um usuário exclusivo, com login e credenciais próprios. Não haverá login compartilhado entre maquininhas.
+- Não será necessário identificar, cadastrar ou rastrear o aparelho físico. O sistema identifica a operação pelo usuário autenticado.
+- Toda emissão de cupom, venda em dinheiro, recebimento Pix e prestação de contas registra o usuário responsável.
+- O painel do Administrador Geral apresenta por usuário/maquininha: quantidade de cupons emitidos, quantidade por modalidade, valor em dinheiro recebido, valor Pix confirmado, total esperado para prestação de contas, valores já entregues e diferenças.
+- Os usuários de um evento não podem operar outro evento sem vínculo e autorização explícitos.
+- O mesmo modelo de usuário/maquininha vale para eventos pagos e gratuitos.
+
+### Modalidades do evento
+
+O evento deverá possuir uma modalidade operacional definida na criação/configuração:
+
+**Evento pago**
+- Permite participações pagas por Pix (Asaas) e dinheiro em espécie.
+- Pix é confirmado pelo Asaas, por webhook e consulta direta usando o mesmo serviço idempotente.
+- Dinheiro é confirmado pelo usuário/maquininha após recebimento físico.
+- A participação paga confirmada em qualquer uma das modalidades gera cupom, QR Code, impressão, lançamento financeiro e entrada na fila de sorteio.
+- Aplica-se a distribuição aprovada de 50% para o prêmio, 25% para o evento/organizador e 25% para a plataforma sobre a arrecadação paga efetivamente reconhecida.
+- O controle de dinheiro físico e prestação de contas por usuário/maquininha permanece separado da distribuição econômica 50/25/25.
+
+**Evento gratuito**
+- Não oferece pagamento por Pix nem em dinheiro; não cria cobrança, checkout, transação, receita, comissão ou saldo financeiro fictício.
+- Mantém o mesmo controle operacional: usuários/maquininhas, emissão de cupons, QR Code, impressão, quantidades, filas, grupos, sorteios, resultados, histórico e auditoria.
+- A emissão gratuita gera cupom elegível conforme as regras da fila, sem depender de confirmação financeira.
+- O prêmio deverá ser obrigatoriamente cadastrado pelo Administrador Geral antes de ativar o evento/prêmio para participação. O cadastro deve permitir indicar a natureza do prêmio (por exemplo: dinheiro, produto/bem físico, serviço ou outro), nome/título, descrição detalhada, valor declarado quando aplicável, quantidade/unidade, imagem opcional e instruções/condições de entrega ou resgate.
+- Para prêmio em dinheiro, cadastrar valor e forma/condição de entrega. Para prêmio físico ou serviço, cadastrar descrição e como será entregue/prestado. A plataforma registra o prêmio; não presume transferência Pix nem cria pagamento automático.
+- Não permitir iniciar sorteio/emitir cupons em evento gratuito sem prêmio válido cadastrado e ativo.
+
+### Cadastro do prêmio em eventos pagos
+
+- O evento pago poderá utilizar prêmio cujo custeio seja formado pela parcela de 50% da arrecadação destinada ao prêmio, conforme regras e divulgação do evento.
+- Também poderá ser cadastrado um prêmio específico, em dinheiro ou não monetário, com descrição, valor declarado quando aplicável e condições de entrega/resgate.
+- O cadastro deverá deixar claro se o prêmio é formado pela arrecadação, pré-cadastrado ou uma combinação explicitamente definida. Não contabilizar o mesmo valor duas vezes.
+- A descrição do prêmio deve estar disponível no painel, na maquininha e na consulta pública do cupom/sorteio, respeitando dados privados.
+
+### Regras de implementação obrigatórias
+
+- O modo pago/gratuito é persistido no evento e validado no servidor; não basta esconder botões na interface.
+- Em evento gratuito, qualquer tentativa de iniciar checkout Pix ou registrar venda em dinheiro deve ser recusada pela API.
+- Em evento pago, o usuário poderá selecionar Pix ou dinheiro; não pode alterar a modalidade depois da confirmação.
+- A emissão do cupom, registro da modalidade e atualização da fila devem ser idempotentes e transacionais.
+- Reimpressão reutiliza o mesmo cupom e QR Code, sem emitir nova participação.
+- Alterar modalidade do evento depois de existirem participações deve exigir regra administrativa explícita, auditoria e proteção contra mudança retroativa. O padrão recomendado é congelar a modalidade depois da primeira participação confirmada.
+- A obrigatoriedade do prêmio cadastrado deve ser validada antes da ativação do prêmio e novamente no servidor nas operações de emissão.
+
