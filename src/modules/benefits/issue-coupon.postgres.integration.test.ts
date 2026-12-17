@@ -320,9 +320,12 @@ suite("PostgreSQL global coupon draw queue", () => {
   });
 
   it("serializes concurrent issuance across stores without duplicate or omitted coupons", async () => {
+    // Finish any preceding partial batch with a dedicated setup store so
+    // preparation coupons cannot be counted as part of the concurrent cohort.
+    const preparationStore = await createStore("race-preparation");
+    await prepareBatch(preparationStore.adminId, 25, 5);
     const stores = [];
     for (let index = 0; index < 5; index += 1) stores.push(await createStore(`race-${index}`));
-    await prepareBatch(stores[0]!.adminId, 25, 5);
     const results = [];
     for (let offset = 0; offset < 25; offset += stores.length) {
       const wave = await Promise.all(stores.map((store, index) =>
@@ -391,7 +394,8 @@ suite("PostgreSQL global coupon draw queue", () => {
   it("closes both product queues independently under concurrent issuance", async () => {
     const productAStore = await createStore("parallel-product-a");
     const productBStore = await createStore("parallel-product-b");
-    await prepareBatch(productAStore.adminId, 2, 1);
+    const productAInitial = await prepareBatch(productAStore.adminId, 2, 1);
+    const productAExpectedNextSequence = productAInitial.batch.sequenceNumber + 1;
     const productBQueueBeforeReset = await authPrisma.couponQueueState.findUnique({ where: { id: "product-b" } });
     if (productBQueueBeforeReset && productBQueueBeforeReset.currentBatchId) {
       const currentProductBBatch = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: productBQueueBeforeReset.currentBatchId } });
@@ -403,6 +407,9 @@ suite("PostgreSQL global coupon draw queue", () => {
       } });
     }
     await setProductConfig(productBStore.adminId, "PRODUCT_B", 2, 1, 1000, true);
+    const productBInitialQueue = await authPrisma.couponQueueState.findUniqueOrThrow({ where: { id: "product-b" } });
+    const productBInitialBatch = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: productBInitialQueue.currentBatchId! } });
+    const productBExpectedNextSequence = productBInitialBatch.sequenceNumber + 1;
 
     const firstWave = await Promise.all([
       issue(productAStore.cashierId, "parallel-a-1", 3000, "PRODUCT_A"),
@@ -430,8 +437,8 @@ suite("PostgreSQL global coupon draw queue", () => {
     ]);
     expect(productABatch.productKey).toBe("PRODUCT_A");
     expect(productBBatch.productKey).toBe("PRODUCT_B");
-    expect(productABatch.sequenceNumber).toBe(2);
-    expect(productBBatch.sequenceNumber).toBe(2);
+    expect(productABatch.sequenceNumber).toBe(productAExpectedNextSequence);
+    expect(productBBatch.sequenceNumber).toBe(productBExpectedNextSequence);
   });
 
   it("preserves the zero-cent fee billing-counter behavior", async () => {
