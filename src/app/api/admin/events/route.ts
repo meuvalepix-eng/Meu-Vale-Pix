@@ -66,6 +66,7 @@ export async function POST(request: NextRequest) {
           startsAt: parsed.data.startsAt ? new Date(parsed.data.startsAt) : null,
           endsAt: parsed.data.endsAt ? new Date(parsed.data.endsAt) : null,
           mode: parsed.data.mode,
+          status: "PAUSED",
           createdById: auth.user.id,
         },
         include: { operators: { include: { user: { select: { id: true, username: true, fullName: true } } } } },
