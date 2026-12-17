@@ -80,6 +80,14 @@ enum EventCouponStatus {
   REFUNDED
 }
 
+enum EventPaymentStatus {
+  PENDING
+  CONFIRMED
+  EXPIRED
+  CANCELLED
+  FAILED
+}
+
 enum EventDrawTrigger {
   AUTOMATIC
   MANUAL
@@ -254,6 +262,7 @@ model User {
   createdEvents           Event[] @relation("EventCreator")
   operatedEvents          EventOperator[]
   eventCouponsIssued      EventCoupon[] @relation("EventCouponIssuer")
+  eventPaymentsInitiated  EventPayment[] @relation("EventPaymentIssuer")
   eventDrawResults        EventDrawResult[] @relation("EventDrawActor")
 
   @@index([role, status])
@@ -1054,6 +1063,7 @@ model EventQueue {
   prize             EventPrize             @relation(fields: [prizeId], references: [id], onDelete: Restrict)
   groups            EventGroup[]
   coupons           EventCoupon[]
+  payments          EventPayment[]
 
   @@unique([id, eventId, prizeId])
   @@index([eventId, status])
@@ -1095,6 +1105,7 @@ model EventCoupon {
   status          EventCouponStatus @default(PENDING_PAYMENT)
   paidPriceCents  Int?
   paymentReference String?          @unique
+  eventPaymentId  String?           @unique
   createdAt       DateTime          @default(now())
   eligibleAt      DateTime?
   event           Event             @relation(fields: [eventId], references: [id], onDelete: Restrict)
@@ -1102,11 +1113,57 @@ model EventCoupon {
   queue           EventQueue        @relation(fields: [queueId], references: [id], onDelete: Restrict)
   group           EventGroup        @relation(fields: [groupId], references: [id], onDelete: Restrict)
   issuedBy        User              @relation("EventCouponIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
+  eventPayment    EventPayment?     @relation(fields: [eventPaymentId], references: [id], onDelete: Restrict)
 
   @@index([eventId, createdAt])
   @@index([prizeId, createdAt])
   @@index([queueId, groupId, status])
   @@index([issuedByUserId, createdAt])
+}
+
+model EventPayment {
+  id                String             @id @default(cuid())
+  eventId           String
+  prizeId           String
+  queueId           String
+  issuedByUserId    String
+  amountCents       Int
+  idempotencyKey    String             @unique
+  externalReference String             @unique
+  provider          String             @default("ASAAS")
+  providerPaymentId String?            @unique
+  providerQrCodeId  String?            @unique
+  providerStatus    String?
+  pixCopyPaste      String?
+  pixQrCodeBase64   String?
+  status            EventPaymentStatus @default(PENDING)
+  expiresAt         DateTime?
+  confirmedAt       DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  queue             EventQueue         @relation(fields: [queueId, eventId, prizeId], references: [id, eventId, prizeId], onDelete: Restrict)
+  issuedBy          User               @relation("EventPaymentIssuer", fields: [issuedByUserId], references: [id], onDelete: Restrict)
+  coupon            EventCoupon?
+  distribution      EventPaymentDistribution?
+
+  @@index([eventId, status, createdAt])
+  @@index([queueId, status, createdAt])
+  @@index([issuedByUserId, createdAt])
+  @@index([status, updatedAt])
+}
+
+model EventPaymentDistribution {
+  id                  String      @id @default(cuid())
+  paymentId           String      @unique
+  amountCents         Int
+  prizeShareCents     Int
+  organizerShareCents Int
+  platformShareCents  Int
+  algorithmVersion    Int         @default(1)
+  createdAt           DateTime    @default(now())
+  payment             EventPayment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
 }
 
 model EventDrawResult {
