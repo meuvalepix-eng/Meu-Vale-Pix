@@ -92,6 +92,8 @@ suite("PostgreSQL independent event queues", () => {
       await authPrisma.eventOperator.deleteMany({ where: { eventId } });
       await authPrisma.event.deleteMany({ where: { id: eventId } });
     }
+    // Remove only test-owned audit records before deleting disposable actor users.
+    await authPrisma.auditEvent.deleteMany({ where: { actorId: { in: [adminId, operatorId, secondOperatorId] } } });
     await authPrisma.user.deleteMany({ where: { id: { in: [adminId, operatorId, secondOperatorId] } } });
     await authPrisma.$disconnect();
   });
