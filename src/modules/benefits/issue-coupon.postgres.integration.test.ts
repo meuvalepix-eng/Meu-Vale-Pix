@@ -291,7 +291,7 @@ suite("PostgreSQL global coupon draw queue", () => {
 
   it("audits and blocks counter divergence, then reconciles only the counter", async () => {
     const store = await createStore("divergence");
-    await setConfig(store.adminId, 6, 2);
+    await prepareBatch(store.adminId, 6, 2);
     await issue(store.cashierId, "divergence-1");
     await issue(store.cashierId, "divergence-2");
     const { queue, batch } = await currentGlobalBatch();
@@ -392,6 +392,16 @@ suite("PostgreSQL global coupon draw queue", () => {
     const productAStore = await createStore("parallel-product-a");
     const productBStore = await createStore("parallel-product-b");
     await prepareBatch(productAStore.adminId, 2, 1);
+    const productBQueue = await authPrisma.couponQueueState.findUnique({ where: { id: "product-b" } });
+    if (productBQueue?.currentBatchId) {
+      const currentProductBBatch = await authPrisma.couponBatch.findUniqueOrThrow({ where: { id: productBQueue.currentBatchId } });
+      const memberCount = await authPrisma.coupon.count({ where: { batchId: currentProductBBatch.id } });
+      if (memberCount !== 0) throw new Error("Product B queue must be empty before isolated concurrent test");
+      await authPrisma.couponBatch.delete({ where: { id: currentProductBBatch.id } });
+      await authPrisma.couponQueueState.update({ where: { id: "product-b" }, data: {
+        currentBatchId: null, currentBatchCount: 0, nextBatchSequence: productBQueue.currentBatchSequence,
+      } });
+    }
     await setProductConfig(productBStore.adminId, "PRODUCT_B", 2, 1, 1000, true);
 
     const firstWave = await Promise.all([
