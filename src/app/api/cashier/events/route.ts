@@ -1,16 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
+import { eventsPrisma } from "@/lib/events/prisma";
+import { getEventSessionUser, EVENTS_EVENTS_SESSION_COOKIE } from "@/lib/events/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store, private" };
 
 export async function GET(request: NextRequest) {
-  const user = await getSessionUser(request.cookies.get(SESSION_COOKIE)?.value);
+  const user = await getEventSessionUser(request.cookies.get(EVENTS_SESSION_COOKIE)?.value);
   if (!user) return NextResponse.json({ error: "É necessário entrar na conta." }, { status: 401, headers });
-  if (user.role !== "CASHIER" || user.mustChangePassword) return NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers });
+  if (user.role !== "OPERATOR" || user.mustChangePassword) return NextResponse.json({ error: "Acesso não permitido." }, { status: 403, headers });
 
-  const assignments = await authPrisma.eventOperator.findMany({
+  const assignments = await eventsPrisma.eventOperator.findMany({
     where: { userId: user.id, active: true, event: { status: "ACTIVE" } },
     select: {
       event: {
