@@ -81,6 +81,7 @@ export function AdminEventManager() {
     setEditEvent({
       name: selectedEvent.name, description: selectedEvent.description ?? "",
       startsAt: dateToInput(selectedEvent.startsAt), endsAt: dateToInput(selectedEvent.endsAt),
+      mode: selectedEvent.mode,
     });
     setSelectedPrizeId((current) => selectedEvent.prizes.some((prize) => prize.id === current) ? current : selectedEvent.prizes[0]?.id ?? "");
   }, [selectedEvent]);
