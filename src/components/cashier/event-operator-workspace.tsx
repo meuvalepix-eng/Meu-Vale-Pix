@@ -9,7 +9,7 @@ type Prize = {
   targetGroupSize: number; winnersPerGroup: number;
   queue: { id: string; status: string; groups: { id: string; sequence: number; status: string; targetGroupSize: number; eligibleCount: number }[] } | null;
 };
-type EventItem = { id: string; name: string; description: string | null; prizes: Prize[] };
+type EventItem = { id: string; name: string; description: string | null; mode: "PAID" | "FREE"; prizes: Prize[] };
 
 export function EventOperatorWorkspace() {
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -65,7 +65,7 @@ export function EventOperatorWorkspace() {
   return (
     <section className="feature-card event-operator-workspace">
       <h1>Eventos e prêmios disponíveis</h1>
-      <p>Este usuário está autorizado a operar os eventos vinculados a ele. O mesmo login pode ser utilizado em várias maquininhas; todas compartilham este catálogo.</p>
+      <p>Este usuário é a identificação exclusiva desta maquininha. As vendas e os cupons ficam registrados no financeiro deste usuário, sem identificar o aparelho físico.</p>
       {error ? <p role="alert">{error}</p> : null}
       {notice ? <p role="status">{notice}</p> : null}
       {loading ? <p>Carregando eventos...</p> : events.length === 0 ? <p>Nenhum evento ativo está vinculado a este usuário. Procure o Administrador Geral.</p> : (
@@ -77,7 +77,7 @@ export function EventOperatorWorkspace() {
           </label>
           {selectedEvent ? (
             <>
-              {selectedEvent.description ? <p>{selectedEvent.description}</p> : null}
+              {selectedEvent.description ? <p>{selectedEvent.description}</p> : null}\n              <p>Modalidade: {selectedEvent.mode === "FREE" ? "Gratuito — sem pagamentos" : "Pago"}</p>
               {selectedEvent.prizes.length === 0 ? <p>Este evento ainda não possui prêmios ativos.</p> : (
                 <>
                   <label>Prêmio / sorteio
