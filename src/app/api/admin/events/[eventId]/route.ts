@@ -58,6 +58,13 @@ export async function PATCH(request: NextRequest, context: Context) {
       if ((previous.status === "CLOSED" || previous.status === "ARCHIVED") && parsed.data.status === "ACTIVE") {
         throw new Error("EVENT_CANNOT_REOPEN");
       }
+      if (parsed.data.status === "ACTIVE" && previous.status !== "ACTIVE") {
+        const [activeOperatorCount, activePrizeCount] = await Promise.all([
+          tx.eventOperator.count({ where: { eventId, active: true, user: { status: "ACTIVE" } } }),
+          tx.eventPrize.count({ where: { eventId, status: "ACTIVE" } }),
+        ]);
+        if (activeOperatorCount < 1 || activePrizeCount < 1) throw new Error("EVENT_REQUIRES_OPERATOR_AND_PRIZE");
+      }
       const updated = await tx.event.update({
         where: { id: eventId },
         data: {
@@ -98,6 +105,7 @@ export async function PATCH(request: NextRequest, context: Context) {
   } catch (error) {
     if (error instanceof Error && error.message === "EVENT_DATE_RANGE_INVALID") return NextResponse.json({ error: "A data final deve ser posterior à data inicial." }, { status: 400, headers });
     if (error instanceof Error && error.message === "EVENT_CANNOT_REOPEN") return NextResponse.json({ error: "Evento encerrado ou arquivado não pode ser reativado. Crie outro evento a partir das configurações." }, { status: 409, headers });
+    if (error instanceof Error && error.message === "EVENT_REQUIRES_OPERATOR_AND_PRIZE") return NextResponse.json({ error: "Para ativar o evento, cadastre pelo menos uma maquininha ativa e um prêmio ativo." }, { status: 409, headers });
     return NextResponse.json({ error: "Não foi possível atualizar o evento." }, { status: 500, headers });
   }
 }
