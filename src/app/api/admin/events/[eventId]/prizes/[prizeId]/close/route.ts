@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getEventSessionUser, EVENTS_EVENTS_SESSION_COOKIE } from "@/lib/events/session";
+import { getEventSessionUser, EVENTS_SESSION_COOKIE } from "@/lib/events/session";
 import { closeEventQueueGroupManually } from "@/modules/events/event-queue";
 
 export const runtime = "nodejs";
