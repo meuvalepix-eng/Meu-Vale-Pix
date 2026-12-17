@@ -1,4 +1,6 @@
 -- Dynamic event/prize queues. This is additive and does not modify the legacy general queue.
+CREATE TYPE "EventMode" AS ENUM ('PAID', 'FREE');
+CREATE TYPE "EventPrizeFundingSource" AS ENUM ('REVENUE_POOL', 'REGISTERED');
 CREATE TYPE "EventStatus" AS ENUM ('ACTIVE', 'PAUSED', 'CLOSED', 'ARCHIVED');
 CREATE TYPE "EventParticipationMode" AS ENUM ('PAID_ONLY', 'FREE_ONLY', 'PAID_AND_FREE');
 CREATE TYPE "EventQueueStatus" AS ENUM ('ACTIVE', 'PAUSED', 'CLOSED', 'ARCHIVED');
@@ -14,6 +16,7 @@ CREATE TABLE "Event" (
   "startsAt" TIMESTAMP(3),
   "endsAt" TIMESTAMP(3),
   "status" "EventStatus" NOT NULL DEFAULT 'ACTIVE',
+  "mode" "EventMode" NOT NULL DEFAULT 'FREE',
   "createdById" TEXT NOT NULL,
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -41,6 +44,7 @@ CREATE TABLE "EventPrize" (
   "description" TEXT,
   "imageUrl" TEXT,
   "prizeType" TEXT NOT NULL,
+  "fundingSource" "EventPrizeFundingSource" NOT NULL DEFAULT 'REGISTERED',
   "declaredValueCents" INTEGER,
   "redemptionInstructions" TEXT,
   "status" "EventStatus" NOT NULL DEFAULT 'ACTIVE',
@@ -164,8 +168,9 @@ CREATE TABLE "EventDrawResult" (
   CONSTRAINT "EventDrawResult_eligibleCount_check" CHECK ("eligibleCount" >= 0)
 );
 
-CREATE UNIQUE INDEX "EventOperator_eventId_key" ON "EventOperator"("eventId");
+CREATE UNIQUE INDEX "EventOperator_eventId_userId_key" ON "EventOperator"("eventId", "userId");
 CREATE INDEX "EventOperator_userId_active_idx" ON "EventOperator"("userId", "active");
+CREATE INDEX "EventOperator_eventId_active_idx" ON "EventOperator"("eventId", "active");
 CREATE INDEX "Event_status_startsAt_endsAt_idx" ON "Event"("status", "startsAt", "endsAt");
 CREATE INDEX "Event_createdById_createdAt_idx" ON "Event"("createdById", "createdAt");
 CREATE INDEX "EventPrize_eventId_status_createdAt_idx" ON "EventPrize"("eventId", "status", "createdAt");
