@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { hashPassword } from "@/lib/auth/password";
 import { authPrisma, getSessionUser, SESSION_COOKIE } from "@/lib/auth/session";
 
 export const runtime = "nodejs";
@@ -31,9 +30,6 @@ const patchSchema = z.object({
   startsAt: z.string().datetime().nullable().optional(),
   endsAt: z.string().datetime().nullable().optional(),
   status: z.enum(["ACTIVE", "PAUSED", "CLOSED", "ARCHIVED"]).optional(),
-  operatorFullName: z.string().trim().min(3).max(120).optional(),
-  operatorUsername: z.string().trim().min(3).max(24).regex(/^[A-Za-z0-9_.-]+$/).optional(),
-  operatorPassword: z.string().min(6).max(1024).optional(),
 }).strict().refine((value) => Object.keys(value).length > 0, "Informe ao menos um campo para alterar.");
 
 export async function PATCH(request: NextRequest, context: Context) {
@@ -47,16 +43,13 @@ export async function PATCH(request: NextRequest, context: Context) {
   const parsed = patchSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Dados de edição inválidos." }, { status: 400, headers });
 
-  let operatorPasswordHash: string | null = null;
-  if (parsed.data.operatorPassword) operatorPasswordHash = await hashPassword(parsed.data.operatorPassword);
-
   try {
     const event = await authPrisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT "id" FROM "Event" WHERE "id" = ${eventId} FOR UPDATE`;
       await tx.$queryRaw`SELECT "id" FROM "EventQueue" WHERE "eventId" = ${eventId} ORDER BY "id" FOR UPDATE`;
       const previous = await tx.event.findUnique({
         where: { id: eventId },
-        include: { operator: { include: { user: { select: { username: true } } } } },
+        include: { operators: { include: { user: { select: { username: true } } } } },
       });
       if (!previous) return null;
       const startsAt = parsed.data.startsAt === undefined ? previous.startsAt : parsed.data.startsAt ? new Date(parsed.data.startsAt) : null;
@@ -75,21 +68,8 @@ export async function PATCH(request: NextRequest, context: Context) {
           ...(parsed.data.status !== undefined ? { status: parsed.data.status } : {}),
 
         },
-        include: { operator: { include: { user: { select: { id: true, username: true, fullName: true } } } } },
+        include: { operators: { include: { user: { select: { id: true, username: true, fullName: true, status: true } } } } },
       });
-      if (previous.operator && (parsed.data.operatorFullName !== undefined || parsed.data.operatorUsername !== undefined || operatorPasswordHash)) {
-        await tx.user.update({
-          where: { id: previous.operator.userId },
-          data: {
-            ...(parsed.data.operatorFullName !== undefined ? { fullName: parsed.data.operatorFullName } : {}),
-            ...(parsed.data.operatorUsername !== undefined ? { username: parsed.data.operatorUsername.toLowerCase() } : {}),
-            ...(operatorPasswordHash ? { passwordHash: operatorPasswordHash, mustChangePassword: true } : {}),
-          },
-        });
-        if (operatorPasswordHash) {
-          await tx.session.updateMany({ where: { userId: previous.operator.userId, revokedAt: null }, data: { revokedAt: new Date() } });
-        }
-      }
       if (parsed.data.status) {
         const queueStatus = parsed.data.status === "PAUSED" ? "PAUSED"
           : parsed.data.status === "CLOSED" ? "CLOSED"
@@ -106,8 +86,8 @@ export async function PATCH(request: NextRequest, context: Context) {
           entityType: "Event",
           entityId: eventId,
           metadata: {
-            before: { name: previous.name, description: previous.description, startsAt: previous.startsAt?.toISOString() ?? null, endsAt: previous.endsAt?.toISOString() ?? null, status: previous.status, operatorUserId: previous.operator?.userId ?? null, operatorUsername: previous.operator?.user.username ?? null },
-            after: { ...parsed.data, operatorPassword: parsed.data.operatorPassword ? "[ALTERADA]" : undefined },
+            before: { name: previous.name, description: previous.description, startsAt: previous.startsAt?.toISOString() ?? null, endsAt: previous.endsAt?.toISOString() ?? null, status: previous.status, operatorCount: previous.operators.length, operatorUserIds: previous.operators.map((operator) => operator.userId) },
+            after: parsed.data,
           },
         },
       });
