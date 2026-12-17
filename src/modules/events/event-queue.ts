@@ -153,9 +153,7 @@ async function issueEligibleCoupon(input: {
   prizeId: string;
   issuedByUserId: string;
   idempotencyKey: string;
-  origin: "PAID" | "FREE";
-  paymentReference?: string;
-  paidPriceCents?: number;
+  origin: "FREE";
 }) {
   if (!input.eventId.trim() || !input.prizeId.trim() || !input.issuedByUserId.trim()
     || input.idempotencyKey.length < 16 || input.idempotencyKey.length > 200) {
@@ -205,20 +203,11 @@ async function issueEligibleCoupon(input: {
       throw new Error("EVENT_OUTSIDE_SCHEDULE");
     }
 
-    if (input.origin === "FREE") {
-      if (queue.event.mode === "FREE" && queue.participationMode !== "FREE_ONLY") {
-        throw new Error("EVENT_FREE_MODE_CONFIGURATION_INVALID");
-      }
-      if (!["FREE_ONLY", "PAID_AND_FREE"].includes(queue.participationMode)) {
-        throw new Error("EVENT_FREE_PARTICIPATION_NOT_ALLOWED");
-      }
-      if (input.paymentReference || input.paidPriceCents != null) throw new Error("EVENT_FREE_PAYMENT_DATA_INVALID");
-    } else {
-      if (queue.event.mode === "FREE") throw new Error("EVENT_FREE_MODE_NO_PAYMENT");
-      if (!["PAID_ONLY", "PAID_AND_FREE"].includes(queue.participationMode)
-        || !input.paymentReference || input.paidPriceCents !== queue.paidPriceCents) {
-        throw new Error("EVENT_PAID_PARTICIPATION_NOT_CONFIRMED");
-      }
+    if (queue.event.mode === "FREE" && queue.participationMode !== "FREE_ONLY") {
+      throw new Error("EVENT_FREE_MODE_CONFIGURATION_INVALID");
+    }
+    if (!["FREE_ONLY", "PAID_AND_FREE"].includes(queue.participationMode)) {
+      throw new Error("EVENT_FREE_PARTICIPATION_NOT_ALLOWED");
     }
 
     const group = await openGroup(tx, queue);
@@ -248,10 +237,10 @@ async function issueEligibleCoupon(input: {
         issuedByUserId: actor.id,
         publicCode: publicCode(),
         idempotencyKey: input.idempotencyKey,
-        origin: input.origin,
+        origin: "FREE",
         status: "ELIGIBLE",
-        paidPriceCents: input.origin === "PAID" ? input.paidPriceCents! : null,
-        paymentReference: input.origin === "PAID" ? input.paymentReference! : null,
+        paidPriceCents: null,
+        paymentReference: null,
         eligibleAt: now,
       },
     });
@@ -298,18 +287,6 @@ export function issueFreeEventCoupon(input: {
   idempotencyKey: string;
 }) {
   return issueEligibleCoupon({ ...input, origin: "FREE" });
-}
-
-/** Called only by the canonical payment-confirmation path after Asaas confirmation. */
-export function issuePaidEventCoupon(input: {
-  eventId: string;
-  prizeId: string;
-  issuedByUserId: string;
-  idempotencyKey: string;
-  paymentReference: string;
-  paidPriceCents: number;
-}) {
-  return issueEligibleCoupon({ ...input, origin: "PAID" });
 }
 
 export async function closeEventQueueGroupManually(input: {
