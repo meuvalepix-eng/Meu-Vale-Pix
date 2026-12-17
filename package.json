@@ -17,7 +17,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
-    "test:postgres": "vitest run --no-file-parallelism src/lib/auth/login-rate-limit.postgres.integration.test.ts src/modules/benefits/issue-coupon.postgres.integration.test.ts src/modules/benefits/coupon-payments-load.postgres.integration.test.ts",
+    "test:postgres": "vitest run --no-file-parallelism src/lib/auth/login-rate-limit.postgres.integration.test.ts src/modules/benefits/issue-coupon.postgres.integration.test.ts src/modules/benefits/coupon-payments-load.postgres.integration.test.ts src/modules/events/event-queue.postgres.integration.test.ts",
     "admin:provision": "npx --yes tsx@4.20.6 scripts/provision-admin.mjs",
     "admin:recover": "node scripts/recover-admin.mjs"
   },
