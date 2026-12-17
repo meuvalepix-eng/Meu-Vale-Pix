@@ -75,7 +75,7 @@ suite("PostgreSQL independent event queues", () => {
       data: { id: secondOperatorId, username: secondOperatorId, passwordHash: "integration-test", role: "CASHIER" },
     });
     const event = await authPrisma.event.create({
-      data: { name: `Event queue integration ${suffix}`, createdById: adminId },
+      data: { name: `Event queue integration ${suffix}`, createdById: adminId, status: "ACTIVE" },
     });
     eventId = event.id;
     await authPrisma.eventOperator.createMany({ data: [{ eventId, userId: operatorId }, { eventId, userId: secondOperatorId }] });
