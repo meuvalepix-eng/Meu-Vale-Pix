@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 
 type Operator = { id: string; userId: string; active: boolean; user: { id: string; username: string; fullName: string | null; status: string } };
 type Prize = {
-  id: string; name: string; description: string | null; imageUrl: string | null; prizeType: string; fundingSource: "REVENUE_POOL" | "REGISTERED"; fundingSource: "REVENUE_POOL" | "REGISTERED";
+  id: string; name: string; description: string | null; imageUrl: string | null; prizeType: string; fundingSource: "REVENUE_POOL" | "REGISTERED";
   declaredValueCents: number | null; redemptionInstructions: string | null; status: "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED";
   participationMode: "PAID_ONLY" | "FREE_ONLY" | "PAID_AND_FREE"; paidPriceCents: number | null;
   targetGroupSize: number; winnersPerGroup: number; ruleVersion: number;
