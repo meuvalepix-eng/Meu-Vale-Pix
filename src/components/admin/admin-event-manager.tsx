@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
-type Operator = { id: string; userId: string; active: boolean; user: { id: string; username: string; fullName: string | null } };
+type Operator = { id: string; userId: string; active: boolean; user: { id: string; username: string; fullName: string | null; status: string } };
 type Prize = {
-  id: string; name: string; description: string | null; imageUrl: string | null; prizeType: string;
+  id: string; name: string; description: string | null; imageUrl: string | null; prizeType: string; fundingSource: "REVENUE_POOL" | "REGISTERED";
   declaredValueCents: number | null; redemptionInstructions: string | null; status: "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED";
   participationMode: "PAID_ONLY" | "FREE_ONLY" | "PAID_AND_FREE"; paidPriceCents: number | null;
   targetGroupSize: number; winnersPerGroup: number; ruleVersion: number;
@@ -12,18 +12,18 @@ type Prize = {
 };
 type EventItem = {
   id: string; name: string; description: string | null; startsAt: string | null; endsAt: string | null;
-  status: "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED"; operator: Operator | null; prizes: Prize[];
+  status: "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED"; mode: "PAID" | "FREE"; operators: Operator[]; prizes: Prize[];
 };
-type EventForm = { name: string; description: string; startsAt: string; endsAt: string; operatorFullName: string; operatorUsername: string; operatorPassword: string };
+type EventForm = { name: string; description: string; startsAt: string; endsAt: string; mode: "PAID" | "FREE" };
 type PrizeForm = {
-  name: string; description: string; imageUrl: string; prizeType: string; declaredValue: string;
+  name: string; description: string; imageUrl: string; prizeType: "MONETARY" | "PHYSICAL" | "SERVICE" | "OTHER"; fundingSource: "REVENUE_POOL" | "REGISTERED"; declaredValue: string;
   redemptionInstructions: string; status: "ACTIVE" | "PAUSED" | "CLOSED" | "ARCHIVED";
   participationMode: "PAID_ONLY" | "FREE_ONLY" | "PAID_AND_FREE"; paidPrice: string;
   targetGroupSize: string; winnersPerGroup: string;
 };
 
-const emptyEvent: EventForm = { name: "", description: "", startsAt: "", endsAt: "", operatorFullName: "", operatorUsername: "", operatorPassword: "" };
-const emptyPrize: PrizeForm = { name: "", description: "", imageUrl: "", prizeType: "MONETARY", declaredValue: "", redemptionInstructions: "", status: "ACTIVE", participationMode: "PAID_ONLY", paidPrice: "5,00", targetGroupSize: "250", winnersPerGroup: "1" };
+const emptyEvent: EventForm = { name: "", description: "", startsAt: "", endsAt: "", mode: "FREE" };
+const emptyPrize: PrizeForm = { name: "", description: "", imageUrl: "", prizeType: "MONETARY", fundingSource: "REGISTERED", declaredValue: "", redemptionInstructions: "", status: "ACTIVE", participationMode: "FREE_ONLY", paidPrice: "5,00", targetGroupSize: "250", winnersPerGroup: "1" };
 
 function moneyToCents(value: string): number | null {
   if (!value.trim()) return null;
@@ -46,6 +46,7 @@ export function AdminEventManager() {
   const [createEvent, setCreateEvent] = useState<EventForm>(emptyEvent);
   const [editEvent, setEditEvent] = useState<EventForm>(emptyEvent);
   const [createPrize, setCreatePrize] = useState<PrizeForm>(emptyPrize);
+  const [operatorForm, setOperatorForm] = useState({ fullName: "", username: "", password: "" });
   const [editPrize, setEditPrize] = useState<PrizeForm>(emptyPrize);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -80,8 +81,6 @@ export function AdminEventManager() {
     setEditEvent({
       name: selectedEvent.name, description: selectedEvent.description ?? "",
       startsAt: dateToInput(selectedEvent.startsAt), endsAt: dateToInput(selectedEvent.endsAt),
-      operatorFullName: selectedEvent.operator?.user.fullName ?? "",
-      operatorUsername: selectedEvent.operator?.user.username ?? "", operatorPassword: "",
     });
     setSelectedPrizeId((current) => selectedEvent.prizes.some((prize) => prize.id === current) ? current : selectedEvent.prizes[0]?.id ?? "");
   }, [selectedEvent]);
@@ -111,14 +110,12 @@ export function AdminEventManager() {
     event.preventDefault(); setError(""); setNotice(""); setSaving(true);
     try {
       const body = await send("/api/admin/events", "POST", {
-        name: createEvent.name, description: createEvent.description || null,
+        name: createEvent.name, description: createEvent.description || null, mode: createEvent.mode,
         startsAt: createEvent.startsAt ? new Date(createEvent.startsAt).toISOString() : null,
         endsAt: createEvent.endsAt ? new Date(createEvent.endsAt).toISOString() : null,
-        operatorFullName: createEvent.operatorFullName, operatorUsername: createEvent.operatorUsername,
-        operatorPassword: createEvent.operatorPassword,
       });
       setCreateEvent(emptyEvent); setSelectedEventId(body.event.id);
-      setNotice("Evento e usuário operador criados. O operador deverá trocar a senha no primeiro acesso.");
+      setNotice("Evento criado. Agora cadastre uma conta para cada maquininha.");
       await load();
       setSelectedEventId(body.event.id);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao criar evento."); }
@@ -133,12 +130,9 @@ export function AdminEventManager() {
         name: editEvent.name, description: editEvent.description || null,
         startsAt: editEvent.startsAt ? new Date(editEvent.startsAt).toISOString() : null,
         endsAt: editEvent.endsAt ? new Date(editEvent.endsAt).toISOString() : null,
-        operatorFullName: editEvent.operatorFullName, operatorUsername: editEvent.operatorUsername,
-        ...(editEvent.operatorPassword ? { operatorPassword: editEvent.operatorPassword } : {}),
         status: selectedEvent.status,
       });
-      setEditEvent((current) => ({ ...current, operatorPassword: "" }));
-      setNotice("Dados do evento e do usuário operador atualizados.");
+      setNotice("Dados do evento atualizados.");
       await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao atualizar evento."); }
     finally { setSaving(false); }
@@ -162,12 +156,16 @@ export function AdminEventManager() {
     if (!Number.isSafeInteger(targetGroupSize) || !Number.isSafeInteger(winnersPerGroup) || targetGroupSize < 1 || winnersPerGroup < 1 || winnersPerGroup > targetGroupSize) {
       throw new Error("Confira o tamanho do grupo e a quantidade de ganhadores.");
     }
-    if (form.participationMode !== "FREE_ONLY" && (paidPriceCents == null || paidPriceCents < 100)) throw new Error("Informe um valor de participação válido.");
+    const participationMode = selectedEvent?.mode === "FREE" ? "FREE_ONLY" : form.participationMode;
+    if (participationMode !== "FREE_ONLY" && (paidPriceCents == null || paidPriceCents < 100)) throw new Error("Informe um valor de participação válido.");
+    if (!form.description.trim() || !form.redemptionInstructions.trim()) throw new Error("Descreva o prêmio e informe como será entregue ou resgatado.");
+    if (form.prizeType === "MONETARY" && (declaredValueCents == null || declaredValueCents <= 0)) throw new Error("Informe o valor do prêmio em dinheiro.");
     if (form.declaredValue.trim() && declaredValueCents == null) throw new Error("Informe o valor do prêmio corretamente.");
     return {
-      name: form.name, description: form.description || null, imageUrl: form.imageUrl || null, prizeType: form.prizeType,
-      declaredValueCents, redemptionInstructions: form.redemptionInstructions || null, status: form.status,
-      participationMode: form.participationMode, paidPriceCents, targetGroupSize, winnersPerGroup,
+      name: form.name, description: form.description, imageUrl: form.imageUrl || null, prizeType: form.prizeType,
+      fundingSource: selectedEvent?.mode === "FREE" ? "REGISTERED" : form.fundingSource,
+      declaredValueCents, redemptionInstructions: form.redemptionInstructions, status: form.status,
+      participationMode, paidPriceCents: participationMode === "FREE_ONLY" ? null : paidPriceCents, targetGroupSize, winnersPerGroup,
     };
   }
 
@@ -209,21 +207,19 @@ export function AdminEventManager() {
   return (
     <div className="feature-card admin-event-manager">
       <h2>Eventos, prêmios e filas independentes</h2>
-      <p>Crie eventos com um único usuário operador. O mesmo login pode ser usado em várias maquininhas; não é necessário cadastrar ou identificar os aparelhos.</p>
+      <p>Crie eventos pagos ou gratuitos. Dentro de cada evento, cadastre um usuário exclusivo para cada maquininha; não é necessário identificar o aparelho físico.</p>
       {error ? <p role="alert" className="form-error">{error}</p> : null}
       {notice ? <p role="status" className="form-success">{notice}</p> : null}
 
       <form className="admin-round-create" onSubmit={submitCreateEvent}>
-        <h3>Novo evento e usuário operador</h3>
+        <h3>Novo evento</h3>
         <label>Nome do evento<input required minLength={2} maxLength={120} value={createEvent.name} onChange={(e) => setCreateEvent({ ...createEvent, name: e.target.value })} /></label>
         <label>Descrição<textarea value={createEvent.description} onChange={(e) => setCreateEvent({ ...createEvent, description: e.target.value })} /></label>
+        <label>Modalidade do evento<select value={createEvent.mode} onChange={(e) => setCreateEvent({ ...createEvent, mode: e.target.value as EventForm["mode"] })}><option value="FREE">Gratuito — sem pagamentos</option><option value="PAID">Pago — Pix e dinheiro</option></select></label>
         <div className="admin-round-list">
           <label>Início (opcional)<input type="datetime-local" value={createEvent.startsAt} onChange={(e) => setCreateEvent({ ...createEvent, startsAt: e.target.value })} /></label>
           <label>Fim (opcional)<input type="datetime-local" value={createEvent.endsAt} onChange={(e) => setCreateEvent({ ...createEvent, endsAt: e.target.value })} /></label>
         </div>
-        <label>Nome do operador<input required minLength={3} maxLength={120} value={createEvent.operatorFullName} onChange={(e) => setCreateEvent({ ...createEvent, operatorFullName: e.target.value })} /></label>
-        <label>Login do operador<input required minLength={3} maxLength={24} autoComplete="off" value={createEvent.operatorUsername} onChange={(e) => setCreateEvent({ ...createEvent, operatorUsername: e.target.value })} /></label>
-        <label>Senha inicial do operador<input required type="password" minLength={6} maxLength={1024} autoComplete="new-password" value={createEvent.operatorPassword} onChange={(e) => setCreateEvent({ ...createEvent, operatorPassword: e.target.value })} /></label>
         <button type="submit" disabled={saving}>{saving ? "Salvando..." : "Criar evento"}</button>
       </form>
 
@@ -237,16 +233,13 @@ export function AdminEventManager() {
           {selectedEvent ? (
             <>
               <form className="admin-round-create" onSubmit={submitEditEvent}>
-                <h3>Editar evento e usuário operador</h3>
+                <h3>Editar evento</h3>
                 <label>Nome<input required value={editEvent.name} onChange={(e) => setEditEvent({ ...editEvent, name: e.target.value })} /></label>
                 <label>Descrição<textarea value={editEvent.description} onChange={(e) => setEditEvent({ ...editEvent, description: e.target.value })} /></label>
                 <div className="admin-round-list">
                   <label>Início<input type="datetime-local" value={editEvent.startsAt} onChange={(e) => setEditEvent({ ...editEvent, startsAt: e.target.value })} /></label>
                   <label>Fim<input type="datetime-local" value={editEvent.endsAt} onChange={(e) => setEditEvent({ ...editEvent, endsAt: e.target.value })} /></label>
                 </div>
-                <label>Nome do operador<input required value={editEvent.operatorFullName} onChange={(e) => setEditEvent({ ...editEvent, operatorFullName: e.target.value })} /></label>
-                <label>Login do operador<input required value={editEvent.operatorUsername} onChange={(e) => setEditEvent({ ...editEvent, operatorUsername: e.target.value })} /></label>
-                <label>Nova senha (deixe em branco para manter)<input type="password" minLength={6} autoComplete="new-password" value={editEvent.operatorPassword} onChange={(e) => setEditEvent({ ...editEvent, operatorPassword: e.target.value })} /></label>
                 <button type="submit" disabled={saving || selectedEvent.status === "CLOSED" || selectedEvent.status === "ARCHIVED"}>Salvar alterações</button>
                 <div className="round-actions">
                   <button type="button" disabled={saving || selectedEvent.status === "CLOSED" || selectedEvent.status === "ARCHIVED"} onClick={() => void changeEventStatus("PAUSED")}>Pausar</button>
@@ -256,14 +249,36 @@ export function AdminEventManager() {
                 </div>
               </form>
 
+              <div className="admin-round-create">
+                <h3>Maquininhas / usuários deste evento</h3>
+                {selectedEvent.operators.length === 0 ? <p>Nenhuma maquininha cadastrada ainda.</p> : (
+                  <ul>{selectedEvent.operators.map((operator) => <li key={operator.id}>{operator.user.fullName || operator.user.username} — login: {operator.user.username} — {operator.active && operator.user.status === "ACTIVE" ? "Ativa" : "Inativa"}</li>)}</ul>
+                )}
+                <form onSubmit={async (event) => {
+                  event.preventDefault(); setError(""); setNotice(""); setSaving(true);
+                  try {
+                    await send("/api/admin/events/" + selectedEvent.id + "/operators", "POST", operatorForm);
+                    setOperatorForm({ fullName: "", username: "", password: "" });
+                    setNotice("Maquininha cadastrada. O usuário deverá trocar a senha no primeiro acesso.");
+                    await load();
+                  } catch (reason) { setError(reason instanceof Error ? reason.message : "Falha ao cadastrar maquininha."); }
+                  finally { setSaving(false); }
+                }}>
+                  <label>Nome/identificação da maquininha<input required minLength={3} maxLength={120} value={operatorForm.fullName} onChange={(e) => setOperatorForm({ ...operatorForm, fullName: e.target.value })} /></label>
+                  <label>Login exclusivo<input required minLength={3} maxLength={24} autoComplete="off" value={operatorForm.username} onChange={(e) => setOperatorForm({ ...operatorForm, username: e.target.value })} /></label>
+                  <label>Senha inicial<input required type="password" minLength={6} maxLength={1024} autoComplete="new-password" value={operatorForm.password} onChange={(e) => setOperatorForm({ ...operatorForm, password: e.target.value })} /></label>
+                  <button type="submit" disabled={saving || selectedEvent.status === "CLOSED" || selectedEvent.status === "ARCHIVED"}>Cadastrar maquininha</button>
+                </form>
+              </div>
+
               <form className="admin-round-create" onSubmit={submitCreatePrize}>
                 <h3>Novo prêmio / sorteio</h3>
                 <label>Nome do prêmio<input required value={createPrize.name} onChange={(e) => setCreatePrize({ ...createPrize, name: e.target.value })} /></label>
                 <label>Descrição<textarea value={createPrize.description} onChange={(e) => setCreatePrize({ ...createPrize, description: e.target.value })} /></label>
-                <label>Tipo do prêmio<input required value={createPrize.prizeType} onChange={(e) => setCreatePrize({ ...createPrize, prizeType: e.target.value })} /></label>
+                <label>Natureza do prêmio<select value={createPrize.prizeType} onChange={(e) => setCreatePrize({ ...createPrize, prizeType: e.target.value as PrizeForm["prizeType"] })}><option value="MONETARY">Dinheiro</option><option value="PHYSICAL">Produto / bem físico</option><option value="SERVICE">Serviço</option><option value="OTHER">Outro</option></select></label>
                 <label>Valor declarado do prêmio (R$)<input inputMode="decimal" value={createPrize.declaredValue} onChange={(e) => setCreatePrize({ ...createPrize, declaredValue: e.target.value })} /></label>
                 <label>Instruções de resgate/entrega<textarea value={createPrize.redemptionInstructions} onChange={(e) => setCreatePrize({ ...createPrize, redemptionInstructions: e.target.value })} /></label>
-                <label>Modalidade de participação<select value={createPrize.participationMode} onChange={(e) => setCreatePrize({ ...createPrize, participationMode: e.target.value as PrizeForm["participationMode"] })}><option value="PAID_ONLY">Somente paga</option><option value="FREE_ONLY">Somente gratuita</option><option value="PAID_AND_FREE">Paga e gratuita</option></select></label>
+                {selectedEvent.mode === "PAID" ? <label>Modalidade de participação<select value={createPrize.participationMode} onChange={(e) => setCreatePrize({ ...createPrize, participationMode: e.target.value as PrizeForm["participationMode"] })}><option value="PAID_ONLY">Somente paga</option><option value="FREE_ONLY">Somente gratuita</option><option value="PAID_AND_FREE">Paga e gratuita</option></select></label> : <p>Evento gratuito: sem cobrança, Pix ou recebimento em dinheiro. Os cupons serão emitidos gratuitamente.</p>}
                 {createPrize.participationMode !== "FREE_ONLY" ? <label>Valor da participação paga (R$)<input required inputMode="decimal" value={createPrize.paidPrice} onChange={(e) => setCreatePrize({ ...createPrize, paidPrice: e.target.value })} /></label> : null}
                 <div className="admin-round-list">
                   <label>Tamanho-alvo do grupo<input required type="number" min="1" max="100000" value={createPrize.targetGroupSize} onChange={(e) => setCreatePrize({ ...createPrize, targetGroupSize: e.target.value })} /></label>
@@ -290,11 +305,11 @@ export function AdminEventManager() {
                       <label>Nome<input required value={editPrize.name} onChange={(e) => setEditPrize({ ...editPrize, name: e.target.value })} /></label>
                       <label>Descrição<textarea value={editPrize.description} onChange={(e) => setEditPrize({ ...editPrize, description: e.target.value })} /></label>
                       <label>URL da imagem<input type="url" value={editPrize.imageUrl} onChange={(e) => setEditPrize({ ...editPrize, imageUrl: e.target.value })} /></label>
-                      <label>Tipo do prêmio<input required value={editPrize.prizeType} onChange={(e) => setEditPrize({ ...editPrize, prizeType: e.target.value })} /></label>
+                      <label>Natureza do prêmio<select value={editPrize.prizeType} onChange={(e) => setEditPrize({ ...editPrize, prizeType: e.target.value as PrizeForm["prizeType"] })}><option value="MONETARY">Dinheiro</option><option value="PHYSICAL">Produto / bem físico</option><option value="SERVICE">Serviço</option><option value="OTHER">Outro</option></select></label>
                       <label>Valor declarado (R$)<input inputMode="decimal" value={editPrize.declaredValue} onChange={(e) => setEditPrize({ ...editPrize, declaredValue: e.target.value })} /></label>
                       <label>Instruções de resgate/entrega<textarea value={editPrize.redemptionInstructions} onChange={(e) => setEditPrize({ ...editPrize, redemptionInstructions: e.target.value })} /></label>
                       <label>Status<select value={editPrize.status} onChange={(e) => setEditPrize({ ...editPrize, status: e.target.value as PrizeForm["status"] })}><option value="ACTIVE">Ativo</option><option value="PAUSED">Pausado</option><option value="CLOSED">Encerrado</option><option value="ARCHIVED">Arquivado</option></select></label>
-                      <label>Modalidade<select value={editPrize.participationMode} onChange={(e) => setEditPrize({ ...editPrize, participationMode: e.target.value as PrizeForm["participationMode"] })}><option value="PAID_ONLY">Somente paga</option><option value="FREE_ONLY">Somente gratuita</option><option value="PAID_AND_FREE">Paga e gratuita</option></select></label>
+                      {selectedEvent.mode === "PAID" ? <label>Modalidade<select value={editPrize.participationMode} onChange={(e) => setEditPrize({ ...editPrize, participationMode: e.target.value as PrizeForm["participationMode"] })}><option value="PAID_ONLY">Somente paga</option><option value="FREE_ONLY">Somente gratuita</option><option value="PAID_AND_FREE">Paga e gratuita</option></select></label> : <p>Evento gratuito: modalidade exclusivamente gratuita, sem pagamentos.</p>}
                       {editPrize.participationMode !== "FREE_ONLY" ? <label>Valor da participação paga (R$)<input required inputMode="decimal" value={editPrize.paidPrice} onChange={(e) => setEditPrize({ ...editPrize, paidPrice: e.target.value })} /></label> : null}
                       <div className="admin-round-list">
                         <label>Tamanho-alvo do próximo grupo<input required type="number" min="1" max="100000" value={editPrize.targetGroupSize} onChange={(e) => setEditPrize({ ...editPrize, targetGroupSize: e.target.value })} /></label>
