@@ -54,55 +54,49 @@ export function calculatePlatformFeeCents(amountCents: number, rateBasisPoints: 
 }
 
 /**
- * Issues into one of the two fixed global product queues. Store commission is
- * snapshotted per coupon; each product owns its batch membership and sequence.
+ * Issues into the single global draw queue. Store commission is snapshotted
+ * per coupon, but batch membership and draw sequencing are global.
  */
 
-type ProductKey = "PRODUCT_A" | "PRODUCT_B";
-const PRODUCT_IDS: Record<ProductKey, { queueId: string; configId: string }> = {
-  PRODUCT_A: { queueId: "global", configId: "global" },
-  PRODUCT_B: { queueId: "product-b", configId: "product-b" },
-};
+const GLOBAL_QUEUE_STATE_ID = "global";
+const GLOBAL_DRAW_CONFIG_ID = "global";
 
 async function issueSharedCoupon(
   tx: Prisma.TransactionClient,
-  input: { idempotencyKey: string; purchaseAmountCents: number; productKey: ProductKey },
+  input: { idempotencyKey: string; purchaseAmountCents: number },
   actor: { id: string },
   store: { id: string },
   commissionRateBasisPoints: number,
   platformFeeCents: number,
 ) {
-  const ids = PRODUCT_IDS[input.productKey];
-  const configs = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number; active: boolean; priceCents: number }>>`
-    SELECT "batchSize", "winnersPerBatch", "version", "active", "priceCents"
+  const configs = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number }>>`
+    SELECT "batchSize", "winnersPerBatch", "version"
     FROM "CouponDrawConfig"
-    WHERE "id" = ${ids.configId}
+    WHERE "id" = ${GLOBAL_DRAW_CONFIG_ID}
     FOR SHARE
   `;
   const config = configs[0];
   if (!config) throw new Error("COUPON_SHARED_DRAW_CONFIG_UNAVAILABLE");
-  if (!config.active) throw new Error("COUPON_PRODUCT_INACTIVE");
 
   await tx.$executeRaw`
     INSERT INTO "CouponQueueState"
-      ("id", "productKey", "storeId", "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence", "updatedAt")
-    VALUES (${ids.queueId}, ${input.productKey}, NULL, NULL, 1, 0, 1, NOW())
+      ("id", "storeId", "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence", "updatedAt")
+    VALUES (${GLOBAL_QUEUE_STATE_ID}, NULL, NULL, 1, 0, 1, NOW())
     ON CONFLICT ("id") DO NOTHING
   `;
   const queues = await tx.$queryRaw<Array<{
-    productKey: ProductKey;
     currentBatchId: string | null;
     currentBatchSequence: number;
     currentBatchCount: number;
     nextBatchSequence: number;
   }>>`
-    SELECT "productKey", "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence"
+    SELECT "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence"
     FROM "CouponQueueState"
-    WHERE "id" = ${ids.queueId}
+    WHERE "id" = ${GLOBAL_QUEUE_STATE_ID}
     FOR UPDATE
   `;
   const queue = queues[0];
-  if (!queue || queue.productKey !== input.productKey) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
+  if (!queue) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
 
   let currentBatchId = queue.currentBatchId;
   const currentBatchSequence = queue.currentBatchSequence;
@@ -112,9 +106,7 @@ async function issueSharedCoupon(
     const firstBatch = await tx.couponBatch.create({
       data: {
         storeId: null,
-        productKey: input.productKey,
         sequenceNumber: currentBatchSequence,
-        priceCents: config.priceCents,
         batchSize: config.batchSize,
         winnersPerBatch: config.winnersPerBatch,
         ruleVersion: config.version,
@@ -124,7 +116,7 @@ async function issueSharedCoupon(
     currentBatchCount = 0;
     nextBatchSequence = currentBatchSequence + 1;
     await tx.couponQueueState.update({
-      where: { id: ids.queueId },
+      where: { id: GLOBAL_QUEUE_STATE_ID },
       data: {
         currentBatchId,
         currentBatchSequence,
@@ -136,12 +128,11 @@ async function issueSharedCoupon(
 
   const currentBatch = await tx.couponBatch.findUnique({
     where: { id: currentBatchId },
-    select: { id: true, productKey: true, storeId: true, sequenceNumber: true, priceCents: true, batchSize: true, winnersPerBatch: true, ruleVersion: true, status: true },
+    select: { id: true, storeId: true, sequenceNumber: true, batchSize: true, winnersPerBatch: true, ruleVersion: true, status: true },
   });
-  if (!currentBatch || currentBatch.storeId !== null || currentBatch.productKey !== input.productKey || currentBatch.status !== "OPEN") {
+  if (!currentBatch || currentBatch.storeId !== null || currentBatch.status !== "OPEN") {
     throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
   }
-  if (currentBatch.priceCents !== input.purchaseAmountCents) throw new Error("COUPON_PRODUCT_CONFIG_CHANGED");
 
   // The database membership count is authoritative; audit and block before any capacity check.
   const actualMemberCount = await tx.coupon.count({ where: { batchId: currentBatch.id } });
@@ -165,7 +156,7 @@ async function issueSharedCoupon(
 
   const slotCount = actualMemberCount + 1;
   await tx.couponQueueState.update({
-    where: { id: ids.queueId },
+    where: { id: GLOBAL_QUEUE_STATE_ID },
     data: { currentBatchCount: slotCount },
   });
   const coupon = await tx.coupon.create({
@@ -175,7 +166,6 @@ async function issueSharedCoupon(
       storeId: store.id,
       issuedById: actor.id,
       batchId: currentBatch.id,
-      productKey: input.productKey,
       purchaseAmountCents: input.purchaseAmountCents,
       commissionRateBasisPoints,
       platformFeeCents,
@@ -227,10 +217,10 @@ async function issueSharedCoupon(
         prizeRuleVersion: 2,
       },
     });
-    const latestConfigs = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number; priceCents: number }>>`
-      SELECT "batchSize", "winnersPerBatch", "version", "priceCents"
+    const latestConfigs = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number }>>`
+      SELECT "batchSize", "winnersPerBatch", "version"
       FROM "CouponDrawConfig"
-      WHERE "id" = ${ids.configId}
+      WHERE "id" = ${GLOBAL_DRAW_CONFIG_ID}
       FOR SHARE
     `;
     const nextRule = latestConfigs[0];
@@ -238,16 +228,14 @@ async function issueSharedCoupon(
     const nextBatch = await tx.couponBatch.create({
       data: {
         storeId: null,
-        productKey: input.productKey,
         sequenceNumber: nextBatchSequence,
-        priceCents: nextRule.priceCents,
         batchSize: nextRule.batchSize,
         winnersPerBatch: nextRule.winnersPerBatch,
         ruleVersion: nextRule.version,
       },
     });
     await tx.couponQueueState.update({
-      where: { id: ids.queueId },
+      where: { id: GLOBAL_QUEUE_STATE_ID },
       data: {
         currentBatchId: nextBatch.id,
         currentBatchSequence: nextBatch.sequenceNumber,
@@ -282,17 +270,11 @@ async function issueSharedCoupon(
 }
 
 
-export async function updateCouponProductDrawConfig(input: {
-  productKey: ProductKey;
+export async function updateGlobalCouponDrawConfig(input: {
   batchSize: number;
   winnersPerBatch: number;
-  priceCents: number;
-  active: boolean;
   actorId: string;
 }) {
-  const ids = PRODUCT_IDS[input.productKey];
-  if (!ids) throw new Error("COUPON_PRODUCT_INVALID");
-  if (!Number.isSafeInteger(input.priceCents) || input.priceCents < 100 || input.priceCents > MAX_INT) throw new Error("COUPON_PRODUCT_PRICE_INVALID");
   if (!Number.isSafeInteger(input.batchSize) || input.batchSize < 1 || input.batchSize > 100000
     || !Number.isSafeInteger(input.winnersPerBatch) || input.winnersPerBatch < 1
     || input.winnersPerBatch > input.batchSize) {
@@ -300,36 +282,36 @@ export async function updateCouponProductDrawConfig(input: {
   }
 
   const result = await authPrisma.$transaction(async (tx) => {
-    // Issuers and config changes lock this product's config before its queue.
+    // All issuers and config changes lock config before the single global queue.
     const configs = await tx.$queryRaw<Array<{ batchSize: number; winnersPerBatch: number; version: number }>>`
       SELECT "batchSize", "winnersPerBatch", "version"
-      FROM "CouponDrawConfig" WHERE "id" = ${ids.configId} FOR UPDATE
+      FROM "CouponDrawConfig" WHERE "id" = ${GLOBAL_DRAW_CONFIG_ID} FOR UPDATE
     `;
     const previous = configs[0];
 
     await tx.$executeRaw`
       INSERT INTO "CouponQueueState"
-        ("id", "productKey", "storeId", "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence", "updatedAt")
-      VALUES (${ids.queueId}, ${input.productKey}, NULL, NULL, 1, 0, 1, NOW())
+        ("id", "storeId", "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence", "updatedAt")
+      VALUES (${GLOBAL_QUEUE_STATE_ID}, NULL, NULL, 1, 0, 1, NOW())
       ON CONFLICT ("id") DO NOTHING
     `;
     const queues = await tx.$queryRaw<Array<{
-      productKey: ProductKey; currentBatchId: string | null; currentBatchSequence: number; currentBatchCount: number; nextBatchSequence: number;
+      currentBatchId: string | null; currentBatchSequence: number; currentBatchCount: number; nextBatchSequence: number;
     }>>`
-      SELECT "productKey", "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence"
-      FROM "CouponQueueState" WHERE "id" = ${ids.queueId} FOR UPDATE
+      SELECT "currentBatchId", "currentBatchSequence", "currentBatchCount", "nextBatchSequence"
+      FROM "CouponQueueState" WHERE "id" = ${GLOBAL_QUEUE_STATE_ID} FOR UPDATE
     `;
     const queue = queues[0];
-    if (!queue || queue.productKey !== input.productKey) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
+    if (!queue) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
 
-    let batch: { id: string; status: string; storeId: string | null; productKey: ProductKey } | null = null;
+    let batch: { id: string; status: string; storeId: string | null } | null = null;
     let actualCount = 0;
     if (queue.currentBatchId) {
       batch = await tx.couponBatch.findUnique({
         where: { id: queue.currentBatchId },
-        select: { id: true, productKey: true, status: true, storeId: true },
+        select: { id: true, status: true, storeId: true },
       });
-      if (!batch || batch.storeId !== null || batch.productKey !== input.productKey || batch.status !== "OPEN") throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
+      if (!batch || batch.storeId !== null || batch.status !== "OPEN") throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
       actualCount = await tx.coupon.count({ where: { batchId: batch.id } });
       if (actualCount !== queue.currentBatchCount) {
         await tx.auditEvent.create({ data: {
@@ -343,30 +325,62 @@ export async function updateCouponProductDrawConfig(input: {
 
     const nextVersion = (previous?.version ?? 0) + 1;
     const updated = await tx.couponDrawConfig.upsert({
-      where: { id: ids.configId },
-      create: { id: ids.configId, productKey: input.productKey, priceCents: input.priceCents, active: input.active, batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, version: nextVersion, updatedById: input.actorId },
-      update: { priceCents: input.priceCents, active: input.active, batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, version: nextVersion, updatedById: input.actorId },
+      where: { id: GLOBAL_DRAW_CONFIG_ID },
+      create: { id: GLOBAL_DRAW_CONFIG_ID, batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, version: nextVersion, updatedById: input.actorId },
+      update: { batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, version: nextVersion, updatedById: input.actorId },
     });
 
-    // Configuration changes apply only when the next group is created.
-    // The open batch keeps its original size, price and winner rules.
-    if (!batch && input.active) {
+    if (!batch) {
       const first = await tx.couponBatch.create({ data: {
-        storeId: null, productKey: input.productKey, sequenceNumber: queue.currentBatchSequence,
-        priceCents: input.priceCents, batchSize: input.batchSize,
-        winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
+        storeId: null, sequenceNumber: queue.currentBatchSequence,
+        batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
       } });
-      await tx.couponQueueState.update({ where: { id: ids.queueId }, data: {
-        currentBatchId: first.id, currentBatchCount: 0,
-        nextBatchSequence: queue.currentBatchSequence + 1,
+      await tx.couponQueueState.update({ where: { id: GLOBAL_QUEUE_STATE_ID }, data: {
+        currentBatchId: first.id, currentBatchCount: 0, nextBatchSequence: queue.currentBatchSequence + 1,
+      } });
+    } else if (actualCount >= input.batchSize) {
+      const members = await tx.coupon.findMany({
+        where: { batchId: batch.id },
+        select: { id: true, platformFeeCents: true },
+      });
+      if (members.length !== actualCount) throw new Error("COUPON_BATCH_COMPLETION_INVARIANT");
+      const allocation = calculatePrizeAllocationCents(
+        members.reduce((sum, member) => sum + BigInt(member.platformFeeCents), 0n),
+        input.winnersPerBatch,
+      );
+      const winnerIds = chooseDistinct(members, input.winnersPerBatch).map((member) => member.id);
+      const now = new Date();
+      const deadline = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+      const marked = await tx.coupon.updateMany({
+        where: { id: { in: winnerIds }, batchId: batch.id, status: "ACTIVE" },
+        data: { status: "WINNER", drawnAt: now, customerRedemptionDeadline: deadline },
+      });
+      if (marked.count !== input.winnersPerBatch) throw new Error("COUPON_BATCH_WINNER_INVARIANT");
+      await tx.couponBatch.update({ where: { id: batch.id }, data: {
+        status: "DRAWN", completedAt: now, batchSize: actualCount,
+        winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
+        totalCommissionCents: allocation.totalCommissionCents, prizePoolCents: allocation.prizePoolCents,
+        platformShareCents: allocation.platformShareCents, bankReservedCents: allocation.bankReservedCents,
+        prizePerWinnerCents: allocation.prizePerWinnerCents, prizeRuleVersion: 2,
+      } });
+      const next = await tx.couponBatch.create({ data: {
+        storeId: null, sequenceNumber: queue.nextBatchSequence,
+        batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
+      } });
+      await tx.couponQueueState.update({ where: { id: GLOBAL_QUEUE_STATE_ID }, data: {
+        currentBatchId: next.id, currentBatchSequence: next.sequenceNumber,
+        currentBatchCount: 0, nextBatchSequence: { increment: 1 },
+      } });
+    } else {
+      await tx.couponBatch.update({ where: { id: batch.id }, data: {
+        batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, ruleVersion: updated.version,
       } });
     }
 
     await tx.auditEvent.create({ data: {
       actorId: input.actorId, action: "SHARED_COUPON_DRAW_CONFIG_UPDATED",
-      entityType: "CouponDrawConfig", entityId: ids.configId,
+      entityType: "CouponDrawConfig", entityId: GLOBAL_DRAW_CONFIG_ID,
       metadata: {
-        productKey: input.productKey, priceCents: updated.priceCents, active: updated.active,
         batchSizeBefore: previous?.batchSize ?? null, batchSizeAfter: updated.batchSize,
         winnersPerBatchBefore: previous?.winnersPerBatch ?? null, winnersPerBatchAfter: updated.winnersPerBatch,
         version: updated.version, activeBatchMemberCount: actualCount,
@@ -379,41 +393,33 @@ export async function updateCouponProductDrawConfig(input: {
   return result.config;
 }
 
-export async function updateGlobalCouponDrawConfig(input: { batchSize: number; winnersPerBatch: number; actorId: string }) {
-  const current = await authPrisma.couponDrawConfig.findUnique({ where: { id: "global" } });
-  return updateCouponProductDrawConfig({ productKey: "PRODUCT_A", batchSize: input.batchSize, winnersPerBatch: input.winnersPerBatch, priceCents: current?.priceCents ?? 500, active: current?.active ?? true, actorId: input.actorId });
-}
-
 /**
- * Reconciles only the selected product queue counter to the actual membership count.
+ * Reconciles only the global queue counter to the actual membership count.
  * It never moves or deletes coupons and refuses a full batch so that a draw
  * cannot be bypassed by a counter repair.
  */
-export async function reconcileCouponProductQueueCounter(actorId: string, productKey: ProductKey) {
-  const ids = PRODUCT_IDS[productKey];
+export async function reconcileGlobalCouponQueueCounter(actorId: string) {
   return authPrisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT "id" FROM "CouponDrawConfig" WHERE "id" = ${ids.configId} FOR SHARE`;
+    await tx.$queryRaw`SELECT "id" FROM "CouponDrawConfig" WHERE "id" = ${GLOBAL_DRAW_CONFIG_ID} FOR SHARE`;
     const queues = await tx.$queryRaw<Array<{
-      productKey: ProductKey; currentBatchId: string | null; currentBatchCount: number;
+      currentBatchId: string | null; currentBatchCount: number;
     }>>`
-      SELECT "productKey", "currentBatchId", "currentBatchCount"
-      FROM "CouponQueueState" WHERE "id" = ${ids.queueId} FOR UPDATE
+      SELECT "currentBatchId", "currentBatchCount"
+      FROM "CouponQueueState" WHERE "id" = ${GLOBAL_QUEUE_STATE_ID} FOR UPDATE
     `;
     const queue = queues[0];
-    if (!queue?.currentBatchId || queue.productKey !== productKey) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
+    if (!queue?.currentBatchId) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
     const batch = await tx.couponBatch.findUnique({
       where: { id: queue.currentBatchId },
-      select: { id: true, productKey: true, storeId: true, status: true, batchSize: true },
+      select: { id: true, storeId: true, status: true, batchSize: true },
     });
-    if (!batch || batch.storeId !== null || batch.productKey !== productKey || batch.status !== "OPEN") {
+    if (!batch || batch.storeId !== null || batch.status !== "OPEN") {
       throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
     }
-    const misplacedCount = await tx.coupon.count({ where: { batchId: batch.id, productKey: { not: productKey } } });
-    if (misplacedCount > 0) throw new Error("COUPON_QUEUE_STATE_UNAVAILABLE");
     const actualCount = await tx.coupon.count({ where: { batchId: batch.id } });
     if (actualCount >= batch.batchSize) throw new Error("COUPON_QUEUE_RECONCILIATION_REQUIRES_DRAW");
     await tx.couponQueueState.update({
-      where: { id: ids.queueId },
+      where: { id: GLOBAL_QUEUE_STATE_ID },
       data: { currentBatchCount: actualCount },
     });
     await tx.auditEvent.create({ data: {
@@ -432,24 +438,17 @@ export async function reconcileCouponProductQueueCounter(actorId: string, produc
   }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
 }
 
-export async function reconcileGlobalCouponQueueCounter(actorId: string) {
-  return reconcileCouponProductQueueCounter(actorId, "PRODUCT_A");
-}
-
 export async function issueCoupon(input: {
   issuedById: string;
   idempotencyKey: string;
   purchaseAmountCents: number;
-  productKey?: ProductKey;
 }) {
-  const selectedProductKey = input.productKey ?? "PRODUCT_A";
   if (!input.issuedById.trim()
     || input.idempotencyKey.length < 16
     || input.idempotencyKey.length > 200
     || !Number.isSafeInteger(input.purchaseAmountCents)
     || input.purchaseAmountCents < 1
-    || input.purchaseAmountCents > MAX_INT
-    || !["PRODUCT_A", "PRODUCT_B"].includes(selectedProductKey)) {
+    || input.purchaseAmountCents > MAX_INT) {
     throw new Error("COUPON_ISSUE_INPUT_INVALID");
   }
 
@@ -481,28 +480,20 @@ export async function issueCoupon(input: {
       if (!store || store.status !== "ACTIVE") throw new Error("COUPON_STORE_INACTIVE");
       const existing = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
       if (existing) {
-        if (existing.storeId !== store.id || existing.issuedById !== actor.id || existing.productKey !== selectedProductKey) {
+        if (existing.storeId !== store.id || existing.issuedById !== actor.id) {
           throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
         }
         const batch = await tx.couponBatch.findUnique({ where: { id: existing.batchId } });
         return { coupon: existing, batch, replayed: true };
       }
 
-      const productConfig = await tx.couponDrawConfig.findUnique({ where: { id: PRODUCT_IDS[selectedProductKey].configId } });
-      if (!productConfig) throw new Error("COUPON_SHARED_DRAW_CONFIG_UNAVAILABLE");
-      if (!productConfig.active) throw new Error("COUPON_PRODUCT_INACTIVE");
-      const queueSnapshot = await tx.couponQueueState.findUnique({
-        where: { id: PRODUCT_IDS[selectedProductKey].queueId }, select: { currentBatchId: true },
-      });
-      const openBatchSnapshot = queueSnapshot?.currentBatchId
-        ? await tx.couponBatch.findUnique({ where: { id: queueSnapshot.currentBatchId }, select: { priceCents: true, status: true } })
-        : null;
-      const productAmountCents = openBatchSnapshot?.status === "OPEN" ? openBatchSnapshot.priceCents : productConfig.priceCents;
+      if (input.purchaseAmountCents < 100) throw new Error("COUPON_PURCHASE_BELOW_MINIMUM");
+
       const commissionRateBasisPoints = resolveStoreCommissionRate(
-        productAmountCents,
+        input.purchaseAmountCents,
         store.commissionRateBasisPoints,
       );
-      const platformFeeCents = calculatePlatformFeeCents(productAmountCents, commissionRateBasisPoints);
+      const platformFeeCents = calculatePlatformFeeCents(input.purchaseAmountCents, commissionRateBasisPoints);
       if (platformFeeCents > 0) {
         // Enforce the cap in the database statement itself. Comparing the two
         // columns avoids relying on a previously-read limit/counter snapshot and
@@ -520,7 +511,7 @@ export async function issueCoupon(input: {
 
       const raced = await tx.coupon.findUnique({ where: { idempotencyKey: input.idempotencyKey } });
       if (raced) {
-        if (raced.storeId !== store.id || raced.issuedById !== actor.id || raced.productKey !== selectedProductKey) {
+        if (raced.storeId !== store.id || raced.issuedById !== actor.id) {
           throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
         }
         if (platformFeeCents > 0) {
@@ -534,7 +525,8 @@ export async function issueCoupon(input: {
         return { coupon: raced, batch, replayed: true };
       }
 
-      return await issueSharedCoupon(tx, { ...input, productKey: selectedProductKey, purchaseAmountCents: productAmountCents }, actor, store, commissionRateBasisPoints, platformFeeCents);
+      // All stores join one continuous global draw queue; store-level modes are legacy metadata.
+      return await issueSharedCoupon(tx, input, actor, store, commissionRateBasisPoints, platformFeeCents);
 
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, maxWait: 15_000, timeout: 30_000 });
   } catch (error) {
@@ -550,7 +542,7 @@ export async function issueCoupon(input: {
       where: { idempotencyKey: input.idempotencyKey },
     });
     if (existing) {
-      if (existing.issuedById !== input.issuedById || existing.productKey !== selectedProductKey) {
+      if (existing.issuedById !== input.issuedById) {
         throw new Error("COUPON_IDEMPOTENCY_KEY_CONFLICT");
       }
       const batch = await authPrisma.couponBatch.findUnique({ where: { id: existing.batchId } });
