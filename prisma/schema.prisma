@@ -981,7 +981,7 @@ model Event {
   description String?
   startsAt    DateTime?
   endsAt      DateTime?
-  status      EventStatus @default(ACTIVE)
+  status      EventStatus @default(PAUSED)
   mode        EventMode   @default(FREE)
   createdById String
   createdAt   DateTime    @default(now())
