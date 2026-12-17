@@ -4,8 +4,6 @@ Status: implementação incremental em andamento; núcleo de eventos, prêmios, 
 Branch exclusiva: `feature/multiplos-grupos-filas-independentes-2026-12`  
 Escopo: somente Meu Vale Pix. Não inclui a unificação com Meu Vale Compras.
 
-> Este documento substitui o desenho anterior de duas modalidades fixas. O desenho antigo de `PRODUCT_A` e `PRODUCT_B` não é mais a especificação funcional do módulo de eventos.
-
 ## 1. Decisão funcional
 
 A hierarquia do módulo será:
@@ -260,7 +258,6 @@ Mesmo assim:
 - preservar a fila geral atual e seus dados/modelos;
 - introduzir novas tabelas e relações em migration aditiva;
 - retirar gradualmente a limitação de duas modalidades sem remover abruptamente os campos legados necessários à fila geral;
-- não transformar `CouponProductKey` em enum dinâmico: o módulo de eventos terá identificadores relacionais próprios;
 - planejar convivência temporária do fluxo atual com o novo fluxo até os testes de regressão comprovarem compatibilidade.
 
 ## 14. Plano de implementação por etapas
