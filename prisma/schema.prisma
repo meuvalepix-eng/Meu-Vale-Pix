@@ -25,11 +25,6 @@ enum CouponDrawMode {
   SHARED
 }
 
-enum CouponProductKey {
-  PRODUCT_A
-  PRODUCT_B
-}
-
 enum EventMode {
   PAID
   FREE
@@ -92,6 +87,7 @@ enum EventDrawTrigger {
   AUTOMATIC
   MANUAL
 }
+
 
 enum CouponStatus {
   ACTIVE
@@ -759,9 +755,8 @@ model PrizePaymentBatchItem {
 
 
 model CouponQueueState {
-  /// Each fixed product has its own global queue state.
+  /// "global" is the active shared queue; store IDs identify isolated individual queues.
   id                    String   @id
-  productKey            CouponProductKey @default(PRODUCT_A)
   storeId               String?  @unique
   currentBatchId        String?
   currentBatchSequence  Int
@@ -773,9 +768,6 @@ model CouponQueueState {
 
 model CouponDrawConfig {
   id              String   @id
-  productKey      CouponProductKey @default(PRODUCT_A) @unique
-  priceCents      Int      @default(500)
-  active          Boolean  @default(true)
   batchSize       Int
   winnersPerBatch Int
   version         Int      @default(1)
@@ -787,11 +779,9 @@ model CouponDrawConfig {
 
 model CouponBatch {
   id                         String            @id @default(cuid())
-  productKey                 CouponProductKey @default(PRODUCT_A)
   /// Null for batches in the shared global queue; individual batches reference their store.
   storeId                    String?
   sequenceNumber             Int
-  priceCents                 Int               @default(500)
   status                     CouponBatchStatus @default(OPEN)
   batchSize                  Int
   winnersPerBatch            Int
@@ -814,7 +804,6 @@ model CouponBatch {
 
 model Coupon {
   id                         String       @id @default(cuid())
-  productKey                 CouponProductKey @default(PRODUCT_A)
   publicCode                 String       @unique
   idempotencyKey             String       @unique
   storeId                    String
@@ -839,7 +828,6 @@ model Coupon {
   billingLinks                StoreBillingCoupon[]
 
   @@index([storeId, issuedAt])
-  @@index([productKey, issuedAt])
   @@index([issuedById, issuedAt])
   @@index([batchId, issuedAt])
   @@index([status, issuedAt])
@@ -982,7 +970,6 @@ model CouponPayoutReceiptPrintEvent {
 
   @@index([receiptId, createdAt])
 }
-
 
 model Event {
   id          String      @id @default(cuid())
@@ -1180,6 +1167,7 @@ model EventDrawResult {
 
   @@index([actorId, drawnAt])
 }
+
 
 model StorePixKey {
   id            String   @id @default(cuid())
